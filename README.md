@@ -34,6 +34,16 @@ ROM image, MD5 `aa952878fb29da4844791d95185649ca`:
 cat dumps/ce158/CE-158-LOW.BIN dumps/ce158/CE-158-HIGH.BIN > CE-158.ROM
 ```
 
+## Module files
+
+| File | Size | Address | What it is |
+|---|---|---|---|
+| [`modules/CE-502B.card.yaml`](modules/CE-502B.card.yaml) | 16 KB ROM | 0000H–3FFFH (Y0) | CE-502B Statistics program module, as a Calc-U module definition (`format-version: 1`) with its ROM bytes |
+
+The module definition is the one Calc-U-1600 bundled until now
+(`Qt6/resources/cards/ce502b.card.yaml`); only its header comment changed.
+Calc-U fetches it from here like a ROM image.
+
 ## Disassemblies
 
 [`disasm/`](disasm) holds an annotated disassembly of every dump, at the same path with
@@ -49,6 +59,7 @@ ROM contains, how to reassemble it, and what changed between A01, A03 and A04
 | `dumps/a0x/PC-1500-A0x.BIN` | [Jeff-Birt/Sharp_PC-1500_ROM_Disassembly](https://github.com/Jeff-Birt/Sharp_PC-1500_ROM_Disassembly), `Original_ROMs/PC-1500_A0x.ROM`, commit `5a5f8aa` |
 | `dumps/ce158/CE-158-LOW.BIN`, `CE-158-HIGH.BIN` | [Jeff-Birt/Sharp_CE-158](https://github.com/Jeff-Birt/Sharp_CE-158), `CE-158_ROM_SPV_RPU_LOW.bin` / `CE-158_ROM_SPV_SPU_HIGH.bin` (his raw bank dumps), commit `bd6a84a` |
 | `dumps/ce150/CE-150.BIN` | Dumped by this project from real hardware, see below |
+| `modules/CE-502B.card.yaml` | Bytes: [Jeff-Birt/PC-1500_ROM_Modules](https://github.com/Jeff-Birt/PC-1500_ROM_Modules), `CE-502B_Statistics/CE-502B.bin`, without the 27-byte CE-158 header and the one byte past &3FFF; module definition written for Calc-U-1600 |
 
 The copied files are byte-identical to their sources. Jeff Birt's
 repositories state no license. All images are Sharp Corporation's firmware.
