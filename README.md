@@ -82,7 +82,7 @@ over the CE-158X's USB serial port (labeled **U1**).
 
 The check made during capture: the 16-bit additive sum computed on the
 PC-1500A itself (`CALL &112, N`, printed by `ce150-capture.bas` before
-sending) and the 16-bit sum `SharpDataExchange --raw` reports on receipt
+sending) and the 16-bit sum `Sharp-Data-Exchange --raw` reports on receipt
 agree -- both `0x9339`.
 
 This dump is byte-for-byte identical (same md5) to the previously
@@ -113,7 +113,7 @@ PC-1500 or PC-1500A with a 16k memory module at &0000** (e.g. CE-1638/
 CE-163F/CE-163X). `.org 0x112` is the code's load address; it already
 accounts for the 197-byte BASIC reserve plus that module's own firmware
 reserve (this exact offset appears as a worked example in
-`Sharp1500-1600-Ref/PC-1500/Assembly-Programming/LH5801_Guide.md`: `NEW &112 ;
+`PC-1600-Ref/PC-1500/Assembly-Programming/LH5801_Guide.md`: `NEW &112 ;
 protect first 112 bytes from BASIC` -- confirmed against a real CE-163F: its
 own bootstrap firmware patches `BASPRG_ST`/`BASPRG_END`/`BASPRG_EDT` to
 `&0112` once at boot, i.e. it performs the equivalent of `NEW &112` in
@@ -128,8 +128,8 @@ software). Layout, from the assembled `.sym`:
 #### 3. CE-150 and CE-158X are both attached the whole time
 
 Both place their own system ROM in the same &8000-&BFFF window
-(`Sharp1500-1600-Ref/PC-1500/Peripherals/CE-150-Hardware.md`,
-`Sharp1500-1600-Ref/PC-1500/Memory-Architecture/PU-PV-Signals.md`), but real PC-1500 peripherals
+(`PC-1600-Ref/PC-1500/Peripherals/CE-150-Hardware.md`,
+`PC-1600-Ref/PC-1500/Memory-Architecture/PU-PV-Signals.md`), but real PC-1500 peripherals
 daisy-chain through a pass-through connector, and CE-150/CE-158X were
 attached simultaneously for this dump -- **no module swap between capture
 and export.** `PU-PV-Signals.md` §5: "PV selects which is visible when both
@@ -166,10 +166,10 @@ There is no ML-callable CE-158 byte-send routine anywhere in this project's
 corpus -- CE-158's RS-232C support is exposed only as BASIC command-table
 extensions (`SETCOM`/`SETDEV`/`CSAVE`/`CSAVE M`/`PRINT#`), auto-selected via
 PV when the interpreter dispatches those tokens. `ce150-capture.bas` uses
-`CSAVE M address1,address2` (`SharpBasicReference/CE-150-Reference.md`),
+`CSAVE M address1,address2` (`Sharp-BASIC-Ref/CE-150-Reference.md`),
 which with `SETDEV CO` declared is redirected over RS-232C instead of
 cassette -- independently confirmed working end to end in
-`SharpDataExchange/MANUAL.md`'s own PC-1500 section.
+`Sharp-Data-Exchange/MANUAL.md`'s own PC-1500 section.
 
 On the PC, start the receiver **before** running the BASIC program (the
 PC-1500 doesn't buffer -- `ce150-capture.bas`'s own `INPUT A$` pause right
@@ -189,7 +189,7 @@ Checksum (16-bit sum): 0x9339
 ```
 
 On the device, `RUN` `ce150-capture.bas`: it captures, prints the checksum
-(compare against the value `SharpDataExchange` prints -- they should match,
+(compare against the value `Sharp-Data-Exchange` prints -- they should match,
 confirmed above), then waits for Enter before sending.
 
 ### Emulator verification (capture logic only)

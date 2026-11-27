@@ -85,7 +85,7 @@ model:
    practice: the stack grows down from 784F and reaches 7800 only at full depth.
    On the PC-1500A (a full 2K×8 HM6116 at that position) 7C00 is real, separate RAM. That is
    why its machine-language area starts at **7C01**, not 7C00 (reference corpus
-   Sharp1500-1600-Ref, `PC-1500/Memory-Architecture/PC-1500-Address-Decoding.md` §2.3/§4). The fix was not made
+   PC-1600-Ref, `PC-1500/Memory-Architecture/PC-1500-Address-Decoding.md` §2.3/§4). The fix was not made
    for the PC-1500A: it is already in A03. The PC-1500A, which shipped with A04, simply
    inherits it. Which routine needs the CR sentinel is not pinned down here. The Ref note
    names the tokenizer's unbounded scan, but ENTER already puts a CR at 7BFF (INIT_IBUF_R)
