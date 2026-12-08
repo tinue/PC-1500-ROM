@@ -40,9 +40,7 @@ cat dumps/ce158/CE-158-LOW.BIN dumps/ce158/CE-158-HIGH.BIN > CE-158.ROM
 |---|---|---|---|
 | [`modules/CE-502B.card.yaml`](modules/CE-502B.card.yaml) | 16 KB ROM | 0000H–3FFFH (Y0) | CE-502B Statistics program module, as a Calc-U module definition (`format-version: 1`) with its ROM bytes |
 
-The module definition is the one Calc-U-1600 bundled until now
-(`Qt6/resources/cards/ce502b.card.yaml`); only its header comment changed.
-Calc-U fetches it from here like a ROM image.
+Calc-U fetches the module definition from here like a ROM image.
 
 ## Disassemblies
 
@@ -82,12 +80,11 @@ over the CE-158X's USB serial port (labeled **U1**).
 
 The check made during capture: the 16-bit additive sum computed on the
 PC-1500A itself (`CALL &112, N`, printed by `ce150-capture.bas` before
-sending) and the 16-bit sum `Sharp-Data-Exchange --raw` reports on receipt
+sending) and the 16-bit sum of the 8192 bytes received on the PC
 agree -- both `0x9339`.
 
-This dump is byte-for-byte identical (same md5) to the previously
-unverified `CE-150.ROM` that the `Calc-U-1600` emulator project used to
-bundle, see "Emulator verification" below.
+Calc-U-1600 fetches this dump as its `CE-150.ROM`; see "Emulator
+verification" below.
 
 ### How the dump was made
 
@@ -109,7 +106,7 @@ PC-1500 or PC-1500A with a 16k memory module at &0000** (e.g. CE-1638/
 CE-163F/CE-163X). `.org 0x112` is the code's load address; it already
 accounts for the 197-byte BASIC reserve plus that module's own firmware
 reserve (this exact offset appears as a worked example in
-`PC-1600-Ref/PC-1500/Assembly-Programming/LH5801_Guide.md`: `NEW &112 ;
+`PC-1600-Ref/Firmware/PC-1500-System-Variables.md`: `NEW &112 ;
 protect first 112 bytes from BASIC` -- confirmed against a real CE-163F: its
 own bootstrap firmware patches `BASPRG_ST`/`BASPRG_END`/`BASPRG_EDT` to
 `&0112` once at boot, i.e. it performs the equivalent of `NEW &112` in
@@ -124,11 +121,11 @@ software). Layout, from the assembled `.sym`:
 #### 3. CE-150 and CE-158X are both attached the whole time
 
 Both place their own system ROM in the same &8000-&BFFF window
-(`PC-1600-Ref/PC-1500/Peripherals/CE-150-Hardware.md`,
-`PC-1600-Ref/PC-1500/Memory-Architecture/PU-PV-Signals.md`), but real PC-1500 peripherals
+(`PC-1600-Ref/Peripherals/PC-1500-CE-150-Hardware.md`,
+`PC-1600-Ref/CPU/LH5801-PU-PV-Signals.md`), but real PC-1500 peripherals
 daisy-chain through a pass-through connector, and CE-150/CE-158X were
 attached simultaneously for this dump -- **no module swap between capture
-and export.** `PU-PV-Signals.md` §5: "PV selects which is visible when both
+and export.** `LH5801-PU-PV-Signals.md` §4: "PV selects which is visible when both
 are connected." `CAPTURE` forces PV=0 to read CE-150's ROM (see next
 point); BASIC's own PV-banking (the system ROM's &E234 routine, called
 automatically around every access to a peripheral's BASIC-extension token
@@ -137,9 +134,9 @@ to it -- `CAPTURE`'s own PV save/restore is careful not to fight with that.
 
 `CAPTURE` saves the system ROM's own PV-byte (&79D0), forces PV=0 for the
 ROM read, and restores it before returning -- the documented safe pattern
-(`PU-PV-Signals.md` §7), not a bare `RPV` left in place. PV=0 is required:
+(`LH5801-PU-PV-Signals.md` §7), not a bare `RPV` left in place. PV=0 is required:
 confirmed directly against Calc-U-1600's own `Ce150Card`
-(`Core/Connector/Ce150Card.hpp`), whose ROM read is gated `!a.pv`.
+(`products/calc-u-1600/core/Connector/Ce150Card.hpp`), whose ROM read is gated `!a.pv`.
 
 #### 4. Load the program and driver onto the PC-1500A
 
@@ -149,11 +146,14 @@ NEW &2166
 (protects code + buffer). Then, on the device, `SETDEV U1,CI,CO` then
 `CLOADM`; on the PC:
 ```sh
-java -jar SharpDataExchange.jar put --start-address 0x112 dumper/ce150-capture.bin
+sde put dumper/ce150-capture.asm
 ```
+(`sde` assembles the source with cuasm and sends it with its CE-158 header, load address
+`&112`; `sde put --start-address 0112 dumper/ce150-capture.bin` sends the assembled binary
+instead.)
 Then on the device `CLOAD`; on the PC:
 ```sh
-java -jar SharpDataExchange.jar put dumper/ce150-capture.bas
+sde put dumper/ce150-capture.bas
 ```
 
 #### 5. Run it and capture the ROM
@@ -165,40 +165,35 @@ PV when the interpreter dispatches those tokens. `ce150-capture.bas` uses
 `CSAVE M address1,address2` (`Sharp-BASIC-Ref/CE-150-Reference.md`),
 which with `SETDEV CO` declared is redirected over RS-232C instead of
 cassette -- independently confirmed working end to end in
-`Sharp-Data-Exchange/MANUAL.md`'s own PC-1500 section.
+Sharp-Data-Exchange's `docs/Manual.md` (`sde get` of a PC-1500's `CSAVE M`).
 
 On the PC, start the receiver **before** running the BASIC program (the
 PC-1500 doesn't buffer -- `ce150-capture.bas`'s own `INPUT A$` pause right
 before `CSAVE M` gives time to do this):
 
 ```sh
-java -jar SharpDataExchange.jar get --device pc1500 --raw dumps/ce150/CE-150.BIN
+sde get --device pc1500 --format binary --skip-header dumps/ce150/CE-150.BIN
 ```
 
-`--raw` detects the CE-158 serial header, strips it, and prints the 16-bit
-checksum of the stripped 8192-byte payload directly:
+`--skip-header` leaves the CE-158 serial header out, so the file is the bare 8192-byte
+ROM. Its 16-bit additive sum:
 
-```
-Detected PC1500 header — stripped from raw dump
-Saved 8192 bytes to CE-150.BIN
-Checksum (16-bit sum): 0x9339
+```sh
+python3 -c 'import sys; print(hex(sum(open(sys.argv[1],"rb").read()) & 0xFFFF))' dumps/ce150/CE-150.BIN
 ```
 
 On the device, `RUN` `ce150-capture.bas`: it captures, prints the checksum
-(compare against the value `Sharp-Data-Exchange` prints -- they should match,
+(compare against the sum computed on the PC -- they should match,
 confirmed above), then waits for Enter before sending.
 
 ### Emulator verification (capture logic only)
 
-`pc1500emu` is retired for this project -- all emulator verification here
-uses **Calc-U-1600** (`headless/pc1500_cli`), not `pc1500preset`/`pc1500emu`.
+All emulator verification here uses **Calc-U-1600** (`headless/pc1500_cli`).
 
 `dumper/ce150-capture-test.pc1500a` runs the capture against Calc-U-1600's
-own bundled `roms/CE-150.ROM` (a `plotter: ce150` attachment maps real ROM
-bytes into &A000-&BFFF for PV=0 reads -- `Core/Connector/Ce150Card.hpp`).
-That file was, until this dump, an **unverified community dump**
-(`Calc-U-1600/roms/README.md`) -- it's now confirmed byte-for-byte
-identical to `dumps/ce150/CE-150.BIN` above (same md5).
+own `roms/CE-150.ROM`, fetched from `dumps/ce150/CE-150.BIN` above (a
+`plotter: ce150` attachment maps real ROM bytes into &A000-&BFFF for PV=0
+reads -- `products/calc-u-1600/core/Connector/Ce150Card.hpp`).
 
 Run from the `Calc-U-1600` checkout (so its bundled `roms/` and the
 software-defined-card catalog resolve):
