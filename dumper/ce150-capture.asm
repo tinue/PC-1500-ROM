@@ -20,6 +20,12 @@
 ; untouched by whatever module is plugged into the separate &8000-&BFFF
 ; peripheral slot that CE-150/CE-158 both occupy.
 ;
+; Assemble: cuasm ce150-capture.asm        (writes ce150-capture.ce158.bin, the CE-158
+;                                           file with load address &112, for CLOADM:
+;                                           `sde put ce150-capture.asm` sends it in one go)
+;           cuasm --raw ce150-capture.asm  (writes ce150-capture.bin, the plain bytes)
+; No .entry: the routine is CALLed with N, it does not start on its own.
+;
 ; Entry:  CALL &112, N   -- N is unused as input; returns the 16-bit additive
 ;                            checksum of the captured buffer (mod 65536).
 ;
@@ -36,6 +42,7 @@ CE150_PAGES     =    0x20          ; 32 pages x 256 bytes = 8192 bytes (8KB)
 PV_BYTE         =    0x79D0        ; system ROM's own PV-state shadow, bit 0
 
             .cpu    lh5801
+            .machine pc1500
             .org    0x112          ; accounts for the 197-byte BASIC reserve
                                     ; plus this 16k module's own firmware
                                     ; reserve -- see README.md for the NEW

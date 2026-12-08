@@ -70,7 +70,7 @@ over the CE-158X's USB serial port (labeled **U1**).
 
 | File | What it is |
 |---|---|
-| `dumper/ce150-capture.asm` | LH5801 assembly source for the capture routine (cuasm) |
+| `dumper/ce150-capture.asm` | LH5801 assembly source for the capture routine (cuasm, `.machine pc1500`: `sde put` and Calc-U-1600's Load Program… take it as it stands) |
 | `dumper/ce150-capture.bin` | Assembled machine-language binary, ready to load at `&112` |
 | `dumper/ce150-capture.bas` | On-device BASIC driver: runs the capture, prints the checksum, exports it |
 | `dumper/ce150-capture-test.pc1500a` | Calc-U-1600 preset -- capture-logic-only regression test, see below |
@@ -95,8 +95,11 @@ The assembler is [cuasm](https://github.com/tinue/Calc-U-Asm). If you already ha
 
 ```sh
 cd dumper
-cuasm ce150-capture.asm            # -> ce150-capture.bin (--sym: the symbol table)
+cuasm --raw ce150-capture.asm      # -> ce150-capture.bin (--sym: the symbol table)
+cuasm ce150-capture.asm            # -> ce150-capture.ce158.bin, the CE-158 file (.machine pc1500)
 ```
+
+Step 4's `sde put dumper/ce150-capture.asm` assembles the source itself, so neither file is needed for it.
 
 #### 2. Why a 16k memory module, and why `&112`
 
