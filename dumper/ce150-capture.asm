@@ -31,11 +31,11 @@
 ; the read instead of just RPV-and-leave-it.
 ; ============================================================================
 
-CE150_ROM_START .equ 0xA000
-CE150_PAGES     .equ 0x20          ; 32 pages x 256 bytes = 8192 bytes (8KB)
-PV_BYTE         .equ 0x79D0        ; system ROM's own PV-state shadow, bit 0
+CE150_ROM_START =    0xA000
+CE150_PAGES     =    0x20          ; 32 pages x 256 bytes = 8192 bytes (8KB)
+PV_BYTE         =    0x79D0        ; system ROM's own PV-state shadow, bit 0
 
-            .area   CODE (ABS)
+            .cpu    lh5801
             .org    0x112          ; accounts for the 197-byte BASIC reserve
                                     ; plus this 16k module's own firmware
                                     ; reserve -- see README.md for the NEW
@@ -48,10 +48,10 @@ CAPTURE:
             sta     (SAVED_PV)
             rpv                     ; ...then force PV=0 for the ROM read
 
-            ldi     xh,>CE150_ROM_START
-            ldi     xl,<CE150_ROM_START
-            ldi     yh,>BUFFER
-            ldi     yl,<BUFFER
+            ldi     xh,hi(CE150_ROM_START)
+            ldi     xl,lo(CE150_ROM_START)
+            ldi     yh,hi(BUFFER)
+            ldi     yl,lo(BUFFER)
 
             ldi     a,0x00
             sta     (CHK_H)
@@ -112,4 +112,4 @@ PAGE_CNT:   .db     0x00
 SAVED_PV:   .db     0x00
 
 ; ---- 8KB capture buffer (uninitialized) ----
-BUFFER:     .blkb   0x2000
+BUFFER:     .org    $ + 0x2000

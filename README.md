@@ -48,7 +48,7 @@ Calc-U fetches it from here like a ROM image.
 
 [`disasm/`](disasm) holds an annotated disassembly of every dump, at the same path with
 `.asm` (`dumps/a04/PC-1500-A04.BIN` → `disasm/a04/PC-1500-A04.asm`). All of them reassemble
-byte-identical with `sdaslh5801`. [`disasm/README.md`](disasm/README.md) describes what each
+byte-identical with cuasm. [`disasm/README.md`](disasm/README.md) describes what each
 ROM contains, how to reassemble it, and what changed between A01, A03 and A04
 ([`disasm/PC-1500-A0x-Revision-Differences.md`](disasm/PC-1500-A0x-Revision-Differences.md)).
 
@@ -72,7 +72,7 @@ over the CE-158X's USB serial port (labeled **U1**).
 
 | File | What it is |
 |---|---|
-| `dumper/ce150-capture.asm` | LH5801 assembly source for the capture routine (sdas dialect) |
+| `dumper/ce150-capture.asm` | LH5801 assembly source for the capture routine (cuasm) |
 | `dumper/ce150-capture.bin` | Assembled machine-language binary, ready to load at `&112` |
 | `dumper/ce150-capture.bas` | On-device BASIC driver: runs the capture, prints the checksum, exports it |
 | `dumper/ce150-capture-test.pc1500a` | Calc-U-1600 preset -- capture-logic-only regression test, see below |
@@ -93,16 +93,12 @@ bundle, see "Emulator verification" below.
 
 #### 1. Assemble `dumper/ce150-capture.asm`
 
-Requires `sdaslh5801`/`sdld`/`makebin` from the `sdcc-pc1500` project (see
-this project's `pc1500-build` skill for the exact pipeline). If you already
-have `dumper/ce150-capture.bin`, this step can be skipped.
+The assembler is [cuasm](https://github.com/tinue/Calc-U-Asm). If you already have
+`dumper/ce150-capture.bin`, this step can be skipped.
 
 ```sh
 cd dumper
-sdaslh5801 -plosgff ce150-capture.asm
-printf -- "-muwx\n-i ce150-capture\nce150-capture.rel\n\n-e\n" > ce150-capture.lnk
-sdld -nf ce150-capture
-makebin -p -o 0x0112 ce150-capture.ihx ce150-capture.bin
+cuasm ce150-capture.asm            # -> ce150-capture.bin (--sym: the symbol table)
 ```
 
 #### 2. Why a 16k memory module, and why `&112`
