@@ -188,24 +188,21 @@ confirmed above), then waits for Enter before sending.
 
 ### Emulator verification (capture logic only)
 
-All emulator verification here uses **Calc-U-1600** (`headless/pc1500_cli`).
+`dumper/ce150-capture-test.pc1500a` runs the capture on Calc-U-1600: a PC-1500A with
+the CE-150 (`printer: CE-150`, whose ROM, Calc-U-1600's `roms/CE-150.ROM`, is fetched from
+`dumps/ce150/CE-150.BIN` above and read at &A000-&BFFF with PV=0 --
+`products/calc-u-1600/core/Connector/Ce150Card.hpp`) and a CE-163F in slot 1. It loads
+`ce150-capture.bin` at &112, types `CALL&112,N` and `PRINT N`, and expects `-27847`: the
+checksum `0x9339` as BASIC's signed 16-bit `N`. The preset passes with a CE-1638 in
+slot 1 as well.
 
-`dumper/ce150-capture-test.pc1500a` runs the capture against Calc-U-1600's
-own `roms/CE-150.ROM`, fetched from `dumps/ce150/CE-150.BIN` above (a
-`plotter: ce150` attachment maps real ROM bytes into &A000-&BFFF for PV=0
-reads -- `products/calc-u-1600/core/Connector/Ce150Card.hpp`).
-
-Run from the `Calc-U-1600` checkout (so its bundled `roms/` and the
-software-defined-card catalog resolve):
+It runs on Calc-U's harness, `calcu --product c1600` (Calc-U's `docs/formats/harness.md`;
+built as the target `calcu` of a Calc-U build tree, see `products/calc-u-1600/CLAUDE.md`):
 
 ```sh
-./headless/pc1500_cli --preset ../PC-1500-ROM/dumper/ce150-capture-test.pc1500a \
-    --modules-dir build/Debug/Calc-U-1600.app/Contents/Resources --dump-basic 2000000
+cd dumper
+calcu --product c1600 preset ce150-capture-test.pc1500a
 ```
 
-The test script POKEs the checksum's two bytes (read back from `CAPTURE`'s
-own `CHK_H`/`CHK_L` scratch bytes via `PEEK`) into the start of the BASIC
-program area, since the CLI has no generic memory-peek flag but `--dump-basic`
-already prints that range. Look for `2166: 93 39 ...` in the "program area"
-dump -- confirmed matching with both `modulespec: CE-1638` and
-`modulespec: CE-163F`.
+Exit status 0 means the display showed the checksum; on a mismatch the reply is
+`refused: … Expected -27847; the display shows …` and the exit status is 1.
