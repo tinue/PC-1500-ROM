@@ -1298,7 +1298,7 @@ BRANCH_879A:
 	vej 0xC8                        ; 87A1  c8           If the following character does not represent end
 	.db BRANCH_87DA-$-1             ; 87A2  37           the command sequence or line. C=1 if ":"
 SUB_87A3:
-	vej 0xF4                        ; 87A3  f4           LoadsÂ UÂ withÂ pointer to where variables start in RAM
+	vej 0xF4                        ; 87A3  f4           Loads U with pointer to where variables start in RAM
 	.dw VAR_START_H                 ; 87A4  7899
 	vej 0xCC                        ; 87A6  cc           Loads X-Reg with address at 78(67) 78(68)End address of basic in RAM
 	.db 0x67                        ; 87A7  67
@@ -1309,7 +1309,7 @@ SUB_87A3:
 	sjp U_MINUS_X                   ; 87B1  bedfe2       U = U - X. When upper limit occurs: C=0 and UH=16
 	bcr BRANCH_87D6                 ; 87B4  8120         Branch fwd if Carry reset (If error?)
 	ldx u                           ; 87B6  fd28         X = U
-	vej 0xF4                        ; 87B8  f4           LoadsÂ UÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ in AR-X
+	vej 0xF4                        ; 87B8  f4           Loads U with 16-bit value from address in AR-X
 	.dw 0x7A05                      ; 87B9  7a05
 	sjp U_MINUS_X                   ; 87BB  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
 	bcs BRANCH_87D6                 ; 87BE  8316         Branch fwd if Carry set (If error?)
@@ -1318,7 +1318,7 @@ SUB_87A3:
 	inc x                           ; 87C2  44
 	vej 0xCA                        ; 87C3  ca           X-REG to PREV_ADD_H (PREV_ADD_H)
 	.db 0xA0                        ; 87C4  a0
-	vej 0xF4                        ; 87C5  f4           LoadsÂ UÂ withÂ 16-bitÂ valueÂ fromÂ address in AR-X
+	vej 0xF4                        ; 87C5  f4           Loads U with 16-bit value from address in AR-X
 	.dw 0x7A05                      ; 87C6  7a05
 	vej 0xF6                        ; 87C8  f6           Saves U to (PREV_LINE_H)
 	.dw PREV_LINE_H                 ; 87C9  78a2
@@ -1851,7 +1851,7 @@ UNKNOWN_8A07:
 	ldi a,0x0D                      ; 8A07  b50d         0D = CR
 	sta (STK_PTR_GSB_FOR)           ; 8A09  ae7882       Used for flags
 	sjp HB_CFG_URT_LPT              ; 8A0C  be8b72       Sets D201 which is UART config register
-	vej 0xF4                        ; 8A0F  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ address (ARX + 5)
+	vej 0xF4                        ; 8A0F  f4           Loads U-Reg with 16-bit value from address (ARX + 5)
 	.dw 0x7A05                      ; 8A10  7a05
 	sjp TIMEDELAY                   ; 8A12  bee88c       Time delay 15,625 ms * Number from U-Reg. BREAK is possible.
 	ani (STK_PTR_GSB_FOR),0x00      ; 8A15  e9788200     Used for flags, clear it
@@ -2104,7 +2104,7 @@ PARSE_STOPBITS:
 PARSE_PARITY:
 	vej 0xC0                        ; 8B1F  c0           load next character/token into U-Reg
 	bcs BRANCH_8B2B                 ; 8B20  8309         Branch fwd if Carry set, i.e. error from sub
-	vmj 0x34                        ; 8B22  cd34         A 'Switch-Case' type of functionÂ
+	vmj 0x34                        ; 8B22  cd34         A 'Switch-Case' type of function
 	.db 0x02                        ; 8B24  02           0-2 cases. Bits 0,1 Parity. Bit 2 Stop Bit. Bits 3,4 Word Length. Bits 5,6,7 Baud.
 	.db 0x4E                        ; 8B25  4e           If UL is 4E, 'N', branch fwd to 8B2E
 	.db BRANCH_8B2E-$-1             ; 8B26  07
@@ -2362,7 +2362,7 @@ JMP_8C21:
 	sin y                           ; 8C30  51           (Y) = A. Then Y = Y + 1
 	ldi a,0x3D                      ; 8C31  b53d
 	sin y                           ; 8C33  51           (Y) = A. Then Y = Y + 1
-	vmj 0x38                        ; 8C34  cd38         Determines reserve memory type adress + 8 and stores it in X-Reg. Sets C=0 if 2nd reserve memory area is occupiedÂ
+	vmj 0x38                        ; 8C34  cd38         Determines reserve memory type adress + 8 and stores it in X-Reg. Sets C=0 if 2nd reserve memory area is occupied
 	sjp RESKEY_SRCH                 ; 8C36  becec4       Searches for reserve key code in reserve memory
 	bcr BRANCH_8C16                 ; 8C39  9125         If carry not set branch back
 BRANCH_8C3B:
@@ -2383,7 +2383,7 @@ BRANCH_8C3B:
 ; RegMod: U
 ;------------------------------------------------------------------------------
 SUB_8C46:
-	vej 0xF4                        ; 8C46  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (PREV_LINE_H)
+	vej 0xF4                        ; 8C46  f4           Loads U-Reg with 16-bit value from address of (PREV_LINE_H)
 	.dw PREV_LINE_H                 ; 8C47  78a2
 	bch BRANCH_8C5B                 ; 8C49  8e10         Uncondional branch fwd, borrow return
 
@@ -2499,7 +2499,7 @@ DTE:
 BRANCH_8C97:
 	vej 0xC8                        ; 8C97  c8           If following character not end to command sequence/line branch fwd BRANCH_8CFC
 	.db BRANCH_8CFC-$-1             ; 8C98  63
-	vej 0xF4                        ; 8C99  f4           LoadsÂ U-RegÂ withÂ START OF VARIABLES in main memory (H)(L)
+	vej 0xF4                        ; 8C99  f4           Loads U-Reg with START OF VARIABLES in main memory (H)(L)
 	.dw VAR_START_H                 ; 8C9A  7899
 	vej 0xCC                        ; 8C9C  cc           Loads X-Reg with address at 78(67) 78(68) End of BASIC RAM (H)
 	.db 0x67                        ; 8C9D  67
@@ -2800,7 +2800,7 @@ JMP_8E55:
 	vej 0xCA                        ; 8E57  ca           Transfers X to 78(5D), 78(5E). KEYBOARD derivation
 	.db 0xA6                        ; 8E58  a6
 	ori (SRCH_LINE_H),0x80          ; 8E59  eb78a880     SEARCH LINE (H)
-	vej 0xF4                        ; 8E5D  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (PREV_LINE_H)
+	vej 0xF4                        ; 8E5D  f4           Loads U-Reg with 16-bit value from address of (PREV_LINE_H)
 	.dw PREV_LINE_H                 ; 8E5E  78a2
 	dec u                           ; 8E60  66
 	sjp 0xD3C5                      ; 8E61  bed3c5       Deletes U-bytes from where X points
@@ -3421,7 +3421,7 @@ BRANCH_91F6:
 	ldi a,0x07                      ; 91FA  b507         else set A = 07
 BRANCH_91FC:
 	sta (CURVARADD_L)               ; 91FC  ae7884
-	vmj 0x38                        ; 91FF  cd38         Determines reserve memory type adress + 8 and stores it in X-Reg. Sets C=0 if 2nd reserve memory area is occupiedÂ
+	vmj 0x38                        ; 91FF  cd38         Determines reserve memory type adress + 8 and stores it in X-Reg. Sets C=0 if 2nd reserve memory area is occupied
 	sjp RESKEY_SRCH                 ; 9201  becec4       Searches for reserve key code in reserve memory
 	bcr BRANCH_9225                 ; 9204  811f         Carry from sub. 9225 -> JMP UNKNOWN_JMP_9083
 	jmp JMP_9F35                    ; 9206  ba9f35       This is jumping back after 9F32 which jumped here
@@ -4028,7 +4028,7 @@ BRANCH_95DA:
 	ldi a,0x1A                      ; 95E5  b51a         Only changes Z flag
 	adr x                           ; 95E7  fdca         X = X + A + C (if SHIFT). X = 8635 + 1A + C (if SHIFT) = 864F
 	bhs BRANCH_95ED                 ; 95E9  8702         Branch if half carry
-	vmj 0x38                        ; 95EB  cd38         Determines reserve memory type adress + 8 and stores in X. Sets C=0 if 2nd reserve memory area is occupiedÂ
+	vmj 0x38                        ; 95EB  cd38         Determines reserve memory type adress + 8 and stores in X. Sets C=0 if 2nd reserve memory area is occupied
 BRANCH_95ED:
 	ldi ul,0x19                     ; 95ED  6a19
 	ldi yl,lo(ARY)                  ; 95EF  5a10
@@ -4161,7 +4161,7 @@ SUB_INPUT_NUM:
 	bzs BRANCH_9613                 ; 9661  9b50         If A = 70
 	ori a,0x80                      ; 9663  bb80         Set Bit 7
 	sta (ERR_LINE_L)                ; 9665  ae78b5       ERROR LINE (L)
-	vej 0xF4                        ; 9668  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (SRCH_LINE_H). SEARCH LINE
+	vej 0xF4                        ; 9668  f4           Loads U-Reg with 16-bit value from address of (SRCH_LINE_H). SEARCH LINE
 	.dw SRCH_LINE_H                 ; 9669  78a8
 	vej 0xCC                        ; 966B  cc           Loads X-Reg with address at 78(AA) 78(AB). SEARCH TOP
 	.db 0xAA                        ; 966C  aa
@@ -4225,7 +4225,7 @@ JMP_96C8:
 BRANCH_96E8:
 	vej 0xCC                        ; 96E8  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
 	.db 0xA0                        ; 96E9  a0
-	vej 0xF4                        ; 96EA  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (SRCH_LINE_H)
+	vej 0xF4                        ; 96EA  f4           Loads U-Reg with 16-bit value from address of (SRCH_LINE_H)
 	.dw SRCH_LINE_H                 ; 96EB  78a8
 	sjp SUB_9FEF                    ; 96ED  be9fef       CE-150 - Clears Pen Descending signal, and applies it again if safe.
 	sjp U_MINUS_X                   ; 96F0  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
@@ -4257,9 +4257,9 @@ BRANCH_971D:
 	shr                             ; 9723  d5           A = A >> 1.
 	bcs BRANCH_976E                 ; 9724  8348         If Bit 2 was set
 BRANCH_9726:
-	vej 0xF4                        ; 9726  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (SRCH_TOP_H)
+	vej 0xF4                        ; 9726  f4           Loads U-Reg with 16-bit value from address of (SRCH_TOP_H)
 	.dw SRCH_TOP_H                  ; 9727  78aa
-	vej 0xCC                        ; 9729  cc           Loads X-Reg with address at 78(A0) 78(A1).Â PREVIOUS ADDRESS
+	vej 0xCC                        ; 9729  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
 	.db 0xA0                        ; 972A  a0
 	sjp 0xDFE1                      ; 972B  bedfe1       U = U - X - 1. When upper limit occurs: C=0 and UH=16
 	bcr BRANCH_974A                 ; 972E  811a
@@ -4295,12 +4295,12 @@ BRANCH_975D:
 BRANCH_9765:
 	inc x                           ; 9765  44
 BRANCH_9766:
-	vej 0xF4                        ; 9766  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ SEARCH LINE
+	vej 0xF4                        ; 9766  f4           Loads U-Reg with 16-bit value from address of SEARCH LINE
 	.dw SRCH_LINE_H                 ; 9767  78a8
 	sjp U_MINUS_X                   ; 9769  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
 	bch BRANCH_9793                 ; 976C  8e25         Unconditional branch fwd
 BRANCH_976E:
-	vej 0xF4                        ; 976E  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ SEARCH LINE
+	vej 0xF4                        ; 976E  f4           Loads U-Reg with 16-bit value from address of SEARCH LINE
 	.dw SRCH_LINE_H                 ; 976F  78a8
 	vej 0xCC                        ; 9771  cc           Loads X-Reg with address at 78(AC) 78(AD). BREAK ADDRESS
 	.db 0xAC                        ; 9772  ac
@@ -4318,7 +4318,7 @@ BRANCH_976E:
 BRANCH_9789:
 	vej 0xCC                        ; 9789  cc           Loads X-Reg with address at 78(AA) 78(AB). SEARCH TOP
 	.db 0xAA                        ; 978A  aa
-	vej 0xF4                        ; 978B  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (SRCH_LINE_H). SEARCH LINE
+	vej 0xF4                        ; 978B  f4           Loads U-Reg with 16-bit value from address of (SRCH_LINE_H). SEARCH LINE
 	.dw SRCH_LINE_H                 ; 978C  78a8
 	sjp U_MINUS_X                   ; 978E  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
 	bch BRANCH_9798                 ; 9791  8e05         Unconditional branch fwd
@@ -4396,7 +4396,7 @@ BRANCH_97FD:
 
 
 ;------------------------------------------------------------------------------
-; $9802 - Resets last pressed key register and repeat speed.
+; $9802 - Resets last pressed key register and repeat speed
 ; Branched to from 97E6, 97F4,
 ; Called from 8ECA, 903E, 91F0, 998D, 9B60
 ; Arguments:
@@ -4485,7 +4485,7 @@ BRANCH_984D:
 ; RegMod: Y, X, U
 ;------------------------------------------------------------------------------
 SUB_9852:
-	vej 0xF4                        ; 9852  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (SRCH_ADD_H). SEARCH ADDRESS
+	vej 0xF4                        ; 9852  f4           Loads U-Reg with 16-bit value from address of (SRCH_ADD_H). SEARCH ADDRESS
 	.dw SRCH_ADD_H                  ; 9853  78a6
 	vej 0xCC                        ; 9855  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
 	.db 0xA0                        ; 9856  a0
@@ -4495,7 +4495,7 @@ SUB_9852:
 	sta yl                          ; 985C  1a
 	vej 0xCA                        ; 985D  ca           Transfers X to 78(A6), 78(A7). SEARCH ADDRESS
 	.db 0xA6                        ; 985E  a6
-	vej 0xF4                        ; 985F  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (78A2). PREVIOUS LINE
+	vej 0xF4                        ; 985F  f4           Loads U-Reg with 16-bit value from address of (78A2). PREVIOUS LINE
 	.dw PREV_LINE_H                 ; 9860  78a2
 	dec x                           ; 9862  46           X = X - 1, account for INC below?
 BRANCH_9863:
@@ -5121,7 +5121,7 @@ BRANCH_9B8F:
 
 
 ;------------------------------------------------------------------------------
-; $9B95 - Called from 96B1, 96DE.
+; $9B95 - Called from 96B1, 96DE
 ; Alt entries at 9BD0
 ; Looks at BUAD setting and lh5811 timer control Bit 5. Why?
 ; Arguments:
@@ -5451,7 +5451,7 @@ SUB_9D39:
 	ori (BRK_TOP_L),0x01            ; 9D3D  eb78b101     Set bit 0. BREAK TOP (L)
 	vej 0xCC                        ; 9D41  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
 	.db 0xA0                        ; 9D42  a0
-	vej 0xF4                        ; 9D43  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (SRCH_LINE_H) SEARCH LINE (H)
+	vej 0xF4                        ; 9D43  f4           Loads U-Reg with 16-bit value from address of (SRCH_LINE_H) SEARCH LINE (H)
 	.dw SRCH_LINE_H                 ; 9D44  78a8
 	sjp U_MINUS_X                   ; 9D46  bedfe2       U = U - X. When upper limit occurs: C=0 and UH=16
 	vej 0xCC                        ; 9D49  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS.
@@ -5530,7 +5530,7 @@ BRANCH_9DB4:
 	bzr BRANCH_9CED                 ; 9DCA  99df         If Bit 7 was set
 	vej 0xCC                        ; 9DCC  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS (H)
 	.db 0xAA                        ; 9DCD  aa
-	vej 0xF4                        ; 9DCE  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ of (BRK_ADD_H). BREAK ADDRESS (H)
+	vej 0xF4                        ; 9DCE  f4           Loads U-Reg with 16-bit value from address of (BRK_ADD_H). BREAK ADDRESS (H)
 	.dw BRK_ADD_H                   ; 9DCF  78ac
 	jmp SUB_9B95_ALT_E1             ; 9DD1  ba9bd0       This must be the exit
 BRANCH_9DD4:

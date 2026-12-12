@@ -1,10 +1,16 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 0.6.0",
+  "tool": "cuasm 0.9.5",
   "cpu": "lh5801",
+  "machines": [],
+  "mem": {},
+  "entry": null,
+  "entry_bank": null,
+  "usage": [],
+  "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "PC-1500-A03.asm", "md5": "a99408f7a7e7ff5e752f8b19f97504aa"}
+    {"id": 0, "path": "PC-1500-A03.asm", "md5": "15f771a25af9516706beaefaaf86b36b"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "PC-1500-A03.bin", "start": 49152, "size": 16384, "md5": "4bcf78a6d3d32e2a0349eb2d28987b8d"}

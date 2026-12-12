@@ -1634,7 +1634,7 @@ BRANCH_9209:
 	bcs BRANCH_9241                 ; 9211  832e
 	sjp SUB_9B76                    ; 9213  be9b76
 	bcs BRANCH_9241                 ; 9216  8329
-	vej 0xF4                        ; 9218  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 9218  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B79                      ; 9219  7b79         Address
 	ldx y                           ; 921B  fd18         X = Y
 	sjp 0xDFE1                      ; 921D  bedfe1       DEC U then U-Reg = U-Reg - X-Reg (with overflow C=1)
@@ -1693,7 +1693,7 @@ BRANCH_9263:
 BRANCH_926F:
 	shr                             ; 926F  d5           Right shift
 	bcr BRANCH_927F                 ; 9270  810d         C=B1
-	vej 0xF4                        ; 9272  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ in Output Buffer
+	vej 0xF4                        ; 9272  f4           Loads U-Reg with 16-bit value from address in Output Buffer
 	.dw 0x7B94                      ; 9273  7b94         Address
 	cpa ul                          ; 9275  26
 	bzr BRANCH_927B                 ; 9276  8903         If A != UL branch
@@ -1707,7 +1707,7 @@ BRANCH_927F:
 	vej 0xCA                        ; 9281  ca           Transfers X to 78(pp), 78(pp+1) BASPRG_END_H
 	.db 0x67                        ; 9282  67           n1
 	sjp 0xD09E                      ; 9283  bed09e       Deletes dim variables. If program and variable memory overlap C=1
-	vej 0xF4                        ; 9286  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 9286  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B75                      ; 9287  7b75         Address
 	vej 0xF6                        ; 9289  f6           Transfers U to pp, pp+1
 	.dw BASPRG_EDT_H                ; 928A  7869         Address
@@ -1881,7 +1881,7 @@ JMP_936A:
 	sjp SUB_9BDF                    ; 9371  be9bdf
 BRANCH_9374:
 	bcs BRANCH_937A                 ; 9374  8304
-	vej 0xC8                        ; 9376  c8           Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 9376  c8           Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_9386-$-1             ; 9377  0e           Forward branch to label
 	bch BRANCH_93AC                 ; 9378  8e32
 BRANCH_937A:
@@ -1917,7 +1917,7 @@ BRANCH_93A2:
 	sjp SUB_9ACF                    ; 93A5  be9acf       Copies some stuff in OUT_BUF
 	bcs BRANCH_937A                 ; 93A8  9330
 BRANCH_93AA:
-	vej 0xC8                        ; 93AA  c8           Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 93AA  c8           Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_93AE-$-1             ; 93AB  02           Forward branch to label
 BRANCH_93AC:
 	bch BRANCH_9468                 ; 93AC  8eba
@@ -1925,7 +1925,7 @@ BRANCH_93AE:
 	vej 0xC4                        ; 93AE  c4           Check tokens/char in U-Reg if not ';' branch fwd n
 	.db 0x3B                        ; 93AF  3b           Character
 	.db BRANCH_93B7-$-1             ; 93B0  06
-	vej 0xC8                        ; 93B1  c8           Jump fwd if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 93B1  c8           Jump fwd if following character doesn't represent end to command sequence or line.
 	.db BRANCH_93B5-$-1             ; 93B2  02
 	bch BRANCH_947A                 ; 93B3  8ec5
 BRANCH_93B5:
@@ -1994,7 +1994,7 @@ JMP_93DE:
 	sjp SUB_9BDF                    ; 93E5  be9bdf
 BRANCH_93E8:
 	bcs BRANCH_9464                 ; 93E8  837a
-	vej 0xC8                        ; 93EA  c8           Jump fwd if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 93EA  c8           Jump fwd if following character doesn't represent end to command sequence or line.
 	.db BRANCH_93EE-$-1             ; 93EB  02
 	bch BRANCH_9468                 ; 93EC  8e7a
 BRANCH_93EE:
@@ -2026,7 +2026,7 @@ BRANCH_9406:
 	.db BRANCH_9464-$-1             ; 9418  4b           Forward branch to label
 	sjp SUB_9A78                    ; 9419  be9a78
 	bcs BRANCH_9464                 ; 941C  8346
-	vej 0xC8                        ; 941E  c8           Jump fwd if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 941E  c8           Jump fwd if following character doesn't represent end to command sequence or line.
 	.db BRANCH_9422-$-1             ; 941F  02           Forward branch to label
 	bch BRANCH_947A                 ; 9420  8e58
 BRANCH_9422:
@@ -2080,7 +2080,7 @@ BRANCH_945E:
 BRANCH_9464:
 	bch BRANCH_9493                 ; 9464  8e2d
 BRANCH_9466:
-	vej 0xC8                        ; 9466  c8           Jump fwd if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 9466  c8           Jump fwd if following character doesn't represent end to command sequence or line.
 	.db BRANCH_9475-$-1             ; 9467  0d
 BRANCH_9468:
 	sjp SUB_9B41                    ; 9468  be9b41       This seems to send the /CR after last char sent to LPT
@@ -2092,7 +2092,7 @@ BRANCH_9475:
 	vej 0xC4                        ; 9475  c4           Check tokens/char in U-Reg if not ';' branch fwd n
 	.db 0x3B                        ; 9476  3b
 	.db BRANCH_9482-$-1             ; 9477  0a
-	vej 0xC8                        ; 9478  c8           Jump fwd if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 9478  c8           Jump fwd if following character doesn't represent end to command sequence or line.
 	.db BRANCH_948E-$-1             ; 9479  14
 BRANCH_947A:
 	sjp SUB_9BC1                    ; 947A  be9bc1       Manipulates OUT_BUF
@@ -2104,7 +2104,7 @@ BRANCH_9482:
 	.db BRANCH_9491-$-1             ; 9484  0c
 	sjp SUB_9A50                    ; 9485  be9a50
 	bcs BRANCH_9493                 ; 9488  8309
-	vej 0xC8                        ; 948A  c8           Jump fwd if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 948A  c8           Jump fwd if following character doesn't represent end to command sequence or line.
 	.db BRANCH_948E-$-1             ; 948B  02
 	bch BRANCH_947A                 ; 948C  9e14
 BRANCH_948E:
@@ -2586,7 +2586,7 @@ BRANCH_97B4:
 	vej 0xDE                        ; 97B4  de           Calculates formula to which Y-Reg points and passes result to AR-X. Jump FWD (n) if error
 	.db BRANCH_9819-$-1             ; 97B5  63
 BRANCH_97B6:
-	vej 0xF4                        ; 97B6  f4           LoadsÂ U-RegÂ withÂ last variable address
+	vej 0xF4                        ; 97B6  f4           Loads U-Reg with last variable address
 	.dw LASTVARADD_H                ; 97B7  7886
 	vej 0xCC                        ; 97B9  cc           Loads X-Reg with address at 78(pp) 78(pp+1), LASTVARTYPE
 	.db 0x88                        ; 97BA  88
@@ -2596,7 +2596,7 @@ BRANCH_97B6:
 	ldx y                           ; 97C1  fd18         X = Y
 	pop y                           ; 97C3  fd1a
 	psh x                           ; 97C5  fd88
-	vej 0xC8                        ; 97C7  c8           Syntax check: Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 97C7  c8           Syntax check: Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_97EA-$-1             ; 97C8  21
 	pop x                           ; 97C9  fd0a
 	lda (x)                         ; 97CB  05
@@ -2669,7 +2669,7 @@ FEED:
 	sta (0x7B9E)                    ; 9823  ae7b9e       In OUTPUT_BUFFER
 	ldi a,0x6C                      ; 9826  b56c
 	sjp SUB_98B7                    ; 9828  be98b7
-	vej 0xC8                        ; 982B  c8           Syntax check: Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 982B  c8           Syntax check: Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_9831-$-1             ; 982C  04
 	ldi ul,0x00                     ; 982D  6a00
 	bch BRANCH_983D                 ; 982F  8e0c
@@ -2680,9 +2680,9 @@ BRANCH_9831:
 	vej 0xD0                        ; 9834  d0           Convert AR-X to integer & load to U-Reg. p specifies the range. If range exceeded: Branch fwd n
 	.db 0x01                        ; 9835  01
 	.db BRANCH_985E-$-1             ; 9836  27
-	vej 0xC8                        ; 9837  c8           Syntax check: Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 9837  c8           Syntax check: Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_985C-$-1             ; 9838  23
-	vej 0xF4                        ; 9839  f4           LoadsÂ U-RegÂ withÂ $7A05
+	vej 0xF4                        ; 9839  f4           Loads U-Reg with $7A05
 	.dw 0x7A05                      ; 983A  7a05
 	dec u                           ; 983C  66
 BRANCH_983D:
@@ -2898,7 +2898,7 @@ SUB_9949:
 	stx u                           ; 9949  fd6a         U = X
 	vej 0xF6                        ; 994B  f6           Transfers U to pp, pp+1 in OUT_BUF
 	.dw 0x7B75                      ; 994C  7b75
-	vej 0xC8                        ; 994E  c8           Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 994E  c8           Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_9952-$-1             ; 994F  02
 	bch BRANCH_9980                 ; 9950  8e2e
 BRANCH_9952:
@@ -2916,16 +2916,16 @@ BRANCH_9957:
 	sjp LINESEARCH                  ; 995D  bed2ea       Search for line # from adddress in U-Reg; update program pointer. If not found, jump to Distance Address.
 	.db BRANCH_9973-$-1             ; 9960  12
 BRANCH_9961:
-	vej 0xF4                        ; 9961  f4           LoadsÂ U-RegÂ withÂ Address of linefound during search (H)
+	vej 0xF4                        ; 9961  f4           Loads U-Reg with Address of linefound during search (H)
 	.dw SRCH_ADD_H                  ; 9962  78a6
 	dec u                           ; 9964  66
 	dec u                           ; 9965  66
 	dec u                           ; 9966  66           The backs up three spots?
 	vej 0xF6                        ; 9967  f6           Transfers U to pp, pp+1
 	.dw 0x7B75                      ; 9968  7b75
-	vej 0xC8                        ; 996A  c8           Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 996A  c8           Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_997B-$-1             ; 996B  0f
-	vej 0xF4                        ; 996C  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 996C  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B75                      ; 996D  7b75
 	inc u                           ; 996F  64
 	inc u                           ; 9970  64
@@ -2942,10 +2942,10 @@ BRANCH_997B:
 	.db 0x2C                        ; 997C  2c
 	.db BRANCH_9A4C-$-1             ; 997D  ce
 BRANCH_997E:
-	vej 0xC8                        ; 997E  c8           Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 997E  c8           Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_9985-$-1             ; 997F  05
 BRANCH_9980:
-	vej 0xF4                        ; 9980  f4           LoadsÂ U-RegÂ withÂ End of Basic program in RAM (H)
+	vej 0xF4                        ; 9980  f4           Loads U-Reg with End of Basic program in RAM (H)
 	.dw BASPRG_END_H                ; 9981  7867
 	bch BRANCH_99A1                 ; 9983  8e1c
 BRANCH_9985:
@@ -2956,13 +2956,13 @@ BRANCH_9985:
 	.db 0x83                        ; 9989  83
 	.db BRANCH_99EB-$-1             ; 998A  60
 	psh u                           ; 998B  fda8
-	vej 0xF4                        ; 998D  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 998D  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B75                      ; 998E  7b75
 	ldx u                           ; 9990  fd28         X = U
 	pop u                           ; 9992  fd2a
 	sjp SRCHPRGLINE                 ; 9994  bed2ec       Search for program line, jump if not found
 	.db 0x4D                        ; 9997  4d
-	vej 0xC8                        ; 9998  c8           Syntax check: Jump fwd (n1) if following character doesnât represent end to command sequence or line. C=1 if ":"
+	vej 0xC8                        ; 9998  c8           Syntax check: Jump fwd (n1) if following character doesn't represent end to command sequence or line. C=1 if ":"
 	.db 0x53                        ; 9999  53
 	vej 0xF4                        ; 999A  f4           Address of linefound during search (H)
 	.dw SRCH_ADD_H                  ; 999B  78a6
@@ -2973,10 +2973,10 @@ BRANCH_999E:
 BRANCH_99A1:
 	vej 0xF6                        ; 99A1  f6           Transfers U to pp, pp+1
 	.dw 0x7B79                      ; 99A2  7b79
-	vej 0xF4                        ; 99A4  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 99A4  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B75                      ; 99A5  7b75
 	ldx u                           ; 99A7  fd28         X = U
-	vej 0xF4                        ; 99A9  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 99A9  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B79                      ; 99AA  7b79
 	sec                             ; 99AC  fb           Set Carry
 	lda (BASPRG_END_L)              ; 99AD  a57868       End of Basic program in RAM (L)
@@ -2990,7 +2990,7 @@ BRANCH_99A1:
 	sjp 0xDFE1                      ; 99BD  bedfe1       DEC U then U-Reg = U-Reg - X-Reg (with overflow C=1)
 	vej 0xF6                        ; 99C0  f6           Transfers U to pp, pp+1
 	.dw 0x7B77                      ; 99C1  7b77
-	vej 0xF4                        ; 99C3  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 99C3  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B75                      ; 99C4  7b75
 	cpa (BASPRG_ST_H)               ; 99C6  a77865       Compare A and Start of Basic program in RAM (H)
 	bcr BRANCH_99D0                 ; 99C9  8105
@@ -3053,7 +3053,7 @@ SUB_99EF:
 	bcr BRANCH_9A4F                 ; 9A0C  8141
 	vej 0xF6                        ; 9A0E  f6           Transfers U to pp, pp+1
 	.dw 0x7B77                      ; 9A0F  7b77
-	vej 0xC8                        ; 9A11  c8           Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 9A11  c8           Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_9A1E-$-1             ; 9A12  0b
 BRANCH_9A13:
 	ldi uh,0xFF                     ; 9A13  68ff
@@ -3061,7 +3061,7 @@ BRANCH_9A13:
 	dec y                           ; 9A17  56
 	bch BRANCH_9A28                 ; 9A18  8e0e
 BRANCH_9A1A:
-	vej 0xC8                        ; 9A1A  c8           Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 9A1A  c8           Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_9A22-$-1             ; 9A1B  06
 	bch BRANCH_9A13                 ; 9A1C  9e0b
 BRANCH_9A1E:
@@ -3109,7 +3109,7 @@ BRANCH_9A3D:
 	vej 0xF6                        ; 9A45  f6           Transfers U to pp, pp+1
 	.dw 0x7B77                      ; 9A46  7b77
 BRANCH_9A48:
-	vej 0xC8                        ; 9A48  c8           Jump fwd (p) if following character doesnât represent end to command sequence or line.
+	vej 0xC8                        ; 9A48  c8           Jump fwd (p) if following character doesn't represent end to command sequence or line.
 	.db BRANCH_9A4C-$-1             ; 9A49  02
 BRANCH_9A4A:
 	sec                             ; 9A4A  fb           Set Carry
@@ -3424,7 +3424,7 @@ BRANCH_9B87:
 
 
 ;------------------------------------------------------------------------------
-; $9B8A - Time delay of 500ms, default.
+; $9B8A - Time delay of 500ms, default
 ; DELAY_A_MS - Time delay of A * 15.625ms
 ;
 ; Arguments: A
@@ -3852,29 +3852,29 @@ BRANCH_9DA3:
 	bhs BRANCH_9DE0                 ; 9DAC  8732
 	shl                             ; 9DAE  d9
 	bhs BRANCH_9DC8                 ; 9DAF  8717
-	vej 0xF4                        ; 9DB1  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 9DB1  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B92                      ; 9DB2  7b92
 	ldx u                           ; 9DB4  fd28         X = U
-	vej 0xF4                        ; 9DB6  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 9DB6  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B77                      ; 9DB7  7b77
 	sjp U_MINUS_X                   ; 9DB9  bedfe2
 	bcr BRANCH_9DEF                 ; 9DBC  8131
-	vej 0xF4                        ; 9DBE  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 9DBE  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B75                      ; 9DBF  7b75
 BRANCH_9DC1:
 	ldx u                           ; 9DC1  fd28         X = U
-	vej 0xF4                        ; 9DC3  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 9DC3  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B92                      ; 9DC4  7b92
 	rec                             ; 9DC6  f9           Reset Carry
 	rtn                             ; 9DC7  9a
 BRANCH_9DC8:
-	vej 0xF4                        ; 9DC8  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 9DC8  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B79                      ; 9DC9  7b79
 	cpa ul                          ; 9DCB  26
 	bzr BRANCH_9DD6                 ; 9DCC  8908
 	inc a                           ; 9DCE  dd
 	bcr BRANCH_9DD6                 ; 9DCF  8105
-	vej 0xF4                        ; 9DD1  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 9DD1  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B90                      ; 9DD2  7b90
 	bch BRANCH_9DC1                 ; 9DD4  9e15
 BRANCH_9DD6:
@@ -3882,7 +3882,7 @@ BRANCH_9DD6:
 	ori (0x7B95),0xFF               ; 9DDA  eb7b95ff
 	bch BRANCH_9DC1                 ; 9DDE  9e1f
 BRANCH_9DE0:
-	vej 0xF4                        ; 9DE0  f4           LoadsÂ U-RegÂ withÂ 16-bitÂ valueÂ fromÂ addressÂ ofÂ (pp)
+	vej 0xF4                        ; 9DE0  f4           Loads U-Reg with 16-bit value from address of (pp)
 	.dw 0x7B75                      ; 9DE1  7b75
 	vej 0xF6                        ; 9DE3  f6           Transfers U to Start of Basic program edit (H)
 	.dw BASPRG_EDT_H                ; 9DE4  7869

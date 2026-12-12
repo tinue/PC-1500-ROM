@@ -1,10 +1,16 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 0.6.0",
+  "tool": "cuasm 0.9.5",
   "cpu": "lh5801",
+  "machines": [],
+  "mem": {},
+  "entry": null,
+  "entry_bank": null,
+  "usage": [],
+  "breakpoints": [],
   "sources": [
-    {"id": 0, "path": "CE-158-HIGH.asm", "md5": "e1ee7ebffada6ab186734d210f53a502"}
+    {"id": 0, "path": "CE-158-HIGH.asm", "md5": "88fa14d8627266963036f3f89e47f11d"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "CE-158-HIGH.bin", "start": 32768, "size": 8192, "md5": "7f5e2d9a89c20cdf12321093c68fff90"}

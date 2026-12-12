@@ -91,7 +91,7 @@ PCJUMP01            = 0xB8A3  ; Direct PC load from &E524
 
 
 ;------------------------------------------------------------------------------
-; $C000 - BASIC Command Table $C000. This is not a normal token table though.
+; $C000 - BASIC Command Table $C000. This is not a normal token table though
 ;
 ; $C001~$C01C are two small OS functions
 ; $C01D~$C01F is the normal TRACE_PARAM vector
@@ -137,7 +137,7 @@ SAVEVARPTR:
 
 
 ;------------------------------------------------------------------------------
-; $C011 - Store address from U-Reg and Accumulator.
+; $C011 - Store address from U-Reg and Accumulator
 ;------------------------------------------------------------------------------
 SAVEVARPTR_1:
 	sta (CURVARTYPE)                ; C011  ae7885       CURVARTYPE = $7885
@@ -159,7 +159,7 @@ TRACE_VEC:
 
 
 ;------------------------------------------------------------------------------
-; $C020 - Token Tabale pointers.
+; $C020 - Token Tabale pointers
 ;
 ; The following addresses point to the 2nd letter of the Basic command, where
 ; the 1st letter of the commands in the token table has changed.
@@ -576,8 +576,8 @@ FVAL_TBLE:
 	.db 0x29, 0x10, 0x22, 0x20, 0xE2 ; C3E2
 	.db 0x2E, 0x00, 0x1D, 0x00, 0x58 ; C3E7
 	.db 0x22, 0x00, 0x1D, 0x00, 0x35 ; C3EC               "     (D78A)
-	.db 0x5D, 0xF1, 0x1D, 0x00, 0x5A ; C3F1               Ï     (D7AF)
-	.db 0x5B, 0xF1, 0x1D, 0x10, 0x64 ; C3F6               â     (D7B9)
+	.db 0x5D, 0xF1, 0x1D, 0x00, 0x5A ; C3F1               π     (D7AF)
+	.db 0x5B, 0xF1, 0x1D, 0x10, 0x64 ; C3F6               √     (D7B9)
 	.db 0x26, 0x00, 0x1D, 0x00, 0x39 ; C3FB
 
 
@@ -2408,7 +2408,7 @@ FIND_LINE:
 
 
 ;------------------------------------------------------------------------------
-; $CC8B - Searches for line number.
+; $CC8B - Searches for line number
 ;------------------------------------------------------------------------------
 FIND_LINE_1:
 	vej 0xC8                        ; CC8B  c8
@@ -2801,7 +2801,7 @@ DELFRMINBUF:
 
 
 ;------------------------------------------------------------------------------
-; $CE4A - Evaluate programmed button; Clears input buffer.
+; $CE4A - Evaluate programmed button; Clears input buffer
 ;------------------------------------------------------------------------------
 DEFEVAL:
 	psh x                           ; CE4A  fd88
@@ -3194,7 +3194,7 @@ INIT_SYS_ADDR:
 
 
 ;------------------------------------------------------------------------------
-; $CFD0 - Initialization of system addresses.
+; $CFD0 - Initialization of system addresses
 ;------------------------------------------------------------------------------
 INIT_SYS_ADDR_1:
 	vmj 0x12                        ; CFD0  cd12
@@ -3230,7 +3230,7 @@ INIT_SYS_ADDR_3:
 
 
 ;------------------------------------------------------------------------------
-; $CFF7 - Initializes FOR / GOSUB pointers. Sets the error flag.
+; $CFF7 - Initializes FOR / GOSUB pointers. Sets the error flag
 ;------------------------------------------------------------------------------
 INIT_SYS_ADDR_4:
 	ori (ON_ERR_ADD_H),0x80         ; CFF7  eb78b880
@@ -3251,7 +3251,7 @@ INIT_SYS_ADDR_5:
 
 
 ;------------------------------------------------------------------------------
-; $D00D - Initialization of the program pointers.
+; $D00D - Initialization of the program pointers
 ;------------------------------------------------------------------------------
 INIT_SYS_ADDR_6:
 	vej 0xCC                        ; D00D  cc
@@ -3311,7 +3311,7 @@ INBUF_CLR_1:
 
 
 ;------------------------------------------------------------------------------
-; $D030 - Clears the input buffer and sets V-Reg to the beginning of the input buffer.
+; $D030 - Clears the input buffer and sets V-Reg to the beginning of the input buffer
 ;------------------------------------------------------------------------------
 INBUF_CLR_2:
 	ldi yl,0xB0                     ; D030  5ab0
@@ -3320,7 +3320,7 @@ INBUF_CLR_2:
 
 
 ;------------------------------------------------------------------------------
-; $D034 - Clears input buffer.
+; $D034 - Clears input buffer
 ;------------------------------------------------------------------------------
 INBUF_CLR_3:
 	ldi xl,0xB0                     ; D034  4ab0
@@ -3355,7 +3355,7 @@ SYSMSG:
 
 
 ;------------------------------------------------------------------------------
-; $D046 - Transfers system messages.
+; $D046 - Transfers system messages
 ;------------------------------------------------------------------------------
 SYSMSG_1:
 	ldi xh,0xC3                     ; D046  48c3
@@ -3374,7 +3374,7 @@ SYSMSG_3:
 
 
 ;------------------------------------------------------------------------------
-; $D04C - Searches for variable on Basic stack, if not found C=0.
+; $D04C - Searches for variable on Basic stack, if not found C=0
 ;------------------------------------------------------------------------------
 VAR_ON_BSTK:
 	lda (FORNXT_STK_PTR)            ; D04C  a57890
@@ -3492,7 +3492,7 @@ DEL_DIM_VAR_1:
 
 
 ;------------------------------------------------------------------------------
-; $D0AA - Delete standard variables (176 bytes) from XH 50.
+; $D0AA - Delete standard variables (176 bytes) from XH 50
 ;------------------------------------------------------------------------------
 DEL_DIM_VAR_2:
 	ldi xl,0x50                     ; D0AA  4a50
@@ -3646,7 +3646,7 @@ COMPARE_STR_6:
 
 
 ;------------------------------------------------------------------------------
-; $D14C - Passes number pointed to by Y-Reg to AR-X.
+; $D14C - Passes number pointed to by Y-Reg to AR-X
 ;------------------------------------------------------------------------------
 COMPARE_STR_7:
 	vej 0xDC                        ; D14C  dc
@@ -3655,7 +3655,7 @@ COMPARE_STR_7:
 
 
 ;------------------------------------------------------------------------------
-; $D14F - BCD value pointed to by Y-Reg passed to AR-X. Jump if error.
+; $D14F - BCD value pointed to by Y-Reg passed to AR-X. Jump if error
 ;------------------------------------------------------------------------------
 BCD_Y2ARX:
 	psh u                           ; D14F  fda8
@@ -4334,7 +4334,7 @@ GET_VAR_NAME:
 
 
 ;------------------------------------------------------------------------------
-; $D40D - Find encoded variable name whose 1st letter is in UL and 2nd letter in Y-Reg.
+; $D40D - Find encoded variable name whose 1st letter is in UL and 2nd letter in Y-Reg
 ;       Inline bytes: 1 Data byte
 ;   Entry parameters: Y-Reg points to 2nd letters of variable. UL=1st letter
 ;
@@ -4732,7 +4732,7 @@ DEFAULT_VAR_19:
 
 
 ;------------------------------------------------------------------------------
-; $D5F9 - (D0) Convert AR-X to integer and load to U-Reg. D1 specifies the area.
+; $D5F9 - (D0) Convert AR-X to integer and load to U-Reg. D1 specifies the area
 ; If exceeded, jump
 ;------------------------------------------------------------------------------
 ARX_2_INT:
@@ -4869,7 +4869,7 @@ ARX_2_INT_13:
 
 
 ;------------------------------------------------------------------------------
-; $D6C0 - (2E) Calculates formula expression and transfers result to AR-X.
+; $D6C0 - (2E) Calculates formula expression and transfers result to AR-X
 ;------------------------------------------------------------------------------
 CALC_EXPR:
 	psh y                           ; D6C0  fd98
@@ -4898,7 +4898,7 @@ CALC_EXPR_2:
 
 
 ;------------------------------------------------------------------------------
-; $D6DF - (DE) Calculates formula pointed to by Y-Reg and transfers the result to AR-X.
+; $D6DF - (DE) Calculates formula pointed to by Y-Reg and transfers the result to AR-X
 ; Jump if an error occurs.
 ;------------------------------------------------------------------------------
 CALC_EXPR_3:
@@ -5489,7 +5489,7 @@ BCMD_LEN_3:
 
 
 ;------------------------------------------------------------------------------
-; $D9E7 - Transfers U-Reg as an integer to AR-X in the format '82 UH UL '.
+; $D9E7 - Transfers U-Reg as an integer to AR-X in the format '82 UH UL '
 ;------------------------------------------------------------------------------
 ARUINT2ARX:
 	ldi xl,0x04                     ; D9E7  4a04
@@ -5694,7 +5694,7 @@ SEARCH_OP_TBL_2:
 
 
 ;------------------------------------------------------------------------------
-; $DAA8 - Forms a twoâs complement of U-Reg
+; $DAA8 - Forms a two's complement of U-Reg
 ;------------------------------------------------------------------------------
 TWOSCOMP:
 	lda uh                          ; DAA8  a4
@@ -5718,7 +5718,7 @@ EVAL_USING:
 
 
 ;------------------------------------------------------------------------------
-; $DAB4 - Read USING parameters and update in memory. Jump in case of error.
+; $DAB4 - Read USING parameters and update in memory. Jump in case of error
 ;------------------------------------------------------------------------------
 EVAL_USING_1:
 	sta (STK_PTR_GSB_FOR)           ; DAB4  ae7882
@@ -5904,7 +5904,7 @@ IS_ARX_BCD_1:
 
 
 ;------------------------------------------------------------------------------
-; $DB95 - Checks whether the address in the AR-X is within the string buffer.
+; $DB95 - Checks whether the address in the AR-X is within the string buffer
 ; If OK, resets the string buffer pointer. If not, set error 11 in UH and jump.
 ;------------------------------------------------------------------------------
 ARX_IN_STRBUF:
@@ -5927,7 +5927,7 @@ ARX_IN_STRBUF:
 
 
 ;------------------------------------------------------------------------------
-; $DBB1 - (28) Checks in $788C to see if the variable was one-dimensional.
+; $DBB1 - (28) Checks in $788C to see if the variable was one-dimensional
 ; If not, load error code 12 to UH and jump.
 ;------------------------------------------------------------------------------
 IS_VAR_1DIM:
@@ -6050,7 +6050,7 @@ ARX_FRM_BSTK:
 
 
 ;------------------------------------------------------------------------------
-; $DC20 - Stores 8 bytes from address X-Reg to AR-X.
+; $DC20 - Stores 8 bytes from address X-Reg to AR-X
 ;------------------------------------------------------------------------------
 ARX_FRM_BSTK_1:
 	psh y                           ; DC20  fd98
@@ -6225,7 +6225,7 @@ CHECK_AT_END_1:
 
 
 ;------------------------------------------------------------------------------
-; $DCD4 - (C2) Checks for the presence of a specific character or token.
+; $DCD4 - (C2) Checks for the presence of a specific character or token
 ;              If found, a branch is made to the offset address.
 ;
 ;       Entry points: 1. DCD4 (C2) with character/token loading
@@ -6243,7 +6243,7 @@ CHECK_CHAR_TOKEN:
 
 
 ;------------------------------------------------------------------------------
-; $DCD5 - (C4) Checks tokens/characters in U-Reg with data bytes If !=, branch.
+; $DCD5 - (C4) Checks tokens/characters in U-Reg with data bytes If !=, branch
 ;------------------------------------------------------------------------------
 CHECK_CHAR_TOKEN_1:
 	pop x                           ; DCD5  fd0a
@@ -6279,7 +6279,7 @@ RTN_2_MAIN:
 
 
 ;------------------------------------------------------------------------------
-; $DCED - (4E) Return to main program (after data byte).
+; $DCED - (4E) Return to main program (after data byte)
 ;              Restore Basic program pointer
 ;
 ;   Entry parameters: As (4C). In addition, Basic program pointer is on stack.
@@ -6361,7 +6361,7 @@ DEC_YREG_1:
 
 
 ;------------------------------------------------------------------------------
-; $DD1A - (D2) Convert AR-X with subroutine DD2D (10) if it is integer value.
+; $DD1A - (D2) Convert AR-X with subroutine DD2D (10) if it is integer value
 ; Else if address of a string is there, a branch is made to offset address D1.
 ;
 ;       Inline bytes: D1: Distance Address if AR-X contains string address
@@ -6715,7 +6715,7 @@ BCMD_TIME_1:
 
 
 ;------------------------------------------------------------------------------
-; $DE97 - (0C) Gets length of the string from U-Reg and creates CSI in AR-X.
+; $DE97 - (0C) Gets length of the string from U-Reg and creates CSI in AR-X
 ;------------------------------------------------------------------------------
 CREATE_CSI:
 	ldi ul,0x50                     ; DE97  6a50
@@ -6772,7 +6772,7 @@ CSI_ARX_2_XREG:
 
 
 ;------------------------------------------------------------------------------
-; $DEBE - Transfers from address 7A UL, 16-bit address to X-Reg and length to UL.
+; $DEBE - Transfers from address 7A UL, 16-bit address to X-Reg and length to UL
 ;------------------------------------------------------------------------------
 CSI_ARX_2_XREG_1:
 	ldi uh,0x7A                     ; DEBE  687a
@@ -6985,7 +6985,7 @@ CHECK_CALC_MODE:
 
 
 ;------------------------------------------------------------------------------
-; $DF42 - Syntax check: Checks if the string enclosed in ââ¦â max 80 characters.
+; $DF42 - Syntax check: Checks if the string enclosed in "..." max 80 characters
 ;         Whether the program is running. If so, Z=0.
 ;------------------------------------------------------------------------------
 CHECK_QUOTES:
@@ -6994,7 +6994,7 @@ CHECK_QUOTES:
 
 
 ;------------------------------------------------------------------------------
-; $DF44 - As above, check whether the string is enclosed by ââ¦â. If not UL=FF.
+; $DF44 - As above, check whether the string is enclosed by "...". If not UL=FF
 ;------------------------------------------------------------------------------
 CHECK_QUOTES_1:
 	ldi uh,0x00                     ; DF44  6800
@@ -7122,7 +7122,7 @@ STR_2_STRBUF:
 
 
 ;------------------------------------------------------------------------------
-; $DFA1 - Inserts String pointed to by X-Res into String buffer. Jump if overflow.
+; $DFA1 - Inserts String pointed to by X-Res into String buffer. Jump if overflow
 ;------------------------------------------------------------------------------
 STR_2_STRBUF_1:
 	psh y                           ; DFA1  fd98
@@ -7168,7 +7168,7 @@ STRBUF_2_ARX:
 
 
 ;------------------------------------------------------------------------------
-; $DFC5 - Loads AR-X with a pointer to the string buffer.
+; $DFC5 - Loads AR-X with a pointer to the string buffer
 ;------------------------------------------------------------------------------
 STRBUF_2_ARX_1:
 	lda (STR_BUF_PTR_L)             ; DFC5  a57894
@@ -7223,7 +7223,7 @@ MEM_IN_UREG:
 
 
 ;------------------------------------------------------------------------------
-; $DFF3 - U-Reg = STATUS 1-2. Program start after X-Reg; length according to U.
+; $DFF3 - U-Reg = STATUS 1-2. Program start after X-Reg; length according to U
 ;------------------------------------------------------------------------------
 STATUS_2_UREG:
 	vmj 0x12                        ; DFF3  cd12
@@ -7242,7 +7242,7 @@ STATUS_2_UREG_1:
 
 
 ;------------------------------------------------------------------------------
-; $DFFA - (14) U-Reg = STATUS 1-2 . Loads X with program start, U with length.
+; $DFFA - (14) U-Reg = STATUS 1-2 . Loads X with program start, U with length
 ;------------------------------------------------------------------------------
 STATUS_1M2_UREG:
 	vej 0xCC                        ; DFFA  cc
@@ -7465,7 +7465,7 @@ RESET_22:
 
 
 ;------------------------------------------------------------------------------
-; $E153 - Initializes I/O module with table from E168.
+; $E153 - Initializes I/O module with table from E168
 ;------------------------------------------------------------------------------
 IO_INT:
 	psh y                           ; E153  fd98
@@ -7616,7 +7616,7 @@ TIMER_ISR:
 
 
 ;------------------------------------------------------------------------------
-; $E234 - (A0) PV-banking according to status of Bit 0 in $7900. If 0, PV=1.
+; $E234 - (A0) PV-banking according to status of Bit 0 in $7900. If 0, PV=1
 ;------------------------------------------------------------------------------
 PVBANK:
 	rpv                             ; E234  b8
@@ -7935,7 +7935,7 @@ AUTO_OFF_20:
 
 
 ;------------------------------------------------------------------------------
-; $E418 - Checks whether key is pressed. If not, Z=1.
+; $E418 - Checks whether key is pressed. If not, Z=1
 ;------------------------------------------------------------------------------
 ISKEY:
 	ldi a,0xFF                      ; E418  b5ff
@@ -7943,7 +7943,7 @@ ISKEY:
 
 
 ;------------------------------------------------------------------------------
-; $E41A - Keyboard query. If no key is pressed Z=0.
+; $E41A - Keyboard query. If no key is pressed Z=0
 ;------------------------------------------------------------------------------
 ISKEY_1:
 	sta #(ADDIT_9_1)                ; E41A  fdaef00c
@@ -7958,7 +7958,7 @@ ISKEY_2:
 
 
 ;------------------------------------------------------------------------------
-; $E42C - Keyboard query: ASCII code in accumulator. If no key pressed: C=1.
+; $E42C - Keyboard query: ASCII code in accumulator. If no key pressed: C=1
 ;------------------------------------------------------------------------------
 KEY_2_ASCII:
 	ldi xl,0x80                     ; E42C  4a80
@@ -7993,7 +7993,7 @@ KEY_2_ASCII_4:
 
 
 ;------------------------------------------------------------------------------
-; $E451 - (A6) Checks if Break was pressed. If so, Z=0; if no Z=1.
+; $E451 - (A6) Checks if Break was pressed. If so, Z=0; if no Z=1
 ;------------------------------------------------------------------------------
 CHK_BRK:
 	bii #(0xF00B),0x02              ; E451  fdedf00b02
@@ -9129,7 +9129,7 @@ PRGM_DISP_31:
 
 
 ;------------------------------------------------------------------------------
-; $E9EB - Checks display and input status. Checks computer status.
+; $E9EB - Checks display and input status. Checks computer status
 ;------------------------------------------------------------------------------
 STATUS_CHK:
 	bii (DISPARAM),0x10             ; E9EB  ed788010
@@ -9218,7 +9218,7 @@ STATUS_CHK_14:
 
 
 ;------------------------------------------------------------------------------
-; $EA78 - (96) Using formatting. If error C=1.
+; $EA78 - (96) Using formatting. If error C=1
 ;------------------------------------------------------------------------------
 USING_FORMAT:
 	psh a                           ; EA78  fdc8
@@ -9726,7 +9726,7 @@ ARX_2_OUTBUF_7:
 
 
 ;------------------------------------------------------------------------------
-; $ECE3 - Xfer value (string/numeric) to OUTBUF and resets OUTBUF pointer.
+; $ECE3 - Xfer value (string/numeric) to OUTBUF and resets OUTBUF pointer
 ;------------------------------------------------------------------------------
 XFER_2_OUTBUF:
 	vmj 0x98                        ; ECE3  cd98
@@ -9737,7 +9737,7 @@ XFER_2_OUTBUF:
 
 
 ;------------------------------------------------------------------------------
-; $ECEB - (9A) Executes using command pointed to by Y-Reg. If an error occurs C=1.
+; $ECEB - (9A) Executes using command pointed to by Y-Reg. If an error occurs C=1
 ;------------------------------------------------------------------------------
 USING_PARAM:
 	vej 0xC4                        ; ECEB  c4
@@ -9768,7 +9768,7 @@ OUTBUF_2_LCD:
 
 
 ;------------------------------------------------------------------------------
-; $ED00 - (92) Output text on LCD. U-Reg contains start address; A the length.
+; $ED00 - (92) Output text on LCD. U-Reg contains start address; A the length
 ;------------------------------------------------------------------------------
 OUTBUF_2_LCD_1:
 	psh a                           ; ED00  fdc8
@@ -9838,7 +9838,7 @@ CHAR_OUT:
 
 
 ;------------------------------------------------------------------------------
-; $ED57 - Output of the character in accumulator at next matrix column.
+; $ED57 - Output of the character in accumulator at next matrix column
 ; The output address is calculated automatically.
 ;------------------------------------------------------------------------------
 CHAR_OUT_1:
@@ -10065,7 +10065,7 @@ XREG_2_MATRIX_COL:
 
 
 ;------------------------------------------------------------------------------
-; $EE22 - Calculated from the accumulator matrix column address in the X-Reg.
+; $EE22 - Calculated from the accumulator matrix column address in the X-Reg
 ;------------------------------------------------------------------------------
 XREG_2_MATRIX_COL_1:
 	cpi a,0x4E                      ; EE22  b74e
@@ -10187,7 +10187,7 @@ SAVE_LCD_CURS_1:
 
 
 ;------------------------------------------------------------------------------
-; $EE99 - Transfer back cursor parameters and display.
+; $EE99 - Transfer back cursor parameters and display
 ;------------------------------------------------------------------------------
 RESTORE_LCD_CURS:
 	bii (CURSOR_ENA),0x80           ; EE99  ed787480
@@ -10206,7 +10206,7 @@ RESTORE_LCD_CURS_1:
 
 
 ;------------------------------------------------------------------------------
-; $EEB0 - Determines from A number of characters that can be displayed.
+; $EEB0 - Determines from A number of characters that can be displayed
 ;         If output not possible C=1.
 ;------------------------------------------------------------------------------
 LCD_CHARS_OPEN:
@@ -10278,7 +10278,7 @@ BCMD_POINT_4:
 
 
 ;------------------------------------------------------------------------------
-; $EF00 - (84) Turns off the blinking cursor.
+; $EF00 - (84) Turns off the blinking cursor
 ;------------------------------------------------------------------------------
 CURSOR_OFF:
 	ani (CURSOR_BLNK),0xFC          ; EF00  e9787cfc
@@ -10449,7 +10449,7 @@ OUTBUF_CLR_8:
 
 
 ;------------------------------------------------------------------------------
-; $EFB6 - Subtraction: AR-X = ARX â AR-Y
+; $EFB6 - Subtraction: AR-X = ARX - AR-Y
 ;------------------------------------------------------------------------------
 SUBTR:
 	adi (0x7A11),0x80               ; EFB6  ef7a1180
@@ -10623,7 +10623,7 @@ ADD_N_AR_3:
 
 
 ;------------------------------------------------------------------------------
-; $F080 - (6E) Reciprocal of AR-X AR-X=1/AR-X (if error C=1).
+; $F080 - (6E) Reciprocal of AR-X AR-X=1/AR-X (if error C=1)
 ;------------------------------------------------------------------------------
 RECIPRICAL:
 	vmj 0x6A                        ; F080  cd6a
@@ -11505,7 +11505,7 @@ BCMD_SGN:
 
 
 ;------------------------------------------------------------------------------
-; $F5B5 - Basic command PI, Loads PI to AR-Y.
+; $F5B5 - Basic command PI, Loads PI to AR-Y
 ;------------------------------------------------------------------------------
 BCMD_PI:
 	vmj 0x54                        ; F5B5  cd54
@@ -11646,7 +11646,7 @@ BCMD_RANDOM:
 
 
 ;------------------------------------------------------------------------------
-; $F65D - Converts AR-X into BCD form. AR-X to A. (absolute value).
+; $F65D - Converts AR-X into BCD form. AR-X to A. (absolute value)
 ;------------------------------------------------------------------------------
 ARX_2_BCD_ABS:
 	vmj 0x6C                        ; F65D  cd6c
@@ -11796,7 +11796,7 @@ SIGN_TEST:
 
 
 ;------------------------------------------------------------------------------
-; $F6FB - (6C) Loads signs from AR-X into Accumulator, clears signs from AR-X.
+; $F6FB - (6C) Loads signs from AR-X into Accumulator, clears signs from AR-X
 ;------------------------------------------------------------------------------
 LDA_SGN_ARX:
 	ldi xl,0x01                     ; F6FB  4a01
@@ -11878,7 +11878,7 @@ XFER_SM_ARY2ARZ:
 
 
 ;------------------------------------------------------------------------------
-; $F729 - (82) The sign and mantissa of BCD value in AR-X transferred to AR-Y.
+; $F729 - (82) The sign and mantissa of BCD value in AR-X transferred to AR-Y
 ;------------------------------------------------------------------------------
 XFER_SM_ARX2ARY:
 	ldi xl,0x01                     ; F729  4a01
@@ -11907,7 +11907,7 @@ XREG_2_YREG:
 
 
 ;------------------------------------------------------------------------------
-; $F737 - Transfer AR-S to AR-X.
+; $F737 - Transfer AR-S to AR-X
 ;------------------------------------------------------------------------------
 XFER_ARS_2_ARX:
 	vmj 0x54                        ; F737  cd54
@@ -11984,7 +11984,7 @@ CLR_ARITHMETIC_REGS:
 
 
 ;------------------------------------------------------------------------------
-; $F75B - Clears 8 bytes from (X-Reg).
+; $F75B - Clears 8 bytes from (X-Reg)
 ;------------------------------------------------------------------------------
 CLR_ARITHMETIC_REGS_1:
 	ldi ul,0x07                     ; F75B  6a07
@@ -12001,7 +12001,7 @@ CLR_ARITHMETIC_REGS_2:
 
 
 ;------------------------------------------------------------------------------
-; $F761 - Clear 7 bytes from (X-Reg).
+; $F761 - Clear 7 bytes from (X-Reg)
 ;------------------------------------------------------------------------------
 CLR_ARITHMETIC_REGS_3:
 	ldi ul,0x06                     ; F761  6a06
@@ -12202,7 +12202,7 @@ ADD_ARU_ARX:
 
 
 ;------------------------------------------------------------------------------
-; $F7CC - (EE) Add the sign and mantissa of AR-X and AR-Y store them in AR-X.
+; $F7CC - (EE) Add the sign and mantissa of AR-X and AR-Y store them in AR-X
 ;------------------------------------------------------------------------------
 ADD_SM_ARX_ARX:
 	ldi yl,0x17                     ; F7CC  5a17
@@ -12210,7 +12210,7 @@ ADD_SM_ARX_ARX:
 
 
 ;------------------------------------------------------------------------------
-; $F7CE - (72) Adds the mantissa of the AR-Y to the AR-X.
+; $F7CE - (72) Adds the mantissa of the AR-Y to the AR-X
 ;------------------------------------------------------------------------------
 ADD_SM_ARY_ARX:
 	ldi xl,0x07                     ; F7CE  4a07
@@ -12227,7 +12227,7 @@ ADD_SM_ARY_ARX_2:
 
 
 ;------------------------------------------------------------------------------
-; $F7D9 - AR-X = AR-X-AR-V.
+; $F7D9 - AR-X = AR-X-AR-V
 ;------------------------------------------------------------------------------
 ARX_MINUS_ARV:
 	ldi yl,0x27                     ; F7D9  5a27
@@ -12236,7 +12236,7 @@ ARX_MINUS_ARV:
 
 
 ;------------------------------------------------------------------------------
-; $F7DD - (7A) AR-X = AR-X-AR-V.
+; $F7DD - (7A) AR-X = AR-X-AR-V
 ;------------------------------------------------------------------------------
 ARX_MINUS_ARV_1:
 	ldi yl,0x17                     ; F7DD  5a17
@@ -12244,7 +12244,7 @@ ARX_MINUS_ARV_1:
 
 
 ;------------------------------------------------------------------------------
-; $F7DF - Subtract from AR-X the AR pointed to by Y-Reg on entry.
+; $F7DF - Subtract from AR-X the AR pointed to by Y-Reg on entry
 ;------------------------------------------------------------------------------
 ARX_MINUS_ARV_2:
 	ldi xl,0x07                     ; F7DF  4a07
@@ -12252,7 +12252,7 @@ ARX_MINUS_ARV_2:
 
 
 ;------------------------------------------------------------------------------
-; $F7E1 - From the arithmetic register pointed to by X-Reg, subtract AR pointed to by Y-Reg.
+; $F7E1 - From the arithmetic register pointed to by X-Reg, subtract AR pointed to by Y-Reg
 ;------------------------------------------------------------------------------
 ARX_MINUS_ARV_3:
 	sec                             ; F7E1  fb
@@ -12268,7 +12268,7 @@ ARX_MINUS_ARV_4:
 
 
 ;------------------------------------------------------------------------------
-; $F7EB - Calculates the decimal to AR-X in AR-X.
+; $F7EB - Calculates the decimal to AR-X in AR-X
 ;------------------------------------------------------------------------------
 ARX_MINUS_ARV_5:
 	ldi xl,0x07                     ; F7EB  4a07
@@ -12391,7 +12391,7 @@ ARX_MINUS_ARV_25:
 
 
 ;------------------------------------------------------------------------------
-; $F87B - Transfers auxiliary constants to AR-Y.
+; $F87B - Transfers auxiliary constants to AR-Y
 ;------------------------------------------------------------------------------
 ARX_MINUS_ARV_26:
 	ldi xl,0x60                     ; F87B  4a60
@@ -12403,7 +12403,7 @@ ARX_MINUS_ARV_27:
 
 
 ;------------------------------------------------------------------------------
-; $F883 - Loads AR-Y with auxiliary constant.
+; $F883 - Loads AR-Y with auxiliary constant
 ;------------------------------------------------------------------------------
 ARX_MINUS_ARV_28:
 	ldi a,0xEF                      ; F883  b5ef
@@ -12412,7 +12412,7 @@ ARX_MINUS_ARV_28:
 
 
 ;------------------------------------------------------------------------------
-; $F887 - Loads AR-Y with auxiliary constant.
+; $F887 - Loads AR-Y with auxiliary constant
 ;------------------------------------------------------------------------------
 ARX_MINUS_ARV_29:
 	ldi a,0xF2                      ; F887  b5f2
@@ -12421,7 +12421,7 @@ ARX_MINUS_ARV_29:
 
 
 ;------------------------------------------------------------------------------
-; $F88B - (62) Transfers 0.6 to AR-Y (FF 00 60 ...).
+; $F88B - (62) Transfers 0.6 to AR-Y (FF 00 60 ...)
 ;------------------------------------------------------------------------------
 XFER_06_2_ARY:
 	ldi a,0xF5                      ; F88B  b5f5
@@ -12430,7 +12430,7 @@ XFER_06_2_ARY:
 
 
 ;------------------------------------------------------------------------------
-; $F88F - (6A) Transfers numerical value 1 to AR-Y.
+; $F88F - (6A) Transfers numerical value 1 to AR-Y
 ;------------------------------------------------------------------------------
 XFER_1_2_ARY:
 	ldi a,0xEC                      ; F88F  b5ec
@@ -12447,7 +12447,7 @@ XFER_1_2_ARY_2:
 
 
 ;------------------------------------------------------------------------------
-; $F89C - AR-X=AR-X to the power of AR-Y.
+; $F89C - AR-X=AR-X to the power of AR-Y
 ;------------------------------------------------------------------------------
 ARX_POW_ARY:
 	vmj 0x54                        ; F89C  cd54
@@ -12537,7 +12537,7 @@ ARX_POW_ARY_9:
 
 
 ;------------------------------------------------------------------------------
-; $F92B - Convert AR-X from integer to BCD format.
+; $F92B - Convert AR-X from integer to BCD format
 ;------------------------------------------------------------------------------
 ARX_INT_2_BCD:
 	ldi a,0xA0                      ; F92B  b5a0
@@ -12585,7 +12585,7 @@ TOK_INBUF:
 
 
 ;------------------------------------------------------------------------------
-; $F959 - Tokenizer (string flag already in UH).
+; $F959 - Tokenizer (string flag already in UH)
 ;------------------------------------------------------------------------------
 TOK_INBUF_1:
 	lda (INBUFPTR_L)                ; F959  a5788b
@@ -12800,7 +12800,7 @@ DEC_OPN_1:
 
 
 ;------------------------------------------------------------------------------
-; $FA65 - Sets PV bit and PV byte according to Carry bit 0 or 1.
+; $FA65 - Sets PV bit and PV byte according to Carry bit 0 or 1
 ;------------------------------------------------------------------------------
 SET_PV:
 	ani a,0xFE                      ; FA65  b9fe
@@ -12826,7 +12826,7 @@ TOKEN_CHECK:
 
 
 ;------------------------------------------------------------------------------
-; $FA75 - Checks whether there is a corresponding token table for a token.
+; $FA75 - Checks whether there is a corresponding token table for a token
 ;------------------------------------------------------------------------------
 TOKEN_CHECK_1:
 	sta xh                          ; FA75  08
@@ -12961,7 +12961,7 @@ TOK_PROCESS_16:
 
 
 ;------------------------------------------------------------------------------
-; $FB2A - (1E) Performs PV banking according to PV byte $79D0.
+; $FB2A - (1E) Performs PV banking according to PV byte $79D0
 ;------------------------------------------------------------------------------
 PV_BANK:
 	ror                             ; FB2A  d1
@@ -12976,7 +12976,7 @@ PV_BANK_1:
 
 
 ;------------------------------------------------------------------------------
-; $FB38 - Execution of functions and trace.
+; $FB38 - Execution of functions and trace
 ;------------------------------------------------------------------------------
 PV_BANK_2:
 	psh a                           ; FB38  fdc8
@@ -13054,7 +13054,7 @@ PV_BANK_10:
 
 
 ;------------------------------------------------------------------------------
-; $FB9D - (3E) Determine and run through the trace routine.
+; $FB9D - (3E) Determine and run through the trace routine
 ;------------------------------------------------------------------------------
 TRACE:
 	sta (TRACE_PARAM)               ; FB9D  ae788e
