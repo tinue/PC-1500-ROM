@@ -23,7 +23,7 @@ DISPARAM            = 0x7880  ; Display Parameter: determines display at READY
 STK_PTR_GSB_FOR     = 0x7882  ; Stack pointer for GOSUB and FOR
 CURVARADD_L         = 0x7884  ; Current variable address (L)
 INBUFPTR_L          = 0x788B  ; Input Buffer pointer (L)
-TRACE               = 0x788E  ; TRACE Parameter
+TRACE_PARAM         = 0x788E  ; TRACE Parameter
 FORNXT_STK_PTR      = 0x7890  ; FOR/NEXT stack pointer (L)
 GOSB_STK_PTR_L      = 0x7891  ; GOSUB stack pointer (L)
 BAS_DATA_STK_L      = 0x7892  ; BASIC DATA STACK pointer (L)
@@ -92,33 +92,52 @@ LB_ERN              = 0x8312
 LB_PROTOCOL         = 0x8317
 LB_INSTAT           = 0x832A
 LB_OUTSTAT          = 0x8334
-LB_RINKY_STR        = 0x8357
+LB_RINKEY_STR       = 0x8357
 LB_CONSOLE          = 0x8365
-LB_SPACE_STR__ZONE  = 0x83D8
+LB_SPACE_STR        = 0x83D8
 LB_INPUT            = 0x8FFF
 LB_PRINT            = 0x900D
 LB_CSAVE            = 0x901A
 LB_CLOAD            = 0x901B
 LB_MERGE            = 0x901C
-LB_CLD_CSV_LPR      = 0x901D
+LB_LLIST            = 0x901D
 LB_LPRINT           = 0x9056
-LB_SUB_9350         = 0x9350
+LB_LLIST_LPT        = 0x9350
 LB_PRINT_NUM        = 0x93D0
 LB_PRINT_NUM_2      = 0x93D4
-LB_INPUT_NUM        = 0x9660
+LB_LPRINT_LPT       = 0x93D8
+LB_INPUT_COM        = 0x9660
 LB_FEED             = 0x9820
-LB_UNKNOWN_9870     = 0x9870
+LB_ZONE             = 0x9870
 MOTOFF              = 0xA769  ; CE-150 Printer motor OFF
 PRINT_150           = 0xA781  ; CE-150 Print ASCII character (no LF)
-CE150_MSK_REG       = 0xB00A  ; (ME1)
-CE150_IF_REG        = 0xB00B  ; (ME1)
-CE150_PRT_B_DIR     = 0xB00D  ; (ME1)
-CE150_PRT_B         = 0xB00F  ; (ME1)
 TRCROUTINE          = 0xC4AF  ; Trace routine (the system ROM's TRACE vector, C01D)
 BTN_SHCL            = 0xCA55  ; SHIFT CL (Clear All)
 ERR1                = 0xCD89  ; Display ERROR 1, return to editor.
 RESKEY_SRCH         = 0xCEC4  ; Searches for reserve key code in Reserve memory
 TXFR_RSV_KEY        = 0xCED0  ; Transfers reserve key assignment to Reserve memory.
+INBUF_CLR           = 0xD021  ; Clear rest of the input buffer (0D).
+INBUF_CLR_3         = 0xD034  ; Clears Input buffer with $0D
+BCD_Y2ARX           = 0xD14F  ; Pass BCD number pointed to by Y-Reg to AR-X
+STR_2_STRBUF_1      = 0xDFA1  ; Inserts string pointed to by X-Reg into string buffer. Jump if overflow.
+U_DEC_MINUS_X       = 0xDFE1
+U_MINUS_X           = 0xDFE2  ; U-Reg = U-Reg - X-Reg. If overflow occurs C=0 and UH=16
+KEY_DECODE          = 0xE366
+TIME_DELAY          = 0xE88C  ; Time delay 15.625 ms * number in U-Reg. BREAK is possible.
+PRGM_DISP           = 0xE8CA  ; Display program.
+CHAR_OUT            = 0xED4D  ; Output character at next matrix column
+GPRINT_OUT          = 0xEDEF  ; Output HEX value from A to next matrix column
+CHAR_2_ADDR         = 0xEE48  ; Retrive address in Character Set Table for characters in A
+SAVE_LCD_CURS       = 0xEE80  ; Save LCD to buffer
+RESTORE_LCD_CURS    = 0xEE99  ; Transfer buffer to LCD
+TXT_7A10_2_LCD      = 0xEF5B  ; Output text on LCD from AR-Y to 7AXL
+CHARSET             = 0xFCA0  ; Character set table
+
+; ---- ME1 (#) I/O ----
+CE150_MSK_REG       = 0xB00A  ; (ME1)
+CE150_IF_REG        = 0xB00B  ; (ME1)
+CE150_PRT_B_DIR     = 0xB00D  ; (ME1)
+CE150_PRT_B         = 0xB00F  ; (ME1)
 CE158_PRT_C         = 0xD008  ; CE158_PRT_C  (ME1)
 CE158_MSK_REG       = 0xD00A  ; CE158_MSK_REG  (ME1)
 CE158_IF_REG        = 0xD00B  ; CE158_IF_REG  (ME1)
@@ -126,23 +145,10 @@ CE158_PRT_A_DIR     = 0xD00C  ; CE158_PRT_A_DIR  (ME1)
 CE158_PRT_B_DIR     = 0xD00D  ; CE158_PRT_B_DIR  (ME1)
 CE158_PRT_A         = 0xD00E  ; CE158_PRT_A  (ME1)
 CE158_PRT_B         = 0xD00F  ; CE158_PRT_B  (ME1)
-INBUF_CLRRST        = 0xD021  ; Clear rest of the input buffer (0D).
-INBUF_CLR           = 0xD034  ; Clears Input buffer with $0D
-BCD_Y2ARX           = 0xD14F  ; Pass BCD number pointed to by Y-Reg to AR-X
 CE158_UART_DATAW    = 0xD200  ; UART_DATA_W
 CE158_UART_REGW     = 0xD201  ; UART_REG_W
 CE158_UART_DATAR    = 0xD202  ; UART_DATA_R
 CE158_UART_REGR     = 0xD203  ; UART_REG_R
-XREG2STRBUF         = 0xDFA1  ; Inserts string pointed to by X-Reg into string buffer. Jump if overflow.
-U_MINUS_X           = 0xDFE2  ; U-Reg = U-Reg - X-Reg. If overflow occurs C=0 and UH=16
-TIMEDELAY           = 0xE88C  ; Time delay 15.625 ms * number in U-Reg. BREAK is possible.
-PRGMDISP            = 0xE8CA  ; Display program.
-CHAR2COL            = 0xED4D  ; Output character at next matrix column
-HEX2COL             = 0xEDEF  ; Output HEX value from A to next matrix column
-CHAR2ADDR           = 0xEE48  ; Retrive address in Character Set Table for characters in A
-SAVELCD2BUF         = 0xEE80  ; Save LCD to buffer
-BUF2LCD             = 0xEE99  ; Transfer buffer to LCD
-TXT2LCD_ARY         = 0xEF5B  ; Output text on LCD from AR-Y to 7AXL
 PC1500_F_REG        = 0xF007  ; PC1500_F_REG_LD/DIV (CE1)
 PC1500_MSK_REG      = 0xF00A  ; PC1500_MSK_REG (CE1)
 PC1500_IF_REG       = 0xF00B  ; PC1500_IF_REG (CE1)
@@ -150,7 +156,6 @@ PC1500_PRT_A_DIR    = 0xF00C  ; PC1500_PRT_A_DIR (CE1)
 PC1500_PRT_B_DIR    = 0xF00D  ; PC1500_PRT_B_DIR (CE1)
 PC1500_PRT_A        = 0xF00E  ; PC1500_PRT_A (CE1)
 PC1500_PRT_B        = 0xF00F  ; PC1500_PRT_B (CE1)
-CHARSET             = 0xFCA0  ; Character set table
 
 	.cpu  lh5801
 	.org 0x8000
@@ -158,701 +163,794 @@ CHARSET             = 0xFCA0  ; Character set table
 
 
 ;------------------------------------------------------------------------------
-; $8000 - BASIC Table 8000 - (Second table at 8800)
-; Basically a copy of the low bank table. Special equates below to get it to build same as low bank
+; $8000 - Module header of the serial interface: keyword table 08 "COM"
+; Both 8 KB banks of the ROM start with the same bytes (to 82EB, except 8013-8015 and
+; the filler 8161-8167), so the system ROM finds header, keywords and command stubs
+; whichever bank PU selects.
+; The second header, table 09 "LPRT", is at 8800.  Layout as at C000 in the system ROM:
+;   +00 marker 55H      +0D INPUT #-n      +1D TRACE vector and flags
+;   +01 table number n  +10 PRINT #-n      +20 index by first letter
+;   +02 name, 8 bytes   +13 interrupt      +54 keywords
+;   +0A power-on code
 ;------------------------------------------------------------------------------
 B_TBL_8000:
-	.db 0x55                        ; 8000  55           Marker that BASIC Table follows
+	.db 0x55                        ; 8000  55           ROM marker
 B_TBL_8000_TNUM:
-	.db 0x08                        ; 8001  08           Table number
+	.db 0x08                        ; 8001  08           table number 8
 B_TBL_8000_NAME:
-	.db 0x43, 0x4F, 0x4D, 0x0D, 0x0D, 0x0D, 0x0D, 0x0D ; 8002               Table name
-B_TBL_8000_INIT:
-	jmp COM_TBL_INIT                ; 800A  ba82b8       $82B8 - Table initilization vector
-B_TBL_8000_INPUT_NUM:
-	jmp COM_TBL_INPUT_NUM           ; 800D  ba82c5       $82C5 - Table INPUT# vector (Jumps to MERGE)
-B_TBL_8000_PRINT_NUM:
-	jmp COM_TBL_PRINT_NUM           ; 8010  ba82c9       $82C9 - Table PRINT# vector (Jumps to MERGE)
-B_TBL_8000_JMPS:
-	.db 0xBA, 0x79, 0xFA, 0x9A, 0x9A, 0x9A, 0x9A, 0x9A ; 8013               The unused interrupt functionality used the BA 79 FA
-	.db 0x9A, 0x9A                  ; 801B  9a9a
-B_TBL_8000_TRACE:
-	.dw TRCROUTINE                  ; 801D  c4af
-	.db 0xFF                        ; 801F  ff
-B_TBL_8000_A_KW:
-	.dw 0x0000                      ; 8020  0000         N/A
-B_TBL_8000_B_KW:
-	.dw 0x8056                      ; 8022  8056
-B_TBL_8000_C_KW:
-	.dw 0x8060                      ; 8024  8060
-B_TBL_8000_D_KW:
-	.dw 0x8089                      ; 8026  8089
-B_TBL_8000_E_KW:
-	.dw 0x809A                      ; 8028  809a
-B_TBL_8000_F_KW:
-	.dw 0x80AA                      ; 802A  80aa
-B_TBL_8000_G_KW:
-	.dw 0x0000                      ; 802C  0000         N/A
-B_TBL_8000_H_KW:
-	.dw 0x0000                      ; 802E  0000         N/A
-B_TBL_8000_I_KW:
-	.dw 0x80B3                      ; 8030  80b3
-B_TBL_8000_J_KW:
-	.dw 0x0000                      ; 8032  0000         N/A
-B_TBL_8000_K_KW:
-	.dw 0x0000                      ; 8034  0000         N/A
-B_TBL_8000_L_KW:
-	.dw 0x80C8                      ; 8036  80c8
-B_TBL_8000_M_KW:
-	.dw 0x80DD                      ; 8038  80dd
-B_TBL_8000_N_KW:
-	.dw 0x0000                      ; 803A  0000         N/A
-B_TBL_8000_O_KW:
-	.dw 0x80E7                      ; 803C  80e7
-B_TBL_8000_P_KW:
-	.dw 0x80F3                      ; 803E  80f3
-B_TBL_8000_Q_KW:
-	.dw 0x0000                      ; 8040  0000         N/A
-B_TBL_8000_R_KW:
-	.dw 0x810A                      ; 8042  810a
-B_TBL_8000_S_KW:
-	.dw 0x8116                      ; 8044  8116
-B_TBL_8000_T_KW:
-	.dw 0x8137                      ; 8046  8137
-B_TBL_8000_U_KW:
-	.dw 0x0000                      ; 8048  0000         N/A
-B_TBL_8000_V_KW:
-	.dw 0x0000                      ; 804A  0000         N/A
-B_TBL_8000_W_KW:
-	.dw 0x0000                      ; 804C  0000         N/A
-B_TBL_8000_X_KW:
-	.dw 0x0000                      ; 804E  0000         N/A
-B_TBL_8000_Y_KW:
-	.dw 0x0000                      ; 8050  0000         N/A
-B_TBL_8000_Z_KW:
-	.dw 0x8159                      ; 8052  8159
+	.db 0x43, 0x4F, 0x4D, 0x0D, 0x0D, 0x0D, 0x0D, 0x0D ; 8002               "COM", CR
 
 
 
 ;------------------------------------------------------------------------------
-; $8054 - Ctrl nibble    Ctrl nib calc            Name               Token  Vector
+; $800A - Power-on entry (header +0A), jumped to by RESET_19 (E10B) of the system ROM
+;------------------------------------------------------------------------------
+B_TBL_8000_INIT:
+	jmp COM_TBL_INIT                ; 800A  ba82b8
+
+
+
+;------------------------------------------------------------------------------
+; $800D - INPUT #-8 (header +0D), jumped to by the system ROM
+;------------------------------------------------------------------------------
+B_TBL_8000_INPUT_NUM:
+	jmp COM_TBL_INPUT_NUM           ; 800D  ba82c5
+
+
+
+;------------------------------------------------------------------------------
+; $8010 - PRINT #-8 (header +10), jumped to by the system ROM
+;------------------------------------------------------------------------------
+B_TBL_8000_PRINT_NUM:
+	jmp COM_TBL_PRINT_NUM           ; 8010  ba82c9
+
+
+
+;------------------------------------------------------------------------------
+; $8013 - Interrupt entry (header +13), jumped to by the system ROM's interrupt routine
+; A hook in RAM: 79FA holds RTN, or JMP to the receive routine.  In the low bank there
+; is only an RTN here.  Both serve also as the exit of the functions (LOW 83FC).
+;------------------------------------------------------------------------------
+B_TBL_8000_JMPS:
+	.db 0xBA, 0x79, 0xFA, 0x9A, 0x9A, 0x9A, 0x9A, 0x9A ; 8013               JMP 79FA
+	.db 0x9A, 0x9A                  ; 801B  9a9a         not used
+
+
+
+;------------------------------------------------------------------------------
+; $801D - Trace vector (header +1D)
+;------------------------------------------------------------------------------
+B_TBL_8000_TRACE:
+	.dw TRCROUTINE                  ; 801D  c4af         TRCROUTINE of the system ROM
+	.db 0xFF                        ; 801F  ff           flags: b6 set = call without argument check
+
+
+
+;------------------------------------------------------------------------------
+; $8020 - Index of the keyword table: one address per first letter, A to Z
+; It points to the 2nd letter of the first keyword with that letter; 0000H = none.
+;------------------------------------------------------------------------------
+B_TBL_8000_A_KW:
+	.dw 0x0000                      ; 8020  0000         A
+B_TBL_8000_B_KW:
+	.dw 0x8056                      ; 8022  8056         B: BREAK
+B_TBL_8000_C_KW:
+	.dw 0x8060                      ; 8024  8060         C: CLOAD
+B_TBL_8000_D_KW:
+	.dw 0x8089                      ; 8026  8089         D: DEV$
+B_TBL_8000_E_KW:
+	.dw 0x809A                      ; 8028  809a         E: ERN
+B_TBL_8000_F_KW:
+	.dw 0x80AA                      ; 802A  80aa         F: FEED
+B_TBL_8000_G_KW:
+	.dw 0x0000                      ; 802C  0000         G
+B_TBL_8000_H_KW:
+	.dw 0x0000                      ; 802E  0000         H
+B_TBL_8000_I_KW:
+	.dw 0x80B3                      ; 8030  80b3         I: INPUT
+B_TBL_8000_J_KW:
+	.dw 0x0000                      ; 8032  0000         J
+B_TBL_8000_K_KW:
+	.dw 0x0000                      ; 8034  0000         K
+B_TBL_8000_L_KW:
+	.dw 0x80C8                      ; 8036  80c8         L: LPRINT
+B_TBL_8000_M_KW:
+	.dw 0x80DD                      ; 8038  80dd         M: MERGE
+B_TBL_8000_N_KW:
+	.dw 0x0000                      ; 803A  0000         N
+B_TBL_8000_O_KW:
+	.dw 0x80E7                      ; 803C  80e7         O: OUTSTAT
+B_TBL_8000_P_KW:
+	.dw 0x80F3                      ; 803E  80f3         P: PRINT
+B_TBL_8000_Q_KW:
+	.dw 0x0000                      ; 8040  0000         Q
+B_TBL_8000_R_KW:
+	.dw 0x810A                      ; 8042  810a         R: RINKEY$
+B_TBL_8000_S_KW:
+	.dw 0x8116                      ; 8044  8116         S: SETCOM
+B_TBL_8000_T_KW:
+	.dw 0x8137                      ; 8046  8137         T: TERMINAL
+B_TBL_8000_U_KW:
+	.dw 0x0000                      ; 8048  0000         U
+B_TBL_8000_V_KW:
+	.dw 0x0000                      ; 804A  0000         V
+B_TBL_8000_W_KW:
+	.dw 0x0000                      ; 804C  0000         W
+B_TBL_8000_X_KW:
+	.dw 0x0000                      ; 804E  0000         X
+B_TBL_8000_Y_KW:
+	.dw 0x0000                      ; 8050  0000         Y
+B_TBL_8000_Z_KW:
+	.dw 0x8159                      ; 8052  8159         Z: ZONE
+
+
+
+;------------------------------------------------------------------------------
+; $8054 - Keyword table of the serial interface
+; Entry: control byte, name, token, address; format at C054 in the system ROM.  The
+; attributes b6 b5 of a control byte belong to the keyword before it.
+; The addresses are not the routines: they lie in the row of REC instructions before
+; MAIN_ENTRY (82EC), which takes the low byte of the address as the command code.
+; In brackets below: that code and the bank of the routine.
 ;------------------------------------------------------------------------------
 B_TBL_8000_CMD_LST:
-	.db 0xB5                        ; 8054  b5           BREAK: a parameter keyword only (TRANSMIT BREAK,n); as a statement: ERROR 1
+	.db 0xB5                        ; 8054  b5           only in TRANSMIT BREAK; alone: ERROR 1
 	.db "BREAK"
 	.dw 0xF0B3, ERR1
-	.db 0xB5                        ; 805E  b5           $82EC - MAIN_ENTRY
+	.db 0xB5                        ; 805E  b5           (EC, low) load a program
 	.db "CLOAD"
 	.dw 0xF089, MAIN_ENTRY
-	.db 0xC5                        ; 8068  c5           $82DD - Drops through to MAIN_ENTRY
+	.db 0xC5                        ; 8068  c5           (DD, low) save a program
 	.db "CSAVE"
 	.dw 0xF095, CSAVE_V
-	.db 0xC4                        ; 8072  c4           $82D3 - Drops through to MAIN_ENTRY
+	.db 0xC4                        ; 8072  c4           (D3, high) the SETCOM setting as a string
 	.db "COM$"
 	.dw 0xE858, COM_STR_V
-	.db 0xC7                        ; 807B  c7           $82DE - Drops through to MAIN_ENTRY
+	.db 0xC7                        ; 807B  c7           (DE, low) line length and line end
 	.db "CONSOLE"
 	.dw 0xF0B1, CONSOLE_V2
-	.db 0xD4                        ; 8087  d4           $82D4 - Drops through to MAIN_ENTRY
+	.db 0xD4                        ; 8087  d4           (D4, high) the SETDEV setting as a string
 	.db "DEV$"
 	.dw 0xE857, DEV_STR_V
-	.db 0xC3                        ; 8090  c3           $82D1 - Drops through to MAIN_ENTRY
+	.db 0xC3                        ; 8090  c3           (D1, high) data terminal mode
 	.db "DTE"
 	.dw 0xE884, DTE_V
-	.db 0xD3                        ; 8098  d3           $82DF - Drops through to MAIN_ENTRY
+	.db 0xD3                        ; 8098  d3           (DF, low) number of the last error
 	.db "ERN"
 	.dw 0xF052, ERN_V
-	.db 0xC3                        ; 80A0  c3           $82E0 - Drops through to MAIN_ENTRY
+	.db 0xC3                        ; 80A0  c3           (E0, low) line of the last error
 	.db "ERL"
 	.dw 0xF053, ERL_V
-	.db 0xD4                        ; 80A8  d4           $82E1 - Drops through to MAIN_ENTRY
+	.db 0xD4                        ; 80A8  d4           (E1, low) line feeds
 	.db "FEED"
 	.dw 0xF0B0, FEED_V2
-	.db 0xD5                        ; 80B1  d5           $82E2 - Drops through to MAIN_ENTRY
+	.db 0xD5                        ; 80B1  d5           (E2, low) input of variables
 	.db "INPUT"
 	.dw 0xF091, INPUT_V
-	.db 0xC6                        ; 80BB  c6           $82E3 - Drops through to MAIN_ENTRY
+	.db 0xC6                        ; 80BB  c6           (E3, low) state of the modem lines
 	.db "INSTAT"
 	.dw 0xE859, INSTAT_V
-	.db 0xD6                        ; 80C6  d6           $82E4 - Drops through to MAIN_ENTRY
+	.db 0xD6                        ; 80C6  d6           (E4, low) output of values
 	.db "LPRINT"
 	.dw 0xF0B9, LPRINT_V2
-	.db 0xC5                        ; 80D1  c5           $82E5 - Drops through to MAIN_ENTRY
+	.db 0xC5                        ; 80D1  c5           (E5, low) program listing
 	.db "LLIST"
 	.dw 0xF0B8, LLIST_V2
-	.db 0xD5                        ; 80DB  d5           $82C0 - Sets XL=F0, branches to MAIN_ENTRY
+	.db 0xD5                        ; 80DB  d5           (F0, low) append a program; typed only
 	.db "MERGE"
 	.dw 0xF08F, MERGE_V
-	.db 0x97                        ; 80E5  97           $82E6 - Drops through to MAIN_ENTRY
+	.db 0x97                        ; 80E5  97           (E6, low) sets DTR and RTS
 	.db "OUTSTAT"
 	.dw 0xE880, OUTSTAT_V
-	.db 0xC5                        ; 80F1  c5           $82E7 - Drops through to MAIN_ENTRY
+	.db 0xC5                        ; 80F1  c5           (E7, low) output of values
 	.db "PRINT"
 	.dw 0xF097, PRINT_V
-	.db 0xC8                        ; 80FB  c8           $82E8 - Drops through to MAIN_ENTRY
+	.db 0xC8                        ; 80FB  c8           (E8, low) no effect, see PROTOCOL
 	.db "PROTOCOL"
 	.dw 0xE881, PROTOCOL_V
-	.db 0xD7                        ; 8108  d7           $82E9 - Drops through to MAIN_ENTRY
+	.db 0xD7                        ; 8108  d7           (E9, low) one received character
 	.db "RINKEY$"
 	.dw 0xE85A, RINKEY_STR_V
-	.db 0xD6                        ; 8114  d6           $82D6 - Drops through to MAIN_ENTRY
+	.db 0xD6                        ; 8114  d6           (D6, high) baud rate and data format
 	.db "SETCOM"
 	.dw 0xE882, SETCOM_V
-	.db 0xC6                        ; 811F  c6           $82D5 - Drops through to MAIN_ENTRY
+	.db 0xC6                        ; 811F  c6           (D5, high) devices that use the interface
 	.db "SETDEV"
 	.dw 0xE886, SETDEV_V
-	.db 0xC6                        ; 812A  c6           $82EA - Drops through to MAIN_ENTRY
+	.db 0xC6                        ; 812A  c6           (EA, low) string of spaces
 	.db "SPACE$"
 	.dw 0xF061, SPACE_STR_V
-	.db 0xB8                        ; 8135  b8           $82D2 - Drops through to MAIN_ENTRY
+	.db 0xB8                        ; 8135  b8           (D2, high) terminal program
 	.db "TERMINAL"
 	.dw 0xE883, TERMINAL_V
-	.db 0xC8                        ; 8142  c8           $82D7 - Drops through to MAIN_ENTRY
+	.db 0xC8                        ; 8142  c8           (D7, high) sends a BREAK signal
 	.db "TRANSMIT"
 	.dw 0xE885, TRANSMIT_V
-	.db 0xC3                        ; 814F  c3           $880D - Uses 8800 BASIC Table TAB/INPUT# vector
+	.db 0xC3                        ; 814F  c3           880D: ERROR 27 in this table
 	.db "TAB"
 	.dw 0xF0BB, B_TBL_8800_INPUT_NUM
-	.db 0xD4                        ; 8157  d4           $82EB - Drops through to MAIN_ENTRY
+	.db 0xD4                        ; 8157  d4           (EB, low) field length of LPRINT
 	.db "ZONE"
 	.dw 0xF0B4, ZONE_V
-	.db 0xD0                        ; 8160  d0           table end
+	.db 0xD0                        ; 8160  d0           end: attributes of ZONE
 
 
 
 ;------------------------------------------------------------------------------
-; $8161 - Unused address range 8161-8168 in original ROM
-; - Used for BPD command in modified ROM
+; $8161 - Not used
+; 8161 and 8167 differ between the two banks.
 ;------------------------------------------------------------------------------
-SEPARATOR_8161:
-	.db 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00 ; 8161               FF 00 - Used as seperator / space filler
+FILLER_8161:
+	.db 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00 ; 8161
 
 
 
 ;------------------------------------------------------------------------------
-; $8169 - Sends character in A to LPT
-; Called from SUB_PRINT_NUM:9307, SUB_PRINT_NUM:956D, TXLPT:826E
-; Arguments: A: ASCII charecter >=20, i.e. printable
-; Outputs: REC = Success, SEC = Failure, A = 20 Low Battery
-; RegMod: A
-; **We redirect this function for ENBPD build to the low bank to free up room** see line 355
+; $8169 - Sends the character in A to the parallel port, once
+; The data lines and STROBE pass inverting drivers, so the character goes out
+; inverted: bit 0 on port C b5, bits 1-7 on port B b0-b6.  The low-battery signal
+; counts only if it is high in two reads.  Same in both banks.
+;
+;   Entry parameters: A = character
+; Modified registers: A; Carry=0, Z=0: sent (A = FF), interrupts enabled, about 5 ms
+;   Error conditions: Carry=1, Z=1, A = 00: printer busy;
+;                     Carry=1, Z=0, A = 20: battery low; nothing sent in both cases
 ;------------------------------------------------------------------------------
 CHAR2LPT:
-	psh a                           ; 8169  fdc8         A is the ASCII charecter from input buffer?
-	ldi a,0x7F                      ; 816B  b57f
-	sta #(CE158_PRT_B_DIR)          ; 816D  fdaed00d     Bit 7 Read (BUSY), (ME1)
-	lda #(CE158_PRT_A)              ; 8171  fda5d00e     Read CE-158 Port A,  (ME1)
-	and #(CE158_PRT_A)              ; 8175  fda9d00e     Filter out input changes? (ME1)
+	psh a                           ; 8169  fdc8
+	ldi a,0x7F                      ; 816B  b57f         port B: b7 (BUSY) input, b0-b6 data out
+	sta #(CE158_PRT_B_DIR)          ; 816D  fdaed00d
+	lda #(CE158_PRT_A)              ; 8171  fda5d00e     port A b5: battery low
+	and #(CE158_PRT_A)              ; 8175  fda9d00e     high in both reads?
 	shl                             ; 8179  d9
-	shl                             ; 817A  d9           Original    7 6 5 4 3 2 1 0
-	shl                             ; 817B  d9           << 3        4 3 2 1 0 0 0 0
-	pop a                           ; 817C  fd8a         Get our ASCII character from input buffer back
-	bcs BRANCH_81B8                 ; 817E  8338         If #(PRT_A_IO) Bit 5, (Low Battery) skip to exit
-	bii #(CE158_PRT_B),0x80         ; 8180  fdedd00f80   (ME1)
-	bzs BRANCH_822C                 ; 8185  8ba5         If Bit 7 not set (I/F_BUSY) borrow another exit
-	ani #(CE158_PRT_C),0x9F         ; 8187  fde9d0089f   Clear Bits 6,5 LPT_STROBE,LPT_DATA1 (ME1)
-	eai a,0xFF                      ; 818C  bdff         A = A ^ FF. Invert due to inverters in LPT output
-	shr                             ; 818E  d5           A = A >> 1. Shifted through Carry, 0 into MSB
-	bcr BRANCH_8196                 ; 818F  8105         If Bit 0 set (inverted/shifted out), branch fwd
-	ori #(CE158_PRT_C),0x20         ; 8191  fdebd00820   Set Bit 5, LPT_DATA1 (ME1)
-BRANCH_8196:
-	sta #(CE158_PRT_B)              ; 8196  fdaed00f     #(PRT_B_IO) = A (ME1). A = (A ^ FF) >> 1
-	ldi a,0x80                      ; 819A  b580         Set up time delay
-BRANCH_819C:
-	dec a                           ; 819C  df           Carry set by first DEC, count 80->0
-	bcs BRANCH_819C                 ; 819D  9303         If Carry set repeat, carry clear after hitting 0
-	rie                             ; 819F  fdbe         Disable interrupts
-	ori #(CE158_PRT_C),0x40         ; 81A1  fdebd00840   Set LPT_STROBE (ME1)
-	ldi a,0x80                      ; 81A6  b580         Set up time delay
-BRANCH_81A8:
-	dec a                           ; 81A8  df           Carry set by first DEC, count 80->0
-	bcs BRANCH_81A8                 ; 81A9  9303         If Carry set repeat, Carry clear after hitting 0
-	ani #(CE158_PRT_C),0xBF         ; 81AB  fde9d008bf   CE-158 - Clear LPT_STROBE (ME1)
-	sie                             ; 81B0  fd81         Enable Interrupts
-	ldi a,0x80                      ; 81B2  b580         Set up time delay
-BRANCH_81B4:
-	dec a                           ; 81B4  df           Carry set by first DEC, count 80->0
-	bcs BRANCH_81B4                 ; 81B5  9303         If Carry set repeat, Carry clear after hitting 0
-	rtn                             ; 81B7  9a           Carry will be reset by last DEC above
-BRANCH_81B8:
-	ldi a,0x20                      ; 81B8  b520         Does A = 20 mean low battery?
-	sec                             ; 81BA  fb           Carry used to indicate return state?
-	rtn                             ; 81BB  9a           Set Carry Flag. SEC = Failure
+	shl                             ; 817A  d9
+	shl                             ; 817B  d9           C := b5
+	pop a                           ; 817C  fd8a         the character; Carry is kept
+	bcs CHAR2LPT_5                  ; 817E  8338         battery low
+	bii #(CE158_PRT_B),0x80         ; 8180  fdedd00f80   port B b7: 1 = printer ready
+	bzs RXCOM_5                     ; 8185  8ba5         busy: return C = 1, A = 00
+	ani #(CE158_PRT_C),0x9F         ; 8187  fde9d0089f   port C: STROBE (b6) off, data bit 0 := 0
+	eai a,0xFF                      ; 818C  bdff         the drivers invert
+	shr                             ; 818E  d5           bit 0 -> Carry
+	bcr CHAR2LPT_1                  ; 818F  8105
+	ori #(CE158_PRT_C),0x20         ; 8191  fdebd00820   port C b5 = data bit 0
+CHAR2LPT_1:
+	sta #(CE158_PRT_B)              ; 8196  fdaed00f     port B b0-b6 = data bits 1-7
+	ldi a,0x80                      ; 819A  b580         data set up: 129 * 16 cycles = 1.6 ms
+CHAR2LPT_2:
+	dec a                           ; 819C  df
+	bcs CHAR2LPT_2                  ; 819D  9303
+	rie                             ; 819F  fdbe         no interrupt during the pulse
+	ori #(CE158_PRT_C),0x40         ; 81A1  fdebd00840   port C b6: STROBE on
+	ldi a,0x80                      ; 81A6  b580         pulse: 1.6 ms
+CHAR2LPT_3:
+	dec a                           ; 81A8  df
+	bcs CHAR2LPT_3                  ; 81A9  9303
+	ani #(CE158_PRT_C),0xBF         ; 81AB  fde9d008bf   STROBE off
+	sie                             ; 81B0  fd81
+	ldi a,0x80                      ; 81B2  b580         data hold: 1.6 ms, ends with Carry=0
+CHAR2LPT_4:
+	dec a                           ; 81B4  df
+	bcs CHAR2LPT_4                  ; 81B5  9303
+	rtn                             ; 81B7  9a
+CHAR2LPT_5:
+	ldi a,0x20                      ; 81B8  b520         battery low
+	sec                             ; 81BA  fb
+	rtn                             ; 81BB  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $81BC - Sends character in A to RS232 Port
-; Called from:  TXCOM:8247, STRNG_2COM:875B, NULL2COM:87EA,
-;               SUB_PRINT_NUM:90B1, SUB_99D6:9A13, JMP_9ED0:BRANCH_9EF0
-; Arguments: A character to send
-; Outputs: REC = Success, A = #(CE158_PRT_A) Bits 5-2  on failure
-; RegMod: A
+; $81BC - Sends the character in A to the serial port, once
+; The modem inputs on port A are active low: CTS (b2), CD (b3) and DSR (b4) must all
+; be active, and the battery signal (b5) must be low, before anything is sent.
+; The UART type was read from port A b7, b6 at power-on into SETDEV_REG b7, b6:
+; 11 = CDP1854 (the CE-158 as sold), 10 = probably an 8251.  For type 10 the mask for
+; the status comes out as 00, so this routine would never send.  Same in both banks.
+;
+;   Entry parameters: A = character
+; Modified registers: A; Carry=0: sent, A = character
+;   Error conditions: Carry=1, nothing sent: A = 00 transmitter busy, otherwise
+;                     A = inactive lines (b2 CTS, b3 CD, b4 DSR) and b5 battery low
 ;------------------------------------------------------------------------------
 CHAR2COM:
-	sec                             ; 81BC  fb           Set Carry Flag
-	psh u                           ; 81BD  fda8         Save U.
-	sta ul                          ; 81BF  2a           A is character to send
-	lda #(CE158_PRT_A)              ; 81C0  fda5d00e     #(CE158_PRT_A) is LPT/RS232 I/F Ctrl (ME1)
-	and #(CE158_PRT_A)              ; 81C4  fda9d00e     Filter out changes (ME1)
-	ani a,0x3C                      ; 81C8  b93c         Keep Bits 2->CTS, 3->CD, 4->DSR, 5->Low Battery
-	bzr BRANCH_81E3                 ; 81CA  8917         Branch fwd if any bit 5-2 is set MODIFIED BRANCH ADDRESS
-	lda (SETDEV_REG)                ; 81CC  a57857       (SETDEV_REG) = What device directed to RS232 B7=? B6=THRE B5? B4=CO B3=CI B2=PO B1=DO B0=KI
-	ani a,0xC0                      ; 81CF  b9c0         Keep Bits 7-6 are set at power on
-	shl                             ; 81D1  d9           A = A < 1. Bit 7 into Carry, 0 carried into LSB
-	bcs BRANCH_81D6                 ; 81D2  8302         Branch fwd if Bit 7 was set.
-	ldi a,0x04                      ; 81D4  b504         A = 6. Set bit 2
-BRANCH_81D6:
-	and #(CE158_UART_REGR)          ; 81D6  fda9d203     A = A & UART_STATUS. A=Bit6 of SETDEV_REG<<1 or $04 clear all but Bit7 (THRE) or Bit2 (PE)
-	sec                             ; 81DA  fb           Set carry flag = failure
-	bzs BRANCH_81E3                 ; 81DB  8b06         Branch fwd if Bit7 (THRE) or Bit2 (PE) not set
-	lda ul                          ; 81DD  24           Our original A is in UL. Charecter to send.
-	sta #(CE158_UART_DATAW)         ; 81DE  fdaed200     Writes A to UART (ME1)
-	rec                             ; 81E2  f9           Reset Carry Flag = Success
-BRANCH_81E3:
-	pop u                           ; 81E3  fd2a         Get original U back, affectes Z only
-	rtn                             ; 81E5  9a           A contains #(CE158_PRT_A) Bits 5-2 on failure
+	sec                             ; 81BC  fb           C = 1: not sent
+	psh u                           ; 81BD  fda8
+	sta ul                          ; 81BF  2a
+	lda #(CE158_PRT_A)              ; 81C0  fda5d00e     port A, two reads ...
+	and #(CE158_PRT_A)              ; 81C4  fda9d00e     ... a line counts if high in both
+	ani a,0x3C                      ; 81C8  b93c         CTS, CD, DSR inactive, battery low
+	bzr CHAR2COM_2                  ; 81CA  8917         not ready: A = the lines
+	lda (SETDEV_REG)                ; 81CC  a57857       UART type
+	ani a,0xC0                      ; 81CF  b9c0
+	shl                             ; 81D1  d9           type 11: A = 80, C = 1
+	bcs CHAR2COM_1                  ; 81D2  8302         11: mask 80; 10: mask 00, never ready
+	ldi a,0x04                      ; 81D4  b504         type 00, 01: status b2 = ready
+CHAR2COM_1:
+	and #(CE158_UART_REGR)          ; 81D6  fda9d203     CDP1854 status b7: THRE, register empty
+	sec                             ; 81DA  fb
+	bzs CHAR2COM_2                  ; 81DB  8b06         busy: A = 00
+	lda ul                          ; 81DD  24
+	sta #(CE158_UART_DATAW)         ; 81DE  fdaed200     to the transmitter
+	rec                             ; 81E2  f9           sent
+CHAR2COM_2:
+	pop u                           ; 81E3  fd2a
+	rtn                             ; 81E5  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $81E6 - Configures LPT/UART registers
-; Same as low bank
-; called from 8CBD, 99BC.  Alt entry at 822C, 8CBD
-; Arguments: None
-; Outputs: REC = Success, A = Failure type or UART data read
-; RegMod: A
+; $81E6 - Gets a received character from the serial port, without waiting
+; The status is shifted so that b1 = character received and b6-b4 = error for every
+; UART type.  For the CDP1854 (type 11) that is DA (b0) and b4 external status,
+; b3 framing error, b2 parity error.  Its overrun bit (b1) is NOT tested: a lost
+; character goes unnoticed.  Same in both banks.
+;
+;   Entry parameters: None
+; Modified registers: A; Carry=0: A = the character
+;   Error conditions: Carry=1: A = 00 nothing received; A = 40 framing or parity
+;                     error; else the inactive lines as in CHAR2COM (b2-b5); in the
+;                     last two cases a received character is thrown away
 ;------------------------------------------------------------------------------
 RXCOM:
-	lda #(CE158_PRT_A)              ; 81E6  fda5d00e     #(CE158_PRT_A) is LPT/RS232 I/F Ctrl (ME1)
-	and #(CE158_PRT_A)              ; 81EA  fda9d00e     Filter out changes (ME1)
-	ani a,0x3C                      ; 81EE  b93c         Keep Bits 2->CTS, 3->CD, 4->DSR, 5->Low Battery
-	bzr BRANCH_8230                 ; 81F0  893e         Branch fwd if any bits 5-2 were set, failure exit
-	lda #(CE158_UART_REGR)          ; 81F2  fda5d203     UART status register
-	bii (SETDEV_REG),0x40           ; 81F6  ed785740     Test Bit6 B7=? B6=THRE B5? B4=CO B3=CI B2=PO B1=DO B0=KI
-	bzs BRANCH_81FD                 ; 81FA  8b01         If THRE not set branch fwd (last byte not done)
-	shl                             ; 81FC  d9           A = A << 1. UART Status register
-BRANCH_81FD:
-	bii a,0x02                      ; 81FD  bf02         Test Bit1 of A (Bit0 of CE158_UART_REGR) OE Overrun Error
-	bzs BRANCH_822C                 ; 81FF  8b2b         If set we had an Rx overrun, branch to failure exit
-	bii (SETDEV_REG),0x80           ; 8201  ed785780     Test Bit7 B7=? B6=THRE B5? B4=CO B3=CI B2=PO B1=DO B0=KI
-	bzs BRANCH_8208                 ; 8205  8b01         Branch fwd if Bit7 not set
-	shl                             ; 8207  d9           A = CE158_UART_REGR << 2
-BRANCH_8208:
-	bii a,0x70                      ; 8208  bf70         Keep bit 6-4, Bits 4-2 from original (CE158_UART_REGR)
-	bzs BRANCH_8226                 ; 820A  8b1a         Bits 6-4 -> FE PE, if all bits clear branch (no error?)
-	lda #(CE158_UART_DATAR)         ; 820C  fda5d202     Read UART Data Register to clear it
-	bii (SETDEV_REG),0x20           ; 8210  ed785720     Test Bit5  ; B7=? B6=THRE B5? B4=CO B3=CI B2=PO B1=DO B0=KI
-	bzs BRANCH_8222                 ; 8214  8b0c         Branch fwd if Bit5 not set, failure
-	ldi a,0x15                      ; 8216  b515         sets: Bit4 WLS2, Bit2 SBS, Bit0 PI
-	sta #(CE158_UART_REGW)          ; 8218  fdaed201     Writing UART control reg
-	ldi a,0x05                      ; 821C  b505         sets: Bit2 SBS, Bit0 PI
-	sta #(CE158_UART_REGW)          ; 821E  fdaed201     To pulse Bit 4?
-BRANCH_8222:
-	ldi a,0x40                      ; 8222  b540         Failure type
-	sec                             ; 8224  fb           Set Carry Flag
-	rtn                             ; 8225  9a           SEC = Failure
-BRANCH_8226:
-	lda #(CE158_UART_DATAR)         ; 8226  fda5d202     Read data byte
-	rec                             ; 822A  f9           REC = Success
-	rtn                             ; 822B  9a           Carry flag indicates return state
-BRANCH_822C:
-	ldi a,0x00                      ; 822C  b500         Failure type
-	sec                             ; 822E  fb           SEC = Failure
-	rtn                             ; 822F  9a           Carry flag indicates return state
-BRANCH_8230:
+	lda #(CE158_PRT_A)              ; 81E6  fda5d00e
+	and #(CE158_PRT_A)              ; 81EA  fda9d00e     port A, high in both reads?
+	ani a,0x3C                      ; 81EE  b93c         CTS, CD, DSR inactive, battery low
+	bzr RXCOM_6                     ; 81F0  893e         not ready
+	lda #(CE158_UART_REGR)          ; 81F2  fda5d203     UART status
+	bii (SETDEV_REG),0x40           ; 81F6  ed785740     type b6
+	bzs RXCOM_1                     ; 81FA  8b01
+	shl                             ; 81FC  d9           CDP1854: DA (b0) -> b1
+RXCOM_1:
+	bii a,0x02                      ; 81FD  bf02         character received?
+	bzs RXCOM_5                     ; 81FF  8b2b         no: A = 00, C = 1
+	bii (SETDEV_REG),0x80           ; 8201  ed785780     type b7
+	bzs RXCOM_2                     ; 8205  8b01
+	shl                             ; 8207  d9           CDP1854: b4-b2 -> b6-b4
+RXCOM_2:
+	bii a,0x70                      ; 8208  bf70         framing or parity error?
+	bzs RXCOM_4                     ; 820A  8b1a         no
+	lda #(CE158_UART_DATAR)         ; 820C  fda5d202     discard the character
+	bii (SETDEV_REG),0x20           ; 8210  ed785720     8251-like UART?
+	bzs RXCOM_3                     ; 8214  8b0c         no: nothing to reset
+	ldi a,0x15                      ; 8216  b515         its command register: b4 = error reset
+	sta #(CE158_UART_REGW)          ; 8218  fdaed201
+	ldi a,0x05                      ; 821C  b505         the same command without b4
+	sta #(CE158_UART_REGW)          ; 821E  fdaed201
+RXCOM_3:
+	ldi a,0x40                      ; 8222  b540         receive error
+	sec                             ; 8224  fb
+	rtn                             ; 8225  9a
+RXCOM_4:
+	lda #(CE158_UART_DATAR)         ; 8226  fda5d202
+	rec                             ; 822A  f9
+	rtn                             ; 822B  9a
+RXCOM_5:
+	ldi a,0x00                      ; 822C  b500         nothing received / printer busy
+	sec                             ; 822E  fb
+	rtn                             ; 822F  9a
+RXCOM_6:
 	psh a                           ; 8230  fdc8
-	lda #(CE158_UART_DATAR)         ; 8232  fda5d202     A = Data read from UART (ME1), clear Rx register
-	sec                             ; 8236  fb           SEC = Failure
-BRANCH_8237:
-	pop a                           ; 8237  fd8a
-	rtn                             ; 8239  9a           A contains #(CE158_PRT_A) Bits 5-2 on failure
+	lda #(CE158_UART_DATAR)         ; 8232  fda5d202     discard a received character
+	sec                             ; 8236  fb
+RXCOM_7:
+	pop a                           ; 8237  fd8a         also the good exit of TXCOM
+	rtn                             ; 8239  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $823A - not sure how this is called ***
-; Checks that COM port ready and then calls CHAR2COM to TX char in A
-; Arguments: A charecter to send
-; Outputs:
-; RegMod: UH
+; $823A - Sends the character in A to the serial port, waits until it is ready
+; Waits without limit for the UART and for CTS, CD and DSR; BREAK ends it.  A low
+; battery is counted in OUTSTAT_REG b7-b4: the 16th time gives ERROR 50.
+;
+;   Entry parameters: A = character
+; Modified registers: A = character, OUTSTAT_REG b7-b4; Carry=0: sent, UH is kept
+;   Error conditions: Carry=1: UH = 00 BREAK, UH = 32H: ERROR 50 (battery low)
 ;------------------------------------------------------------------------------
 TXCOM:
-	ani (OUTSTAT_REG),0x0F          ; 823A  e978500f     Keep only low nibble Bit0 DTR, Bit1 RTS
-BRANCH_823E:
-	bii #(PC1500_IF_REG),0x02       ; 823E  fdedf00b02   PC-1500 - IF Register Bit1 PB7 (ON Key)
-	bzr BRANCH_82B3                 ; 8243  896e         If Bit 1 was set branch fwd to an exit (reset)
-	psh a                           ; 8245  fdc8         Save cahracter to TX
-	sjp CHAR2COM                    ; 8247  be81bc       Sends charecter in A to RS232 Port
-	bcr BRANCH_8237                 ; 824A  9115         Carry Reset = success, branch back to borrow a return
-	shr                             ; 824C  d5           CHAR2COM returns A = #(PRT_A_IO) Bits 5-2 on failure
-	shr                             ; 824D  d5           A = A >> 2. Through carry. 0 into MSB
-	pop a                           ; 824E  fd8a         POP A only changes Z flag
-	bhr BRANCH_823E                 ; 8250  9514         If Bit 3 (half carry) not set by shifts above (CTS)
-	adi (OUTSTAT_REG),0x10          ; 8252  ef785010     (OUTSTAT_REG) += 10, Bit4 DSR. Being used as a loop counter.
-	bcr BRANCH_823E                 ; 8256  911a         Are we waiting for a handshaking signal
-BRANCH_8258:
-	ldi uh,0x32                     ; 8258  6832         ERROR 50 (32H): CE-150 power off or battery low (manual: error codes)
-BRANCH_825A:
+	ani (OUTSTAT_REG),0x0F          ; 823A  e978500f     low-battery counter := 0
+TXCOM_1:
+	bii #(PC1500_IF_REG),0x02       ; 823E  fdedf00b02   LH5811 IF b1: ON/BREAK key?
+	bzr RXCOM_WAIT_5                ; 8243  896e         yes: UH = 00, C = 1
+	psh a                           ; 8245  fdc8
+	sjp CHAR2COM                    ; 8247  be81bc       try to send it
+	bcr RXCOM_7                     ; 824A  9115         sent
+	shr                             ; 824C  d5
+	shr                             ; 824D  d5           H := b5 of the line bits, battery low
+	pop a                           ; 824E  fd8a
+	bhr TXCOM_1                     ; 8250  9514         only busy or a line inactive: go on
+	adi (OUTSTAT_REG),0x10          ; 8252  ef785010     count it
+	bcr TXCOM_1                     ; 8256  911a
+TXCOM_2:
+	ldi uh,0x32                     ; 8258  6832         ERROR 50: battery low
+TXCOM_3:
 	rtn                             ; 825A  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $825B - Called from? ***
-; Sends data to LPT output function, same as in low bank
-; Arguments: A = character to send
-; Outputs: A = Error code, 20 = Low Battery, 00 = Could not send?, UH: 45 = success
-; RegMod: UH
-; **We redirect this function to the low bank to free up room** see line 691
+; $825B - Sends the character in A to the parallel port, waits until it is ready
+; Tries 65536 times, about 12 s, before it gives up; a low battery is counted in
+; OUTSTAT_REG b7-b4 as in TXCOM.
+;
+;   Entry parameters: A = character
+; Modified registers: A = character, OUTSTAT_REG b7-b4; Carry=0: sent, U is kept
+;   Error conditions: Carry=1: UH = 00 BREAK, UH = 45H: ERROR 69 (printer busy),
+;                     UH = 32H: ERROR 50 (battery low)
 ;------------------------------------------------------------------------------
 TXLPT:
-	ani (OUTSTAT_REG),0x0F          ; 825B  e978500f     Keep only low nibble Bit0 DTR, Bit1 RTS
-BRANCH_825F:
+	ani (OUTSTAT_REG),0x0F          ; 825B  e978500f     low-battery counter := 0
+TXLPT_1:
 	psh u                           ; 825F  fda8
-	ldi ul,0xFF                     ; 8261  6aff         try to send FF times?
-	ldi uh,0x00                     ; 8263  6800         U = 00FF
-BRANCH_8265:
-	bii #(PC1500_IF_REG),0x02       ; 8265  fdedf00b02   PC-1500 - IF Register Bit1 PB7 (ON Key)
-	bzr BRANCH_82B1                 ; 826A  8945         If Bit 1 was set branch fwd to an exit (reset)
-	psh a                           ; 826C  fdc8         Save cahracter to TX
-	sjp CHAR2LPT                    ; 826E  be8169       Sends charecter in A to LPT, Returns A as failure type
-	bzr BRANCH_8280                 ; 8271  890d         A = 20 Low Battery, A = 00 is could not send?, C=0=success
-	pop a                           ; 8273  fd8a         A now original character to send
-	lop ul,BRANCH_8265              ; 8275  8812         UL = UL - 1, loop back e if Borrow Flag not set
-	inc uh                          ; 8277  fd60         UH = 1
-	bcr BRANCH_8265                 ; 8279  9116         Keeps trying to send A until timeout ($FF * $FF)
-	pop u                           ; 827B  fd2a         Original U
-	ldi uh,0x45                     ; 827D  6845         ERROR 69 (45H): parallel port (manual: parallel interface, error code)
-	rtn                             ; 827F  9a           Return with ERROR code 45 in UH
-BRANCH_8280:
-	pop a                           ; 8280  fd8a         Original character to send
-	pop u                           ; 8282  fd2a         Original U
-	bcr BRANCH_825A                 ; 8284  912c         Carry Clear = Success, borrowing a Return to exit
-	adi (OUTSTAT_REG),0x10          ; 8286  ef785010     (OUTSTAT_REG) += 10, Bit4 DSR. Being used as a loop counter.
-	bcr BRANCH_825F                 ; 828A  912d         If we did not set carry
-	bch BRANCH_8258                 ; 828C  9e36         Unconditional back branch, borrowing a return.
-BRANCH_828E:
-	ani (OUTSTAT_REG),0x0F          ; 828E  e978500f     Keep Bits 0-3, Bit_0 = DCD, Bit_1 = DSR (bits we did not mess with)
-BRANCH_8292:
-	bii #(PC1500_IF_REG),0x02       ; 8292  fdedf00b02   PC-1500 - IF Register Bit1 PB7 (ON Key)
-	bzr BRANCH_82B3                 ; 8297  891a         If Bit 1 was set branch fwd to an exit (reset) Failure.
-	sjp RXCOM                       ; 8299  be81e6       Manipulates LPT/UART registers
-	bcr BRANCH_82B0                 ; 829C  8112         REC = Success, A = Failure type or UART data read
-	ani a,0x60                      ; 829E  b960         A = A & 60. Keep bits 6-5
-	bzs BRANCH_8292                 ; 82A0  9b10         If Bits 6 or 5 not set ***need to what these bits are
-	shl                             ; 82A2  d9           A = A << 1. Thru carry. 0 into LSB
-	bvs BRANCH_82AD                 ; 82A3  8f08         If Overlflow set
-	adi (OUTSTAT_REG),0x10          ; 82A5  ef785010     (OUTSTAT_REG) += 10. Bit_0 = DCD, Bit_1 = DSR
-	bcr BRANCH_8292                 ; 82A9  9119         Carry set by shift above
-	bch BRANCH_8258                 ; 82AB  9e55         Unconditional back branch, borrowing a return.;
-BRANCH_82AD:
-	ldi uh,0x3A                     ; 82AD  683a         ERROR 58 (3AH): received data not appropriate (manual: error codes)
-	sec                             ; 82AF  fb           Set Carry Flag
-BRANCH_82B0:
+	ldi ul,0xFF                     ; 8261  6aff         UL: 256 tries of 240 cycles = 48 ms
+	ldi uh,0x00                     ; 8263  6800         UH: 256 times that = 12 s
+TXLPT_2:
+	bii #(PC1500_IF_REG),0x02       ; 8265  fdedf00b02   LH5811 IF b1: ON/BREAK key?
+	bzr RXCOM_WAIT_4                ; 826A  8945         yes: UH = 00, C = 1
+	psh a                           ; 826C  fdc8
+	sjp CHAR2LPT                    ; 826E  be8169       try to send it
+	bzr TXLPT_3                     ; 8271  890d         Z = 0: sent or battery low
+	pop a                           ; 8273  fd8a
+	lop ul,TXLPT_2                  ; 8275  8812         busy: again
+	inc uh                          ; 8277  fd60         C = 1 after 256 rounds
+	bcr TXLPT_2                     ; 8279  9116
+	pop u                           ; 827B  fd2a
+	ldi uh,0x45                     ; 827D  6845         ERROR 69: parallel port
+	rtn                             ; 827F  9a
+TXLPT_3:
+	pop a                           ; 8280  fd8a
+	pop u                           ; 8282  fd2a
+	bcr TXCOM_3                     ; 8284  912c         sent
+	adi (OUTSTAT_REG),0x10          ; 8286  ef785010     battery low: count it
+	bcr TXLPT_1                     ; 828A  912d         fewer than 16 times: try again
+	bch TXCOM_2                     ; 828C  9e36         ERROR 50
+
+
+
+;------------------------------------------------------------------------------
+; $828E - Waits for a character from the serial port
+; Waits without limit, also while CTS, CD or DSR is inactive; BREAK ends it.
+;
+;   Entry parameters: None
+; Modified registers: OUTSTAT_REG b7-b4; Carry=0: A = the character, UH is kept
+;   Error conditions: Carry=1: UH = 00 BREAK, UH = 3AH: ERROR 58 (framing or parity
+;                     error), UH = 32H: ERROR 50 (battery low); A destroyed
+;------------------------------------------------------------------------------
+RXCOM_WAIT:
+	ani (OUTSTAT_REG),0x0F          ; 828E  e978500f     low-battery counter := 0
+RXCOM_WAIT_1:
+	bii #(PC1500_IF_REG),0x02       ; 8292  fdedf00b02   LH5811 IF b1: ON/BREAK key?
+	bzr RXCOM_WAIT_5                ; 8297  891a         yes: UH = 00, C = 1
+	sjp RXCOM                       ; 8299  be81e6
+	bcr RXCOM_WAIT_3                ; 829C  8112         received
+	ani a,0x60                      ; 829E  b960         b6 receive error, b5 battery low
+	bzs RXCOM_WAIT_1                ; 82A0  9b10         neither: wait on
+	shl                             ; 82A2  d9           V := b7 xor b6 of the status, = error
+	bvs RXCOM_WAIT_2                ; 82A3  8f08
+	adi (OUTSTAT_REG),0x10          ; 82A5  ef785010     battery low: count it
+	bcr RXCOM_WAIT_1                ; 82A9  9119         fewer than 16 times: wait on
+	bch TXCOM_2                     ; 82AB  9e55         ERROR 50
+RXCOM_WAIT_2:
+	ldi uh,0x3A                     ; 82AD  683a         ERROR 58: wrong data received
+	sec                             ; 82AF  fb
+RXCOM_WAIT_3:
 	rtn                             ; 82B0  9a
-BRANCH_82B1:
-	pop u                           ; 82B1  fd2a
-BRANCH_82B3:
-	ldi uh,0x00                     ; 82B3  6800         Return value? Failure.
-	sec                             ; 82B5  fb           Set Carry Flag
+RXCOM_WAIT_4:
+	pop u                           ; 82B1  fd2a         exit of TXLPT with U on the stack
+RXCOM_WAIT_5:
+	ldi uh,0x00                     ; 82B3  6800         BREAK
+	sec                             ; 82B5  fb
 	rtn                             ; 82B6  9a
+
+
+
+;------------------------------------------------------------------------------
+; $82B7 - Not used
+;------------------------------------------------------------------------------
 UNUSED_82B7:
 	.db 0x8E                        ; 82B7  8e
 
 
 
 ;------------------------------------------------------------------------------
-; $82B8 - COM_TBL_INIT
-; Called from BASIC Table 8000 INIT, changes XL which is used to calc index into vector table
-; Arguments:
-; Outputs:
-; RegMod: XL
+; $82B8 - Power-on of the module: command code D0
+; Clears CE158_REG_79DE b4 = "ports are set up", so that PORTS_UPDATE (HIGH 8A2A)
+; sets up the LH5811 and the UART again.
+;
+;   Entry parameters: None
+; Modified registers: All registers
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 COM_TBL_INIT:
-	ldi xl,0xD0                     ; 82B8  4ad0         D0 is command code for INIT
-	ani (CE158_REG_79DE),0xEF       ; 82BA  e979deef     ***What is this a flag for? Clear bit to to signal start of INIT?
-	bch MAIN_ENTRY                  ; 82BE  8e2c         Branch fwd unconditional
+	ldi xl,0xD0                     ; 82B8  4ad0         command code of the power-on routine
+	ani (CE158_REG_79DE),0xEF       ; 82BA  e979deef     ports not set up
+	bch MAIN_ENTRY                  ; 82BE  8e2c
 
 
 
 ;------------------------------------------------------------------------------
-; $82C0 - Following called via BASIC Table 8000 Command List vectors
-; X-REG contains address of function below. Some stubs below change XL. Most drop through.
-; XL used to calculate index into vector table
-; Arguments:
-; Outputs:
-; RegMod: UL, XL
+; $82C0 - Command entries that set their own command code
+; Reached from the keyword tables and the two module headers.  The byte at 82C0 is
+; no instruction: MERGE is a typed-only statement, and the system ROM (PV_BANK_6)
+; reads a mode mask there (60 = RUN and PRO) and jumps to 82C1.
+;
+;   Entry parameters: as left by the system ROM for a statement
+; Modified registers: XL = command code, then MAIN_ENTRY
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 MERGE_V:
-	inc ul                          ; 82C0  60           Line number counter?
-	ldi xl,0xF0                     ; 82C1  4af0         F0 a command code, used in MAIN_ENTRY
-	bch MAIN_ENTRY                  ; 82C3  8e27         Branch fwd unconditional
+	.db 0x60                        ; 82C0  60           mode mask: allowed in RUN and PRO
+MERGE_V_1:
+	ldi xl,0xF0                     ; 82C1  4af0         MERGE
+	bch MAIN_ENTRY                  ; 82C3  8e27
 COM_TBL_INPUT_NUM:
-	ldi xl,0xED                     ; 82C5  4aed         ED a command code, used in MAIN_ENTRY
-	bch MAIN_ENTRY                  ; 82C7  8e23         Branch fwd unconditional
+	ldi xl,0xED                     ; 82C5  4aed         INPUT #-8
+	bch MAIN_ENTRY                  ; 82C7  8e23
 COM_TBL_PRINT_NUM:
-	ldi xl,0xEE                     ; 82C9  4aee         EE a command code, used in MAIN_ENTRY
-	bch MAIN_ENTRY                  ; 82CB  8e1f         Branch fwd unconditional
+	ldi xl,0xEE                     ; 82C9  4aee         PRINT #-8
+	bch MAIN_ENTRY                  ; 82CB  8e1f
 LPTR_TBL_PRINT_NUM:
-	ldi xl,0xEF                     ; 82CD  4aef         EF a command code, used in MAIN_ENTRY
-	bch MAIN_ENTRY                  ; 82CF  8e1b         Branch fwd unconditional
-DTE_V:
-	rec                             ; 82D1  f9           Reset Carry Flag, does nothing drop through
-TERMINAL_V:
-	rec                             ; 82D2  f9           Reset Carry Flag, does nothing drop through
-COM_STR_V:
-	rec                             ; 82D3  f9           Reset Carry Flag, does nothing drop through
-DEV_STR_V:
-	rec                             ; 82D4  f9           Reset Carry Flag, does nothing drop through
-SETDEV_V:
-	rec                             ; 82D5  f9           Reset Carry Flag, does nothing drop through
-SETCOM_V:
-	rec                             ; 82D6  f9           Reset Carry Flag, does nothing drop through
-TRANSMIT_V:
-	rec                             ; 82D7  f9           Reset Carry Flag, does nothing drop through
-CONSOLE_V:
-	rec                             ; 82D8  f9           Reset Carry Flag, does nothing drop through
-FEED_V:
-	rec                             ; 82D9  f9           Reset Carry Flag, does nothing drop through
-LPRINT_V:
-	rec                             ; 82DA  f9           Reset Carry Flag, does nothing drop through
-LLIST_V:
-	rec                             ; 82DB  f9           Reset Carry Flag, does nothing drop through
-	rec                             ; 82DC  f9           Reset Carry Flag, does nothing drop through
-CSAVE_V:
-	rec                             ; 82DD  f9           Reset Carry Flag, does nothing drop through
-CONSOLE_V2:
-	rec                             ; 82DE  f9           Reset Carry Flag, does nothing drop through
-ERN_V:
-	rec                             ; 82DF  f9           Reset Carry Flag, does nothing drop through
-ERL_V:
-	rec                             ; 82E0  f9           Reset Carry Flag, does nothing drop through
-FEED_V2:
-	rec                             ; 82E1  f9           Reset Carry Flag, does nothing drop through
-INPUT_V:
-	rec                             ; 82E2  f9           Reset Carry Flag, does nothing drop through
-INSTAT_V:
-	rec                             ; 82E3  f9           Reset Carry Flag, does nothing drop through
-LPRINT_V2:
-	rec                             ; 82E4  f9           Reset Carry Flag, does nothing drop through
-LLIST_V2:
-	rec                             ; 82E5  f9           Reset Carry Flag, does nothing drop through
-OUTSTAT_V:
-	rec                             ; 82E6  f9           Reset Carry Flag, does nothing drop through
-PRINT_V:
-	rec                             ; 82E7  f9           Reset Carry Flag, does nothing drop through
-PROTOCOL_V:
-	rec                             ; 82E8  f9           Reset Carry Flag, does nothing drop through
-RINKEY_STR_V:
-	rec                             ; 82E9  f9           Reset Carry Flag, does nothing drop through
-SPACE_STR_V:
-	rec                             ; 82EA  f9           Reset Carry Flag, does nothing drop through
-ZONE_V:
-	rec                             ; 82EB  f9           Reset Carry Flag, does nothing drop through
+	ldi xl,0xEF                     ; 82CD  4aef         PRINT #-9 (from the LPRT header, 8810)
+	bch MAIN_ENTRY                  ; 82CF  8e1b
 
 
 
 ;------------------------------------------------------------------------------
-; $82EC - Called from 82BE, 82C3, 82C7, 82CB, 82CF
-; Arguments: X-REG=Address BASIC Table pointed to. Y-REG Token
-; Outputs: Calculates offset into Command Vector Table at $8331 based on LB address given in BASIC Table.
-; A few commands alter the value in XL before reacing here. For some functions, low ROM banked back in.
-; Function jumped to be setting its address in P. Table of calcualted vectors below.
-; RegMod: U, A, X
+; $82D1 - Command entries of the keywords: the address is the command code
+; The system ROM jumps with STX P, so X-Reg still holds the address of the entry and XL
+; tells MAIN_ENTRY the command.  REC is only a one-byte filler that gives each
+; keyword an address of its own; nothing behind it uses the Carry.
+;------------------------------------------------------------------------------
+DTE_V:
+	rec                             ; 82D1  f9           D1: DTE
+TERMINAL_V:
+	rec                             ; 82D2  f9           D2: TERMINAL
+COM_STR_V:
+	rec                             ; 82D3  f9           D3: COM$
+DEV_STR_V:
+	rec                             ; 82D4  f9           D4: DEV$
+SETDEV_V:
+	rec                             ; 82D5  f9           D5: SETDEV
+SETCOM_V:
+	rec                             ; 82D6  f9           D6: SETCOM
+TRANSMIT_V:
+	rec                             ; 82D7  f9           D7: TRANSMIT, last code of the high bank
+CONSOLE_V:
+	rec                             ; 82D8  f9           D8: CONSOLE of table LPRT
+FEED_V:
+	rec                             ; 82D9  f9           D9: FEED of table LPRT
+LPRINT_V:
+	rec                             ; 82DA  f9           DA: LPRINT of table LPRT
+LLIST_V:
+	rec                             ; 82DB  f9           DB: LLIST of table LPRT
+	rec                             ; 82DC  f9           DC: no keyword (would run ZONE)
+CSAVE_V:
+	rec                             ; 82DD  f9           DD: CSAVE
+CONSOLE_V2:
+	rec                             ; 82DE  f9           DE: CONSOLE
+ERN_V:
+	rec                             ; 82DF  f9           DF: ERN
+ERL_V:
+	rec                             ; 82E0  f9           E0: ERL
+FEED_V2:
+	rec                             ; 82E1  f9           E1: FEED
+INPUT_V:
+	rec                             ; 82E2  f9           E2: INPUT
+INSTAT_V:
+	rec                             ; 82E3  f9           E3: INSTAT
+LPRINT_V2:
+	rec                             ; 82E4  f9           E4: LPRINT
+LLIST_V2:
+	rec                             ; 82E5  f9           E5: LLIST
+OUTSTAT_V:
+	rec                             ; 82E6  f9           E6: OUTSTAT
+PRINT_V:
+	rec                             ; 82E7  f9           E7: PRINT
+PROTOCOL_V:
+	rec                             ; 82E8  f9           E8: PROTOCOL
+RINKEY_STR_V:
+	rec                             ; 82E9  f9           E9: RINKEY$
+SPACE_STR_V:
+	rec                             ; 82EA  f9           EA: SPACE$
+ZONE_V:
+	rec                             ; 82EB  f9           EB: ZONE
+
+
+
+;------------------------------------------------------------------------------
+; $82EC - Entry of all commands when the high bank is selected already
+; Counterpart of MAIN_ENTRY in the low bank, at the same address; only the mark differs.
 ;
-; Addr low byte > D7 indicates a Low Bank command
-;                           Mofified
-; Command     Token   Addr  Address    ; PTR   VECT   Bank
-; "BREAK"     F0B3    CD89             ; Ignore has a real address
-; "CLOAD"     F089    82EC             ; 8339 (901B)  Low
-; "CSAVE"     F095    82DD             ; 8357 (901A)  Low
-; "COM$"      E858    82D3             ; 836B (8893)  High
-; "CONSOLE"   F0B1    82DE             ; 8355 (8365)  Low
-; "DEV$"      E857    82D4             ; 8369 (8899)  High
-; "DTE"       E884    82D1             ; 836F (8C8E)  High
-; "ERN"       F052    82DF             ; 8353 (8312)  Low
-; "ERL"       F053    82E0             ; 8351 (8309)  Low
-; "FEED"      F0B0    82E1             ; 834F (9820)  Low
-; "INPUT"     F091    82E2             ; 834D (8FFF)  Low
-; "INSTAT"    E859    82E3             ; 834B (832A)  Low
-; "LPRINT"    F0B9    82E4             ; 8349 (9056)  Low
-; "LLIST"     F0B8    82E5             ; 8347 (901D)  Low
-; "MERGE"     F08F    82C0  (82F0)     ; 8331 (901C)  Low
-; "OUTSTAT"   E880    82E6             ; 8345 (8334)  Low
-; "PRINT"     F097    82E7             ; 8343 (900D)  Low
-; "PROTOCOL"  E881    82E8             ; 8341 (8317)  Low
-; "RINKEY$"   E85A    82E9             ; 833F (8357)  Low
-; "SETCOM"    E882    82D6             ; 8365 (8907)  High
-; "SETDEV"    E886    82D5             ; 8367 (8968)  High
-; "SPACE$"    F061    82EA             ; 833D (83D8)  Low
-; "TERMINAL"  E883    82D2             ; 836D (8C88)  High
-; "TRANSMIT"  E885    82D7             ; 8363 (89F5)  High
-; "TAB"       F0BB    880D             ; Ignore has a real address
-; "ZONE"      F0B4    82EB             ; 843D (83D8)  Low
-; "INPUT#"    NNNN    82CE  (82ED)     ; 8337 (9660)  Low
-; "PRINT#"    NNNN    82C9  (82EE)     ; 8335 (93D0)  Low
-; "PRINT#2"   NNNN    82CD  (82EF)     ; 8333 (93D4)  Low (for LPT)
-; "INIT"      NNNN    82B8  (82D0)     ; 8371 (880A)  High, only one that does INC UL
+;   Entry parameters: XL = command code (D0-F0), Y-Reg = program pointer
+; Modified registers: OUTSTAT_REG b3 = 1, the rest as HB_JMP_FRM_LB
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 MAIN_ENTRY:
-	ori (OUTSTAT_REG),0x08          ; 82EC  eb785008     Set Bit_3 = (D)CD (opposite of low bank)
+	ori (OUTSTAT_REG),0x08          ; 82EC  eb785008     OUTSTAT_REG b3: 1 = entered in high bank
+
+
+
+;------------------------------------------------------------------------------
+; $82F0 - Dispatcher for the commands of both banks
+; Entered from the low bank by way of ARW (SPU, JMP 82F0), interrupts off, or from
+; MAIN_ENTRY above.  Sets up ports and UART if needed, then takes the address of the
+; routine from CMD_VECTOR_TBL, the word at 8331 + 2 * (F0 - command code).  Codes up to
+; D7 are routines of this bank; those above are in the low bank and are started there
+; at 8305, by RPU, JMP 8305 written to ARW.
+;
+;   Entry parameters: XL = command code (D0-F0), Y-Reg = program pointer
+; Modified registers: X-Reg = address of the routine, U-Reg, A, C, CRLF_REG b3 (1 = high
+;                     bank command), ARW (7A28-7A2B) for the low bank, the rest as
+;                     PORTS_UPDATE; Y is kept
+;   Error conditions: None here, those of the command
+;------------------------------------------------------------------------------
 HB_JMP_FRM_LB:
-	ori (CRLF_REG),0x08             ; 82F0  eb785508     Entry from low bank, set Bit3 in CRLF_REGas High Bank flag
-	sie                             ; 82F4  fd81         Enable interrupts
-	psh x                           ; 82F6  fd88         X-REG=Address BASIC Table pointed to
-	sjp PORTS_UPDATE                ; 82F8  be8a2a       Call sub(s) that configure CE-158 ***Is U used here?
-	pop u                           ; 82FB  fd2a         Original X now in U
-	ldi uh,0x83                     ; 82FD  6883         Setting up pointer, UL is original XL in table above
-	sec                             ; 82FF  fb           Set Carry flag, for SBC below
-	ldi a,0xD7                      ; 8300  b5d7         Used to calculate offset into vector table
-	sbc ul                          ; 8302  20           A = A - UL.
-BRANCH_8303:
-	ldi ul,0x63                     ; 8303  6a63         U = 8363
-	bcs BRANCH_830F                 ; 8305  8308         If UL <= D7, High Bank command, skip ahead.
-	dec uh                          ; 8307  fd62         DEC UH 83 -> 82, U = 8263
-	rie                             ; 8309  fdbe         Disable interrupts
-	ani (CRLF_REG),0xF7             ; 830B  e97855f7     (CRLF_REG) = (CRLF_REG) & F7. Clear Bit 3 Used as flag to swtich back to Low Bank
-BRANCH_830F:
-	shl                             ; 830F  d9           A << 1: Before: A = INIT=07, A = INIT=A0
-	adr u                           ; 8310  fdea         U = U + A. U-REG is pointer into vector table
-	lin u                           ; 8312  65           A = (U) then INC U. Reading from Command Vector Table below
-	sta xh                          ; 8313  08           XH = A. i.e. INIT A=88
-	lda (u)                         ; 8314  25           A = (U). i.e. INIT A=0A
-	sta xl                          ; 8315  0a           X-REG now has address of function
-	bii (CRLF_REG),0x08             ; 8316  ed785508     Test Bit3 This bit cleared in 830B above to signal Low Bank function
-	bzs BRANCH_831E                 ; 831A  8b02         If Bit 3 not set, we dropped through to 8307 so skip ahead to go back to Low Bank.
-	stx p                           ; 831C  fd5e         P = X, Sets prg Cntr to jump to High Bank function ***JMP
-BRANCH_831E:
-	ldi uh,hi(ARW)                  ; 831E  687a         U = $7A28 =  AR-W
+	ori (CRLF_REG),0x08             ; 82F0  eb785508     CRLF_REG b3 := 1: stay in the high bank
+	sie                             ; 82F4  fd81         off since the bank was switched
+	psh x                           ; 82F6  fd88         XL = command code
+	sjp PORTS_UPDATE                ; 82F8  be8a2a       ports and UART, done once after power-on
+	pop u                           ; 82FB  fd2a         UL := command code
+	ldi uh,0x83                     ; 82FD  6883         83 for the table
+	sec                             ; 82FF  fb
+	ldi a,0xD7                      ; 8300  b5d7         A := D7 - code, C = 1: D7 or below
+	sbc ul                          ; 8302  20
+HB_JMP_FRM_LB_1:
+	ldi ul,0x63                     ; 8303  6a63         U := 8363, the entry of code D7
+	bcs HB_JMP_FRM_LB_2             ; 8305  8308         D0-D7: routine in this bank
+
+; Codes D8-F0: A is negative, but the doubling drops b7, so the base is 8263 + 2 * byte
+	dec uh                          ; 8307  fd62         UH := 82
+	rie                             ; 8309  fdbe         off until the low bank has taken over
+	ani (CRLF_REG),0xF7             ; 830B  e97855f7     CRLF_REG b3 := 0: go to the low bank
+HB_JMP_FRM_LB_2:
+	shl                             ; 830F  d9           2 bytes per entry
+	adr u                           ; 8310  fdea         U -> entry of the code
+	lin u                           ; 8312  65           high byte
+	sta xh                          ; 8313  08
+	lda (u)                         ; 8314  25           low byte
+	sta xl                          ; 8315  0a
+	bii (CRLF_REG),0x08             ; 8316  ed785508     which bank?
+	bzs HB_JMP_FRM_LB_3             ; 831A  8b02         0: the low one
+	stx p                           ; 831C  fd5e         run the command, its RTN ends it
+
+
+
+;------------------------------------------------------------------------------
+; $831E - Starts the routine in the low bank: RPU, JMP 8305 executed in RAM
+;------------------------------------------------------------------------------
+HB_JMP_FRM_LB_3:
+	ldi uh,hi(ARW)                  ; 831E  687a
 	ldi ul,lo(ARW)                  ; 8320  6a28
-	ldi a,0xE3                      ; 8322  b5e3         Intialize $7A28-$7A31 to:
-	sin u                           ; 8324  61           $E3  $BA  $83 $05, which is
-	ldi a,0xBA                      ; 8325  b5ba         RPU
-	sin u                           ; 8327  61           JMP  $8305
-	ldi a,hi(LB_RTN_FRM_HB)         ; 8328  b583         This code segent sets PU to
-	sin u                           ; 832A  61           bank in lower half of the CE-158 ROM
+	ldi a,0xE3                      ; 8322  b5e3         RPU: low bank
+	sin u                           ; 8324  61
+	ldi a,0xBA                      ; 8325  b5ba         JMP 8305
+	sin u                           ; 8327  61
+	ldi a,hi(LB_RTN_FRM_HB)         ; 8328  b583
+	sin u                           ; 832A  61
 	ldi a,lo(LB_RTN_FRM_HB)         ; 832B  b505
 	sta (u)                         ; 832D  2e
-	jmp ARW                         ; 832E  ba7a28       Jumps to $7A28, runs code segment POKED in above
+	jmp ARW                         ; 832E  ba7a28       there: SIE, jump to X
 
 
 
 ;------------------------------------------------------------------------------
-; $8331 - Command Vector Table
-; Used as a vector jump table by MAIN_ENTRY
-; 813C POKES value calulated with these numbers into program counter to jump to function/command handler
+; $8331 - Command routines, indexed by F0 - command code
+; The code is the low byte of the handler address in the keyword tables at 8054 and 8854
+; (or set by the stubs at 82C0-82D0).  Codes F0-D8: routines of the low bank, D7-D0: of
+; this bank.  The line comments give code and keyword.
 ;------------------------------------------------------------------------------
 CMD_VECTOR_TBL:
-	.dw LB_MERGE                    ; 8331  901c
+	.dw LB_MERGE                    ; 8331  901c         F0: MERGE
 PRINT_NUM2_VECTOR:
-	.dw LB_PRINT_NUM_2              ; 8333  93d4
+	.dw LB_PRINT_NUM_2              ; 8333  93d4         EF: PRINT #-9, parallel port
 PRINT_NUM_VECTOR:
-	.dw LB_PRINT_NUM                ; 8335  93d0
+	.dw LB_PRINT_NUM                ; 8335  93d0         EE: PRINT #-8, serial port
 INPUT_NUM_VECTOR:
-	.dw LB_INPUT_NUM                ; 8337  9660
+	.dw LB_INPUT_COM                ; 8337  9660         ED: INPUT #-8
 CLOAD_VECTOR_8339:
-	.dw LB_CLOAD                    ; 8339  901b
-UNKNOWN_VECTOR_833B:
-	.dw LB_UNKNOWN_9870             ; 833B  9870
+	.dw LB_CLOAD                    ; 8339  901b         EC: CLOAD
+ZONE_VECTOR_833B:
+	.dw LB_ZONE                     ; 833B  9870         EB: ZONE
 SPACE_STR_VECTOR_833D:
-	.dw LB_SPACE_STR__ZONE          ; 833D  83d8
-RINKY_STR_VECTOR_833F:
-	.dw LB_RINKY_STR                ; 833F  8357
+	.dw LB_SPACE_STR                ; 833D  83d8         EA: SPACE$
+RINKEY_STR_VECTOR_833F:
+	.dw LB_RINKEY_STR               ; 833F  8357         E9: RINKEY$
 PROTOCOL_VECTOR_8341:
-	.dw LB_PROTOCOL                 ; 8341  8317
+	.dw LB_PROTOCOL                 ; 8341  8317         E8: PROTOCOL
 PRINT_VECTOR_8343:
-	.dw LB_PRINT                    ; 8343  900d
+	.dw LB_PRINT                    ; 8343  900d         E7: PRINT
 OUTSTAT_VECTOR_8345:
-	.dw LB_OUTSTAT                  ; 8345  8334
+	.dw LB_OUTSTAT                  ; 8345  8334         E6: OUTSTAT
 LLIST_VECTOR_8347:
-	.dw LB_CLD_CSV_LPR              ; 8347  901d
+	.dw LB_LLIST                    ; 8347  901d         E5: LLIST
 LPRINT_VECTOR_8349:
-	.dw LB_LPRINT                   ; 8349  9056
+	.dw LB_LPRINT                   ; 8349  9056         E4: LPRINT
 INSTAT_VECTOR_834B:
-	.dw LB_INSTAT                   ; 834B  832a
+	.dw LB_INSTAT                   ; 834B  832a         E3: INSTAT
 INPUT_VECTOR_834D:
-	.dw LB_INPUT                    ; 834D  8fff
+	.dw LB_INPUT                    ; 834D  8fff         E2: INPUT
 FEED_VECTOR_834F:
-	.dw LB_FEED                     ; 834F  9820
+	.dw LB_FEED                     ; 834F  9820         E1: FEED
 ERL_VECTOR_8351:
-	.dw LB_ERL_F                    ; 8351  8309
+	.dw LB_ERL_F                    ; 8351  8309         E0: ERL
 ERN_VECTOR_8353:
-	.dw LB_ERN                      ; 8353  8312
+	.dw LB_ERN                      ; 8353  8312         DF: ERN
 CONSOLE_VECTOR_8355:
-	.dw LB_CONSOLE                  ; 8355  8365
+	.dw LB_CONSOLE                  ; 8355  8365         DE: CONSOLE
 CSAVE_VECTOR_8357:
-	.dw LB_CSAVE                    ; 8357  901a
-UNKNOWN_VECTOR_8359:
-	.dw LB_UNKNOWN_9870             ; 8359  9870
-UNKNOWN_VECTOR_835B:
-	.dw LB_SUB_9350                 ; 835B  9350
-UNKNOWN_VECTOR_835D:
-	.dw 0x93D8                      ; 835D  93d8
+	.dw LB_CSAVE                    ; 8357  901a         DD: CSAVE
+ZONE_DUP_8359:
+	.dw LB_ZONE                     ; 8359  9870         DC: no keyword has this code
+LLIST_LPT_VECTOR_835B:
+	.dw LB_LLIST_LPT                ; 835B  9350         DB: LLIST of table LPRT
+LPRINT_LPT_VECTOR_835D:
+	.dw LB_LPRINT_LPT               ; 835D  93d8         DA: LPRINT of table LPRT
 FEED_DUP_835F:
-	.dw LB_FEED                     ; 835F  9820
+	.dw LB_FEED                     ; 835F  9820         D9: FEED of table LPRT
 CONSOLE_DUP_8361:
-	.dw LB_CONSOLE                  ; 8361  8365
+	.dw LB_CONSOLE                  ; 8361  8365         D8: CONSOLE of table LPRT
 TRANSMIT_8363:
-	.dw TRANSMIT                    ; 8363  89f5
+	.dw TRANSMIT                    ; 8363  89f5         D7: TRANSMIT, from here on high bank
 SETCOM_VECTOR_8365:
-	.dw SETCOM                      ; 8365  8907
+	.dw SETCOM                      ; 8365  8907         D6: SETCOM
 SETDEV_VECTOR_8367:
-	.dw HB_SETDEV                   ; 8367  8968
+	.dw SETDEV                      ; 8367  8968         D5: SETDEV
 DEV_STR_VECTOR_8369:
-	.dw DEV_STR                     ; 8369  8899
+	.dw DEV_STR                     ; 8369  8899         D4: DEV$
 COM_STR_VECTOR_836B:
-	.dw COM_STR                     ; 836B  8893
+	.dw COM_STR                     ; 836B  8893         D3: COM$
 TERMINAL_VECTOR_836D:
-	.dw TERMINAL                    ; 836D  8c88
+	.dw TERMINAL                    ; 836D  8c88         D2: TERMINAL
 DTE_VECTOR_836F:
-	.dw DTE                         ; 836F  8c8e
+	.dw DTE                         ; 836F  8c8e         D1: DTE
 INIT_VECTOR:
-	.dw B_TBL_8800_INIT             ; 8371  880a
+	.dw B_TBL_8800_INIT             ; 8371  880a         D0: power-on; UH := 1 and return
 
 
 
 ;------------------------------------------------------------------------------
-; $8373 - FF 00 ... used to fill unused addresses
+; $8373 - Not used
 ;------------------------------------------------------------------------------
-SEPARATOR_8373:
+FILLER_8373:
 	.db 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00 ; 8373
 	.db 0xFF, 0x00, 0xFF, 0x00, 0xFF ; 837B
 
 
 
 ;------------------------------------------------------------------------------
-; $8380 - JMP_8380
-; Jumped to from SUB_8D04:8E52 with UL = $02
-;   jumps back to SUB_8D04:8E55
-; If CRLF_REG Bit7 set OR Japanese market OR DATA_PTR_H > 0 OR 7 Data Bits then UL = $02. Else UL = 0A
+; $8380 - Terminal program: chooses how kana are sent and received on a 7-bit line
+; Part of TERM_ENTER_AUTO, which jumps here from 8E52 and gets control back at 8E55.
+; 78B0 b3 = 1 puts kana on the line as 7-bit codes between SO (0E) and SI (0F), see 9A5E
+; and 9ED0.  That is done only for DTE, on a Japanese PC-1500 whose KATAFLAGS are 00 (a
+; second character set, read with PV = 0; FF = none) and with 7 data bits.  b1 = 1 is
+; set in both cases: the received line is still empty.
 ;
-; Arguments: UL
-; Output: UL/A = 02 or 0A
-; RegMod: A, UL
+;   Entry parameters: UL = 02, the flags without kana code
+; Modified registers: (78B0) = A = UL = 02 or 0A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_8380:
-	bii (CRLF_REG),0x80             ; 8380  ed785580     Not sure what this register does
-	bzs BRANCH_839D                 ; 8384  8b17         If Bit 7 was set
-	bii #(PC1500_PRT_B),0x08        ; 8386  fdedf00f08   Test Bit3. Japanese/Export jumper.
-	bzr BRANCH_839D                 ; 838B  8910         If PC-1500 Export model. (Vcc export, Gnd Japanese)
-	lda (DATA_PTR_H)                ; 838D  a578be       Normally used for DATA statement pointer
-	bzr BRANCH_839D                 ; 8390  890b         If A > 0 branch fwd
-	lda (SETCOM_REG)                ; 8392  a57858       Bits 3,4 are Word Length
-	ani a,0x18                      ; 8395  b918         Keep Bits 3-4
-	cpi a,0x10                      ; 8397  b710         Only Bit 4 set = 7 data bits
-	bzr BRANCH_839D                 ; 8399  8902         If A != 10, i.e. 7 data bits, branch fwd
-	ldi ul,0x0A                     ; 839B  6a0a         If 7 Data Bits
-BRANCH_839D:
-	lda ul                          ; 839D  24           Jump directly here if PC-1500 export model
-	sta (BRK_TOP_H)                 ; 839E  ae78b0       Beginning of program containing BREAK line
-	jmp JMP_8E55                    ; 83A1  ba8e55       Jumping back into SUB_8D04
+TERM_KANA_CODE:
+	bii (CRLF_REG),0x80             ; 8380  ed785580     b7: 1 = DTE, 0 = TERMINAL
+	bzs TERM_KANA_CODE_1            ; 8384  8b17         TERMINAL: no
+	bii #(PC1500_PRT_B),0x08        ; 8386  fdedf00f08   PC-1500 port B b3: 1 = export model
+	bzr TERM_KANA_CODE_1            ; 838B  8910         no kana
+	lda (DATA_PTR_H)                ; 838D  a578be       saved KATAFLAGS: 00 = kana set, PV = 0?
+	bzr TERM_KANA_CODE_1            ; 8390  890b         no: none (FF) or one with PV = 1 (80)
+	lda (SETCOM_REG)                ; 8392  a57858       word length in b4 b3
+	ani a,0x18                      ; 8395  b918
+	cpi a,0x10                      ; 8397  b710         10 = 7 bits?
+	bzr TERM_KANA_CODE_1            ; 8399  8902         no: 8 bits carry the kana as they are
+	ldi ul,0x0A                     ; 839B  6a0a         b3: shift with SO / SI
+TERM_KANA_CODE_1:
+	lda ul                          ; 839D  24
+	sta (BRK_TOP_H)                 ; 839E  ae78b0       78B0: flags of the terminal program
+	jmp TERM_ENTER_AUTO_1           ; 83A1  ba8e55       back to the start of terminal operation
 
 
 
 ;------------------------------------------------------------------------------
-; $83A4 - Unused space on original ROM
-; We shift the rest of tables up and add this to bottom of TBL_SETDEV_TEXT in modified ROM
+; $83A4 - Not used
 ;------------------------------------------------------------------------------
 FILLER_83A4:
 	.db 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF ; 83A4
@@ -861,133 +959,260 @@ FILLER_83A4:
 
 
 ;------------------------------------------------------------------------------
-; $83B0 - Used in PORTS_UPDATE:BRANCH_8A93
-; Copied to D00F-D007 (Reverse order) to inialize CE-158 lh5801 I/O registers
+; $83B0 - Power-on values of the CE-158's LH5811, written to D00F down to D007 (ME1)
+;   D00F port B = FF            data bits 1-7 of the parallel port, idle
+;   D00E port A = FF            DTR, RTS (b0, b1) inactive
+;   D00D DDR B  = 7F            b7 BUSY is an input
+;   D00C DDR A  = 03            b0, b1 outputs; b7, b6 inputs: strap of the UART type
+;   D00B IF = 00, D00A MSK = 00, D009 = 00
+;   D008 port C = A0            b7 = 1, b6 STROBE off, b5 data bit 0, b4-b0 baud rate
+;   D007 = 00
 ;------------------------------------------------------------------------------
 CE158_IOREG_INIT:
-	.db 0xFF, 0xFF, 0x7F, 0x03, 0x00, 0x00, 0x00, 0xA0 ; 83B0
-	.db 0x00                        ; 83B8  00
+	.db 0xFF, 0xFF, 0x7F, 0x03, 0x00, 0x00, 0x00, 0xA0 ; 83B0               D00F-D008
+	.db 0x00                        ; 83B8  00           D007
 
 
 
 ;------------------------------------------------------------------------------
-; $83B9 - Used in SUB_9F75
-; Copied to (reverse order) 7856->7851
+; $83B9 - Power-on settings, copied to 7856 down to 7851 by INIT_REGS (9F75)
+;   7856 ZONE_REG = 0D          ZONE 13; its b6 b5 (printer found) are kept
+;   7855 CRLF_REG = 18          serial CR, parallel LF (b4); b3 = 1 because the
+;                               dispatcher of the high bank is running
+;   7854 LPT_COLUMN = 00, 7853 COM_COLUMN = 00
+;   7852 LPT_LINE_LEN = 4F      80 characters (length - 1)
+;   7851 COM_LINE_LEN = 00      no limit
 ;------------------------------------------------------------------------------
-CE158_IOREG_INI2:
-	.db 0x0D, 0x18, 0x00, 0x00, 0x4F, 0x00, 0x7F ; 83B9
+CE158_DEFAULTS:
+	.db 0x0D, 0x18, 0x00, 0x00, 0x4F, 0x00, 0x7F ; 83B9               6 values; the 7F is not used
 
 
 
 ;------------------------------------------------------------------------------
-; $83C0 - Used to convert Baud rate settings in SETCOM to ASCII (I think)
-; Used by 8ADC, 8C4B
-;
-; SETCOM_REG   19     39     59     79     99     B9     D9     F9
-;  50    100    110    200    300    600   1200   2400
+; $83C0 - The baud rates as binary numbers, high byte first; index = SETCOM_REG b7-b5
+; Read by PARSE_BAUD (number to index) and BAUD2ASCII (index to number).
 ;------------------------------------------------------------------------------
 TBL_BAUD:
-	.dw 0x0032                      ; 83C0  0032
-	.dw 0x0064                      ; 83C2  0064
-	.dw 0x006E                      ; 83C4  006e
-	.dw 0x00C8                      ; 83C6  00c8
-	.dw 0x012C                      ; 83C8  012c
-	.dw 0x0258                      ; 83CA  0258
-	.dw 0x04B0                      ; 83CC  04b0
-	.dw 0x0960                      ; 83CE  0960
+	.dw 0x0032                      ; 83C0  0032         0: 50
+	.dw 0x0064                      ; 83C2  0064         1: 100
+	.dw 0x006E                      ; 83C4  006e         2: 110
+	.dw 0x00C8                      ; 83C6  00c8         3: 200
+	.dw 0x012C                      ; 83C8  012c         4: 300
+	.dw 0x0258                      ; 83CA  0258         5: 600
+	.dw 0x04B0                      ; 83CC  04b0         6: 1200
+	.dw 0x0960                      ; 83CE  0960         7: 2400
 
 
 
 ;------------------------------------------------------------------------------
-; $83D0 - Actually BAUD settings for lh5811
-; Used by PARSE_WORDLEN: $8B4D
-; 50  100  110  200  300  600  1200 2400
+; $83D0 - Port patterns of the baud rate generator, same index as TBL_BAUD
+; Used by SETCOM_APPLY.  b0 goes to port A b7, b6-b1 to port C b5-b0.  Port C b5 (here b6)
+; is the parallel port's data bit 0 at its idle level; the rate is port C b4-b0:
+;   50 11000    100 01100    110 01011    200 00110
+;   300 00100   600 00010   1200 00001   2400 00000 with port A b7 = 1
 ;------------------------------------------------------------------------------
-TBL_WORDLEN:
-	.db 0x70, 0x58, 0x56, 0x4C, 0x48, 0x44, 0x42, 0x41 ; 83D0
+TBL_BAUD_PORT:
+	.db 0x70, 0x58, 0x56, 0x4C, 0x48, 0x44, 0x42, 0x41 ; 83D0               50, 100, 110, 200, 300, 600, 1200, 2400
 
 
 
 ;------------------------------------------------------------------------------
-; $83D8 - SETDEV Commnand text
-; Used by 88CB, 8981
+; $83D8 - Parameters of SETDEV: two letters and the bit in SETDEV_REG
+; Used by SETDEV (8981) and DEV$ (88CC); the end is recognised by the address 83E7.
 ;------------------------------------------------------------------------------
 TBL_SETDEV_TEXT:
-	.db 0x4B, 0x49, 0x01            ; 83D8  4b4901       KI,  1 = Bit 0 in SETDEV
-	.db 0x44, 0x4F, 0x02            ; 83DB  444f02       DO,  2 = Bit 1 in SETDEV
-	.db 0x50, 0x4F, 0x04            ; 83DE  504f04       PO,  4 = Bit 2 in SETDEV
-	.db 0x43, 0x49, 0x08            ; 83E1  434908       CI,  8 = Bit 3 in SETDEV
-	.db 0x43, 0x4F, 0x10            ; 83E4  434f10       CO, 10 = Bit 4 in SETDEV
+	.db 0x4B, 0x49, 0x01            ; 83D8  4b4901       KI: b0, INPUT from the serial port
+	.db 0x44, 0x4F, 0x02            ; 83DB  444f02       DO: b1, PRINT to the serial port
+	.db 0x50, 0x4F, 0x04            ; 83DE  504f04       PO: b2, LPRINT, LLIST to the serial port
+	.db 0x43, 0x49, 0x08            ; 83E1  434908       CI: b3, CLOAD etc. from the serial port
+	.db 0x43, 0x4F, 0x10            ; 83E4  434f10       CO: b4, CSAVE etc. to the serial port
 
 
 
 ;------------------------------------------------------------------------------
-; $83E7 - CDP1854ACE UART configuration data for Parity, Stop, Word Length
-; Used by 8B99
+; $83E7 - Mode bytes for UART type 10, an 8251; index = SETCOM_REG b4-b0
+; Read by UART_CONFIG at 8B99.  b4 b3 = word length 5-8, b2 = two stop bits, b1 b0 =
+; parity.  Mode byte: b1 b0 = 10 clock / 16, b3 b2 length, b4 parity on, b5 even,
+; b7 b6 = 01 one, 10 one and a half, 11 two stop bits.
+; The order of the four parities here is none, odd, none, even; SETCOM_REG has 0 = odd,
+; 1 = none, 2 = even (that of the CDP1854).  The CDP1854 itself needs no table.
 ;------------------------------------------------------------------------------
-TBL_1854_CFG:
-	.db 0x42, 0x52, 0x62, 0x72, 0x82, 0x92, 0xA2, 0xB2, 0x46, 0x56, 0x66, 0x76, 0xC6, 0xD6, 0xE6, 0xF6 ; 83E7
-	.db 0x4A, 0x5A, 0x6A, 0x7A, 0xCA, 0xDA, 0xEA, 0xFA, 0x4E, 0x5E, 0x6E, 0x7E, 0xCE, 0xDE, 0xEE, 0xFE ; 83F7
-	.db 0x89, 0x8D, 0x89, 0x89, 0x81, 0x85, 0x81, 0x81, 0x89, 0x8D, 0x89, 0x89, 0x81, 0x85, 0x81, 0x81 ; 8407
-	.db 0x89, 0x8D, 0x89, 0x89, 0x81, 0x8D, 0x81, 0x81, 0x95, 0x9D, 0x95, 0x99, 0x91, 0x91, 0x91, 0x91 ; 8417
-	.db 0x12, 0x09, 0x49, 0x52, 0x61, 0x71, 0xC1, 0x03, 0x62, 0x56, 0xC2, 0x03, 0x09, 0xDC, 0x01, 0x42 ; 8427
-	.db 0x56, 0xE2, 0x02, 0x56, 0x2A, 0x4A, 0xFA, 0x01, 0x09, 0x5A, 0x4A, 0x2A, 0xC4, 0x0B, 0x59, 0x52 ; 8437
-	.db 0x41, 0x71, 0xE1, 0x04, 0x61, 0x59, 0x52, 0x61, 0x41, 0x52, 0x49, 0xC1, 0x02, 0x52, 0x12, 0xD2 ; 8447
-	.db 0x41, 0x49, 0x52, 0x41, 0x61, 0x52, 0x59, 0xE1, 0x44, 0x56, 0x64, 0x76, 0x03, 0x49, 0x11, 0x6A ; 8457
-	.db 0x21, 0x4B, 0x11, 0x6C, 0x11, 0x4C, 0x11, 0x6C ; 8467
-	.db 0x11, 0x4B, 0x21, 0x6A, 0x11, 0xC9 ; 846F
+TBL_8251_MODE:
+	.db 0x42, 0x52, 0x62, 0x72, 0x82, 0x92, 0xA2, 0xB2, 0x46, 0x56, 0x66, 0x76, 0xC6, 0xD6, 0xE6, 0xF6 ; 83E7               5 bits: 1, 1.5 stop bits; 6 bits: 1, 2
+	.db 0x4A, 0x5A, 0x6A, 0x7A, 0xCA, 0xDA, 0xEA, 0xFA, 0x4E, 0x5E, 0x6E, 0x7E, 0xCE, 0xDE, 0xEE, 0xFE ; 83F7               7 bits: 1, 2 stop bits; 8 bits: 1, 2
 
 
 
 ;------------------------------------------------------------------------------
-; $8475 - 84E7~84EE unknown table. Used by SUB_9A9E_ALT1 copies bytes into 7A00 (AR-X)
+; $8407 - Control words for UART type 00, a 6850; index as above
+; b7 = 1 receive interrupt, b4-b2 = format, b1 b0 = 01 clock / 16.  5 and 6 bits are sent
+; with 7 bits.  The formats the 6850 does not have are replaced by a similar one: 7 bits
+; without parity by even parity, 8 bits with parity and two stop bits by no parity.
+; *** Not used as intended: 8BAC reads 8307 + index, the high byte is wrong there.
 ;------------------------------------------------------------------------------
-TBL_8475:
-	.db 0x00, 0x0B, 0x07, 0x00, 0x00, 0x00, 0x7F, 0x41, 0x41, 0x00, 0x02, 0x04, 0x08, 0x10, 0x20, 0x00 ; 8475
-	.db 0x41, 0x41, 0x7F, 0x00, 0x04, 0x02, 0x7F, 0x02, 0x04, 0x08, 0x1C, 0x2A, 0x08, 0x08, 0x00, 0x00 ; 8485
-	.db 0x07, 0x0B, 0x00, 0x06, 0x27, 0x03, 0x2E, 0x02, 0x32, 0x03, 0x35, 0x04, 0x39, 0x05, 0x3E, 0x05 ; 8495
-	.db 0x44, 0x08, 0x4A, 0x03, 0x53, 0x07, 0x57, 0x15 ; 84A5
-	.db 0x5F, 0x00, 0xFF            ; 84AD  5f00ff
-TBL_84B0:
-	.db 0x19, 0x85, 0x7F, 0x17, 0x85 ; 84B0
-	.db 0x3F, 0x0A, 0x85, 0x67, 0x0C, 0x85, 0x72, 0x0D, 0x85, 0xB8, 0x04, 0x84, 0xEF, 0x05, 0x84, 0xF4 ; 84B5
-	.db 0x08, 0x85, 0x57, 0x0A, 0x85, 0xA6, 0x06, 0x85, 0xB1, 0x0C, 0x85, 0x99, 0x0D, 0x85, 0x0A, 0x09 ; 84C5
-	.db 0x85, 0x18, 0x0B, 0x85, 0x29, 0x06, 0x85, 0x22, 0x09, 0x85, 0x35, 0x0F, 0x84, 0xFA, 0x17, 0x85 ; 84D5
-	.db 0xC6, 0x18, 0x85, 0xDE, 0x14, 0x85, 0xF7, 0x17 ; 84E5
-	.db 0x86, 0x0C                  ; 84ED  860c
+TBL_6850_CTRL:
+	.db 0x89, 0x8D, 0x89, 0x89, 0x81, 0x85, 0x81, 0x81, 0x89, 0x8D, 0x89, 0x89, 0x81, 0x85, 0x81, 0x81 ; 8407               5 bits, 6 bits: 7E1 7O1, 7E2 7O2
+	.db 0x89, 0x8D, 0x89, 0x89, 0x81, 0x8D, 0x81, 0x81, 0x95, 0x9D, 0x95, 0x99, 0x91, 0x91, 0x91, 0x91 ; 8417               7E1 7O1, 7E2 (odd: 7O1); 8N1 8O1 8E1, 8N2
 
 
 
 ;------------------------------------------------------------------------------
-; $84EF - Text for Terminal program menus?
-; Used by 870B
+; $8427 - Plotter strokes of the characters the CE-150 lacks, format as at A000 of the CE-150
+; The bytes 00 ddd nnn move, 01 ddd nnn draw, 11 ddd nnn draw and end the character.
+; TBL_STROKES_PTR (8498) has the length and the start of each; { | } and DEL have no
+; LCD glyph below.  TERM_PLOT_SHAPE (9B0C) copies one to 7A04 as user character 80H.
 ;------------------------------------------------------------------------------
-TEXT_84EF:
-	.db "ECHO TRACE CHANG"          ; 84EF
-	.db "E AUTO SIGNBUFFE"          ; 84FF
-	.db "R LENGTH=BAUD RA"          ; 850F
-	.db "TE=PARITY=WORD L"          ; 851F
-	.db "ENGTH=STOP BITS="          ; 852F
+STROKES_ASCII:
+	.db 0x12, 0x09, 0x49, 0x52, 0x61, 0x71, 0xC1 ; 8427               '
+	.db 0x03, 0x62, 0x56, 0xC2      ; 842E               [
+	.db 0x03, 0x09, 0xDC            ; 8432               \
+	.db 0x01, 0x42, 0x56, 0xE2      ; 8435               ]
+	.db 0x02, 0x56, 0x2A, 0x4A, 0xFA ; 8439               ^ up arrow
+	.db 0x01, 0x09, 0x5A, 0x4A, 0x2A, 0xC4 ; 843E               _ left arrow
+	.db 0x0B, 0x59, 0x52, 0x41, 0x71, 0xE1 ; 8444               `
+	.db 0x04, 0x61, 0x59, 0x52, 0x61, 0x41, 0x52, 0x49, 0xC1 ; 844A               {
+	.db 0x02, 0x52, 0x12, 0xD2      ; 8453               |
+	.db 0x41, 0x49, 0x52, 0x41, 0x61, 0x52, 0x59, 0xE1 ; 8457               }
+	.db 0x44, 0x56, 0x64, 0x76, 0x03, 0x49, 0x11, 0x6A, 0x21, 0x4B, 0x11, 0x6C, 0x11, 0x4C, 0x11, 0x6C, 0x11, 0x4B, 0x21, 0x6A, 0x11, 0xC9 ; 845F               DEL
+
+
+
+;------------------------------------------------------------------------------
+; $8475 - LCD glyphs of the characters the PC-1500 shows differently, 5 columns each, b0 = top
+; Index 0-6 = ' [ \ ] ^ (up arrow) _ (left arrow) `; TERM_CHAR_CLASS gives it in UH,
+; TERM_LCD_SHAPE (9B2C) copies the glyph to 7A00.
+;------------------------------------------------------------------------------
+TBL_GLYPHS:
+	.db 0x00, 0x0B, 0x07, 0x00, 0x00 ; 8475               '
+	.db 0x00, 0x7F, 0x41, 0x41, 0x00 ; 847A               [
+	.db 0x02, 0x04, 0x08, 0x10, 0x20 ; 847F               \
+	.db 0x00, 0x41, 0x41, 0x7F, 0x00 ; 8484               ]
+	.db 0x04, 0x02, 0x7F, 0x02, 0x04 ; 8489               ^ up arrow
+	.db 0x08, 0x1C, 0x2A, 0x08, 0x08 ; 848E               _ left arrow
+	.db 0x00, 0x00, 0x07, 0x0B, 0x00 ; 8493               `
+
+
+
+;------------------------------------------------------------------------------
+; $8498 - Where the plotter characters are in STROKES_ASCII: length - 1, low byte of the address
+; Index 0-6 as in TBL_GLYPHS, 7-9 = { | }, 0A = DEL.  Read by TERM_PLOT_SHAPE.
+;------------------------------------------------------------------------------
+TBL_STROKES_PTR:
+	.db 0x06, 0x27                  ; 8498  0627         '
+	.db 0x03, 0x2E                  ; 849A  032e         [
+	.db 0x02, 0x32                  ; 849C  0232         \
+	.db 0x03, 0x35                  ; 849E  0335         ]
+	.db 0x04, 0x39                  ; 84A0  0439         ^ up arrow
+	.db 0x05, 0x3E                  ; 84A2  053e         _ left arrow
+	.db 0x05, 0x44                  ; 84A4  0544         `
+	.db 0x08, 0x4A                  ; 84A6  084a         {
+	.db 0x03, 0x53                  ; 84A8  0353         |
+	.db 0x07, 0x57                  ; 84AA  0757         }
+	.db 0x15, 0x5F                  ; 84AC  155f         DEL
+	.db 0x00, 0xFF                  ; 84AE  00ff         not used
+
+
+
+;------------------------------------------------------------------------------
+; $84B0 - Texts of the terminal program: length - 1 and address, 3 bytes each
+; Read by TERMTXT_2INBUF (870B).  The text code is even; entry = code / 2 up to 20H and
+; code / 2 - 6 from 2EH on.
+;   00 ---ENTER MENU SELECTION ..   02 Setup     04 LOW BATTERY   06 SETTING ERROR
+;   08 LPRINTER ERR0R               0A ECHO      0C TRACE         0E XON/XOFF
+;   10 CLEAN TEXT                   12 CL=ETX    14 EXT. PRINTER  16 BUFFER LENGTH=
+;   18 BAUD RATE=                   1A WORD LENGTH=               1C PARITY=
+;   1E STOP BITS=                   20 CHANGE AUTO SIGN
+;   22-2C (F1-F6): no entry, only the first 7 characters of code 20, "CHANGE "
+;   2E Operate    30 Terminal       32 Protocol  34 Output
+;------------------------------------------------------------------------------
+TBL_TERM_TEXTS:
+	.db 0x19, 0x85, 0x7F            ; 84B0  19857f       00 ---ENTER MENU SELECTION ..
+	.db 0x17, 0x85, 0x3F            ; 84B3  17853f       02 Setup:       Aut Fnc Com
+	.db 0x0A, 0x85, 0x67            ; 84B6  0a8567       04 LOW BATTERY
+	.db 0x0C, 0x85, 0x72            ; 84B9  0c8572       06 SETTING ERROR
+	.db 0x0D, 0x85, 0xB8            ; 84BC  0d85b8       08 LPRINTER ERR0R
+	.db 0x04, 0x84, 0xEF            ; 84BF  0484ef       0A ECHO
+	.db 0x05, 0x84, 0xF4            ; 84C2  0584f4       0C TRACE
+	.db 0x08, 0x85, 0x57            ; 84C5  088557       0E XON/XOFF
+	.db 0x0A, 0x85, 0xA6            ; 84C8  0a85a6       10 CLEAN TEXT
+	.db 0x06, 0x85, 0xB1            ; 84CB  0685b1       12 CL=ETX
+	.db 0x0C, 0x85, 0x99            ; 84CE  0c8599       14 EXT. PRINTER
+	.db 0x0D, 0x85, 0x0A            ; 84D1  0d850a       16 BUFFER LENGTH=
+	.db 0x09, 0x85, 0x18            ; 84D4  098518       18 BAUD RATE=
+	.db 0x0B, 0x85, 0x29            ; 84D7  0b8529       1A WORD LENGTH=
+	.db 0x06, 0x85, 0x22            ; 84DA  068522       1C PARITY=
+	.db 0x09, 0x85, 0x35            ; 84DD  098535       1E STOP BITS=
+	.db 0x0F, 0x84, 0xFA            ; 84E0  0f84fa       20 CHANGE AUTO SIGN
+	.db 0x17, 0x85, 0xC6            ; 84E3  1785c6       2E Operate:     Nrm A/P A/L
+	.db 0x18, 0x85, 0xDE            ; 84E6  1885de       30 Terminal:    Ent Aut Quit
+	.db 0x14, 0x85, 0xF7            ; 84E9  1485f7       32 Protocol:   XO/O Echo
+	.db 0x17, 0x86, 0x0C            ; 84EC  17860c       34 Output:  Ext Trc Dsp Etx
+
+
+
+;------------------------------------------------------------------------------
+; $84EF - The texts themselves, without end marks (lengths in TBL_TERM_TEXTS)
+; The five menu pages (Setup, Operate, Terminal, Protocol, Output) have the names of
+; the functions above the keys F1-F6.  " ?(Y/N)" (8560) is not in the table, 8BEA
+; appends it to a menu item.  "ERR0R" in the printer message is spelled with a zero.
+;------------------------------------------------------------------------------
+TXT_ECHO:
+	.db "ECHO "                     ; 84EF
+TXT_TRACE:
+	.db "TRACE "                    ; 84F4
+TXT_AUTO_SIGN:
+	.db "CHANGE AUTO SIGN"          ; 84FA
+TXT_BUFFER_LEN:
+	.db "BUFFER LENGTH="            ; 850A
+TXT_BAUD_RATE:
+	.db "BAUD RATE="                ; 8518
+TXT_PARITY:
+	.db "PARITY="                   ; 8522
+TXT_WORD_LENGTH:
+	.db "WORD LENGTH="              ; 8529
+TXT_STOP_BITS:
+	.db "STOP BITS="                ; 8535
+TXT_SETUP:
 	.db "Setup:       Aut"          ; 853F
-	.db " Fnc ComXON/XOFF"          ; 854F
-	.db "  ?(Y/N)LOW BATT"          ; 855F
-	.db "ERYSETTING ERROR"          ; 856F
+	.db " Fnc Com"                  ; 854F
+TXT_XONXOFF:
+	.db "XON/XOFF "                 ; 8557
+TXT_YES_NO:
+	.db " ?(Y/N)"                   ; 8560
+TXT_LOW_BATTERY:
+	.db "LOW BATTERY"               ; 8567
+TXT_SETTING_ERR:
+	.db "SETTING ERROR"             ; 8572
+TXT_ENTER_MENU:
 	.db "---ENTER MENU SE"          ; 857F
-	.db "LECTION ..EXT. P"          ; 858F
-	.db "RINTER CLEAN TEX"          ; 859F
-	.db "T CL=ETX LPRINTE"          ; 85AF
-	.db "R ERR0ROperate: "          ; 85BF
-	.db "    Nrm A/P A/LT"          ; 85CF
-	.db "erminal:    Ent "          ; 85DF
-	.db "Aut QuitProtocol"          ; 85EF
-	.db ":   XO/O EchoOut"          ; 85FF
-	.db "put:  Ext Trc Ds"          ; 860F
-	.db "p Etx"                     ; 861F
+	.db "LECTION .."                ; 858F
+TXT_EXT_PRINTER:
+	.db "EXT. PRINTER "             ; 8599
+TXT_CLEAN_TEXT:
+	.db "CLEAN TEXT "               ; 85A6
+TXT_CL_ETX:
+	.db "CL=ETX "                   ; 85B1
+TXT_PRINTER_ERR:
+	.db "LPRINTER ERR0R"            ; 85B8
+TXT_OPERATE:
+	.db "Operate:     Nrm"          ; 85C6
+	.db " A/P A/L"                  ; 85D6
+TXT_TERMINAL:
+	.db "Terminal:    Ent"          ; 85DE
+	.db " Aut Quit"                 ; 85EE
+TXT_PROTOCOL:
+	.db "Protocol:   XO/O"          ; 85F7
+	.db " Echo"                     ; 8607
+TXT_OUTPUT:
+	.db "Output:  Ext Trc"          ; 860C
+	.db " Dsp Etx"                  ; 861C
 
-; Unused space on original ROM
-; SETDEV_EXT2 is Tail end of SETDEV extension on modified ROM for CE-158,
-; Elsewhere if CE158V2 build
-; CE158_48
+
+
+;------------------------------------------------------------------------------
+; $8624 - Not used
+;------------------------------------------------------------------------------
+FILLER_8624:
 	.db 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF ; 8624
 	.db 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF ; 862C
 	.db 0x00                        ; 8634  00
@@ -995,3612 +1220,4421 @@ TEXT_84EF:
 
 
 ;------------------------------------------------------------------------------
-; $8635 - More text for Termainal program?
-; Used by SUB_95C6
+; $8635 - Key templates of the terminal program, 26 characters each
+; Shown by TERM_TEMPLATE (95C6) above F1-F6: 8635 for reserve level III, 864F for level II.
+; Level I shows the user's own template from the reserve memory.
 ;------------------------------------------------------------------------------
-TEXT_8635:
+TXT_F_KEYS_III:
 	.db "XO/O Bks Prt Spc"          ; 8635
-	.db "l Esc Ctl       "          ; 8645
-	.db "       Nrm A/P A"          ; 8655
-	.db "/L  "                      ; 8665  2f4c2020
+	.db "l Esc Ctl "                ; 8645
+TXT_F_KEYS_II:
+	.db "             Nrm"          ; 864F
+	.db " A/P A/L  "                ; 865F
 
 
 
 ;------------------------------------------------------------------------------
-; $8669 - TBL_8669 -
-; Used by 906A for setting LCD anunciators or terminal mode?
+; $8669 - Special characters behind the prefix key DEG, read at 9068
+; Index 0 = key 0, 1-1A = keys A-Z.  Keys without one give themselves:
+;   D DEL   E 1EH   F |   G ~   H {   I ]   J }   K `   L \   O ^   P _   Q 1CH
+;   R 1FH   T '   U [   W 1DH
 ;------------------------------------------------------------------------------
-TBL_8669:
-	.db 0x30, 0x41, 0x42, 0x43, 0x7F, 0x1E, 0x7C, 0x7E ; 8669
-	.db 0x7B, 0x5D, 0x7D, 0x60, 0x5C, 0x4D, 0x4E, 0x5E ; 8671
-	.db 0x5F, 0x1C, 0x1F, 0x53, 0x27, 0x5B, 0x56, 0x1D ; 8679
-	.db 0x58, 0x59, 0x5A            ; 8681  58595a
+TBL_DEG_KEYS:
+	.db 0x30, 0x41, 0x42, 0x43, 0x7F, 0x1E, 0x7C, 0x7E ; 8669               0 A B C D E F G
+	.db 0x7B, 0x5D, 0x7D, 0x60, 0x5C, 0x4D, 0x4E, 0x5E ; 8671               H I J K L M N O
+	.db 0x5F, 0x1C, 0x1F, 0x53, 0x27, 0x5B, 0x56, 0x1D ; 8679               P Q R S T U V W
+	.db 0x58, 0x59, 0x5A            ; 8681  58595a       X Y Z
 
 
 
 ;------------------------------------------------------------------------------
-; $8684 - SUB_7A50_1 and SUB_7A50_2
-; Either one is POKED into 7A50 by SUB_9976, this code is called by 933F
+; $8684 - Lengths - 1 and low addresses of two routines that run in RAM at 7A50
+; RAMCODE_COPY (9976) copies the one selected by A = 00 or 02, without these bytes.
+; They cannot run here because PV is switched in them, which takes the CE-158 ROM away.
+; Only A = 00 occurs (933C); the second routine is never copied.
+;------------------------------------------------------------------------------
+RAM_CODE_HDR:
+	.db 0x19, 0x88                  ; 8684  1988         00: 26 bytes from 8688
+	.db 0x43, 0xA2                  ; 8686  43a2         02: 68 bytes from 86A2
+
+
+
+;------------------------------------------------------------------------------
+; $8688 - Runs at 7A50: copies the LCD glyph of a character to 7A00
+; CHAR_2_ADDR of the system ROM sets PV by KATAFLAGS for a code from 80 on and leaves it
+; so, with the CE-158 ROM switched off as a rule; hence the detour through the RAM.  The
+; caller gives a space, an ASCII character or kana (A1-DF).
 ;
+;   Entry parameters: UH = character
+; Modified registers: 7A00-7A04 = glyph, 7A05 = 00 (gap column), X-Reg = 7A05, Y-Reg, A;
+;                     interrupts on, PV = 1
+;   Error conditions: None
+;------------------------------------------------------------------------------
+GLYPH_2_7A00:
+	.db 0xFD, 0xBE                  ; 8688  fdbe         7A50: rie
+	.db 0xB8                        ; 868A  b8           7A52: rpv  CE-158 out
+	.db 0xA4                        ; 868B  a4           7A53: lda uh
+	.db 0xBE, 0xEE, 0x48            ; 868C  beee48       7A54: sjp CHAR_2_ADDR  Y := address of the glyph
+	.db 0xFD, 0x18                  ; 868F  fd18         7A57: ldx y
+	.db 0x5A, 0x00                  ; 8691  5a00         7A59: ldi yl,0x00
+	.db 0x58, 0x7A                  ; 8693  587a         7A5B: ldi yh,0x7A
+	.db 0xF5                        ; 8695  f5           7A5D: tin  5 columns
+	.db 0xF5                        ; 8696  f5           7A5E: tin
+	.db 0xF5                        ; 8697  f5           7A5F: tin
+	.db 0xF5                        ; 8698  f5           7A60: tin
+	.db 0xF5                        ; 8699  f5           7A61: tin
+	.db 0xA8                        ; 869A  a8           7A62: spv  CE-158 back
+	.db 0xFD, 0x81                  ; 869B  fd81         7A63: sie
+	.db 0x59, 0x00                  ; 869D  5900         7A65: ani (y),0x00  the gap behind the character
+	.db 0xFD, 0x18                  ; 869F  fd18         7A67: ldx y  X := 7A05
+	.db 0x9A                        ; 86A1  9a           7A69: rtn
+
+
+
+;------------------------------------------------------------------------------
+; $86A2 - Would run at 7A50: prints a character or a line feed on the CE-150; never copied
+; No call has A = 02 for RAMCODE_COPY; PLOT_IN_RAM (9E66) does this job now.  ZONE_REG
+; tells the printer ROM: b6 = the version of our dump, b5 = "version 0" with other
+; addresses.
 ;
-; SUB7A50_1: (in RAM)
-; SUB7A50_1HDR1: (in RAM)
+;   Entry parameters: Z = 1: line feed, X-Reg -> end of a work area; Z = 0: X-Reg ->
+;                     character
+; Modified registers: as the CE-150 routines; interrupts on, PV = 1
+;   Error conditions: *** no printer: returns with PV = 0
 ;------------------------------------------------------------------------------
-SUB_7A50_1:
-	.db 0x19                        ; 8684  19           7A50: UL #loops, 19-0, i.e. 20 total
-	.db 0x88                        ; 8685  88           7A51: XL of address to copy from, i.e. 8688
-
-; SUB7A50_1HDR2: (in RAM)
-	.db 0x43                        ; 8686  43           7A52: UL #loops, 43-0, i.e. 44 total
-	.db 0xA2                        ; 8687  a2           7A53: XL of address to copy from, i.e. 86A2
-
-; Arguments - Y, UH
-; SUB_7A50_V1: (in RAM)
-	.db 0xFD, 0xBE                  ; 8688  fdbe         7A54: rie  (7A50) Disable interrupts
-	.db 0xB8                        ; 868A  b8           7A56: rpv  (7A52) Set PV, bank in CE-158
-	.db 0xA4                        ; 868B  a4           7A57: lda uh  (7A53) A = UH = 20
-	.db 0xBE, 0xEE, 0x48            ; 868C  beee48       7A58: sjp CHAR2ADDR  (7A54) EE48 - Get address in char set table for char in A
-	.db 0xFD, 0x18                  ; 868F  fd18         7A5B: ldx y  (7A57) X = Y. Y set by $EE48
-	.db 0x5A, 0x00                  ; 8691  5a00         7A5D: ldi yl,0x00
-	.db 0x58, 0x7A                  ; 8693  587a         7A5F: ldi yh,0x7A  (7A5B) Y = 7A00, X = ?
-	.db 0xF5                        ; 8695  f5           7A61: tin  (7A5D) Y = 7A00 -> 7A01 (Y) = (X) then X += 1, Y += 1
-	.db 0xF5                        ; 8696  f5           7A62: tin  (7A5E) Y = 7A01 -> 7A02
-	.db 0xF5                        ; 8697  f5           7A63: tin  (7A5F) Y = 7A02 -> 7A03
-	.db 0xF5                        ; 8698  f5           7A64: tin  (7A60) Y = 7A04 -> 7A05
-	.db 0xF5                        ; 8699  f5           7A65: tin  (7A61) Y = 7A06 -> 7A07
-	.db 0xA8                        ; 869A  a8           7A66: spv  (7A62) Bank out CE-158
-	.db 0xFD, 0x81                  ; 869B  fd81         7A67: sie  (7A63) Enable interrupts
-	.db 0x59, 0x00                  ; 869D  5900         7A69: ani (y),0x00  (7A65) Y = 7A07. (Y) = (Y) & 00, clear (Y)
-	.db 0xFD, 0x18                  ; 869F  fd18         7A6B: ldx y  (7A67) X = Y
-	.db 0x9A                        ; 86A1  9a           7A6D: rtn
-
-
-
-;------------------------------------------------------------------------------
-; $86A2 - POKED into 7A50 by SUB_9976
-; Something to do with printing on CE-150
-;
-; SUB7A50_2: (in RAM)
-;------------------------------------------------------------------------------
-SUB_7A50_2:
-	.db 0xB8                        ; 86A2  b8           7A50: rpv  (7A50) [86A2] Reset PV Banks out CE-158, banks in CE-150
-	.db 0xFD, 0xBE                  ; 86A3  fdbe         7A51: rie  (7A51) Disable interrupts
-	.db 0x89, 0x16                  ; 86A5  8916         7A53: bzr 0x7A6B  (7A53) What set Z before getting here?
-	.db 0xED, 0x78, 0x56, 0x40      ; 86A7  ed785640     7A55: bii (ZONE_REG),0x40
-	.db 0x89, 0x0B                  ; 86AB  890b         7A59: bzr 0x7A66  (7A59) If Bit 6 was set branch Fwd
+CE150_OUT:
+	.db 0xB8                        ; 86A2  b8           7A50: rpv  CE-158 out, CE-150 in
+	.db 0xFD, 0xBE                  ; 86A3  fdbe         7A51: rie
+	.db 0x89, 0x16                  ; 86A5  8916         7A53: bzr 0x7A6B  print a character?
+	.db 0xED, 0x78, 0x56, 0x40      ; 86A7  ed785640     7A55: bii (ZONE_REG),0x40  line feed: which ROM?
+	.db 0x89, 0x0B                  ; 86AB  890b         7A59: bzr 0x7A66
 	.db 0xED, 0x78, 0x56, 0x20      ; 86AD  ed785620     7A5B: bii (ZONE_REG),0x20
-	.db 0x8B, 0x25                  ; 86B1  8b25         7A5F: bzs 0x7A86  (7A60) If Bit 5 was set branch Fwd
-	.db 0xBE, 0xA9, 0xCB            ; 86B3  bea9cb       7A61: sjp 0xA9CB  (7A62) $A9CB CE-150 something
-	.db 0x8E, 0x14                  ; 86B6  8e14         7A64: bch 0x7A7A  (7A65) Unconditional branch fwd
+	.db 0x8B, 0x25                  ; 86B1  8b25         7A5F: bzs 0x7A86  no printer: *** PV stays 0
+	.db 0xBE, 0xA9, 0xCB            ; 86B3  bea9cb       7A61: sjp 0xA9CB  line feed, version 0
+	.db 0x8E, 0x14                  ; 86B6  8e14         7A64: bch 0x7A7A  motor off, version 0
+	.db 0xBE, 0xA9, 0xF1            ; 86B8  bea9f1       7A66: sjp 0xA9F1  line feed
+	.db 0x8E, 0x17                  ; 86BB  8e17         7A69: bch 0x7A82  motor off
 
-; BRANCH_7A67: (in RAM)
-	.db 0xBE, 0xA9, 0xF1            ; 86B8  bea9f1       7A66: sjp 0xA9F1  (7A67) $A9F1 CR with line feed added
-	.db 0x8E, 0x17                  ; 86BB  8e17         7A69: bch 0x7A82  (7A6A) Unconditional branch fwd
-
-; BRANCH_7A6B: (in RAM)
+; Character
 	.db 0xED, 0x78, 0x56, 0x40      ; 86BD  ed785640     7A6B: bii (ZONE_REG),0x40
-	.db 0x89, 0x0E                  ; 86C1  890e         7A6F: bzr 0x7A7F  (7A70) If Bit 6 was set branch Fwd
+	.db 0x89, 0x0E                  ; 86C1  890e         7A6F: bzr 0x7A7F  our version
 	.db 0xED, 0x78, 0x56, 0x20      ; 86C3  ed785620     7A71: bii (ZONE_REG),0x20
-	.db 0x8B, 0x0F                  ; 86C7  8b0f         7A75: bzs 0x7A86  (7A76) If Bit 5 was set branch Fwd
-	.db 0xBE, 0xA7, 0x5B            ; 86C9  bea75b       7A77: sjp 0xA75B  (7A78) $A75B CE-150 something
-
-; BRANCH_7A7B: (in RAM)
-	.db 0xBE, 0xA7, 0x47            ; 86CC  bea747       7A7A: sjp 0xA747  (7A7B) $A747 CE-150 something
+	.db 0x8B, 0x0F                  ; 86C7  8b0f         7A75: bzs 0x7A86  no printer: *** PV stays 0
+	.db 0xBE, 0xA7, 0x5B            ; 86C9  bea75b       7A77: sjp 0xA75B  print, version 0
+	.db 0xBE, 0xA7, 0x47            ; 86CC  bea747       7A7A: sjp 0xA747  motor off, version 0
 	.db 0x8E, 0x06                  ; 86CF  8e06         7A7D: bch 0x7A85
-
-; BRANCH_7A80: (in RAM)
-	.db 0xBE, 0xA7, 0x81            ; 86D1  bea781       7A7F: sjp PRINT_150  (7A80) $A781 CE150 Print, send ASCII character to printer (no LF)
-
-; BRANCH_7A83: (in RAM)
-	.db 0xBE, 0xA7, 0x69            ; 86D4  bea769       7A82: sjp MOTOFF  (7A83) $A769 CE150 Printer motor OFF
-
-; BRANCH_7A86: (in RAM)
-	.db 0xA8                        ; 86D7  a8           7A85: spv  (7A86) Set PV, bank back in CE-158
-
-; BRANCH_7A87: (in RAM)
-	.db 0xED, 0x76, 0x4E, 0x01      ; 86D8  ed764e01     7A86: bii (0x764E),0x01  (7A87) Bit 0 (Busy) anunciator
-	.db 0x89, 0x05                  ; 86DC  8905         7A8A: bzr 0x7A91  (7A8B) If Busy set skip ahead
-	.db 0xFD, 0xE9, 0xB0, 0x0A, 0xFD ; 86DE  fde9b00afd   7A8C: ani #(CE150_MSK_REG),0xFD  (7A8D) Clear Bit 1, PB7 Interrupt (Paper feed swtich)
-
-; BRANCH_7A92: (in RAM)
-	.db 0xFD, 0x81                  ; 86E3  fd81         7A91: sie  (7A92) Enable interrupts
+	.db 0xBE, 0xA7, 0x81            ; 86D1  bea781       7A7F: sjp PRINT_150  PRINT_150
+	.db 0xBE, 0xA7, 0x69            ; 86D4  bea769       7A82: sjp MOTOFF
+	.db 0xA8                        ; 86D7  a8           7A85: spv  CE-150 out, CE-158 in
+	.db 0xED, 0x76, 0x4E, 0x01      ; 86D8  ed764e01     7A86: bii (0x764E),0x01  BUSY on?
+	.db 0x89, 0x05                  ; 86DC  8905         7A8A: bzr 0x7A91
+	.db 0xFD, 0xE9, 0xB0, 0x0A, 0xFD ; 86DE  fde9b00afd   7A8C: ani #(CE150_MSK_REG),0xFD  no: no interrupt by the paper feed key
+	.db 0xFD, 0x81                  ; 86E3  fd81         7A91: sie
 	.db 0x9A                        ; 86E5  9a           7A93: rtn
 
 
 
 ;------------------------------------------------------------------------------
-; $86E6 - Not text or sensible code
+; $86E6 - Waiting time after XOFF for each baud rate, index = SETCOM_REG b7-b5; never read
+; In half periods (7.8 ms) of the clock chip's 64 Hz signal TP, port B b5 of the PC-1500.
+; Up to 600 baud the values give the time of about 4 characters (0.73 s at 50 baud,
+; 0.13 s at 300), above that a little more (0.02 s at 2400).
+; *** TERM_STOP_RX (9B95) reads 8696 instead: the operand at 9B9F is 96, not E6.  It
+; gets the code bytes F5 F5 F5 F5 A8 FD 81 59 and waits 1.9 s at 50-200 baud, 1.3 s at
+; 300, 2.0 s at 600, 1.0 s at 1200 and 0.7 s at 2400.
 ;------------------------------------------------------------------------------
-UNKNOWN_86E6:
-	.db 0x5E, 0x30, 0x2B, 0x19, 0x11, 0x09, 0x05, 0x03 ; 86E6
-	.db 0x00, 0xFF                  ; 86EE  00ff
-
-
-
-;------------------------------------------------------------------------------
-; $86F0 - ***JMP
-; Calculates a new address to set P to (Program Counter) and it is POKED into P.
-; Part of Terminal program
-; Arguments: A
-; Output:
-; RegMod: U, A, X
-;------------------------------------------------------------------------------
-SUB_86F0:
-	lda (ERR_TOP_H)                 ; 86F0  a578b6       Being used as a place to pass values to functions 8BD4 A >= $0A and A <= $2E, $8F7C A >= $0A and A <= $15
-	sec                             ; 86F3  fb           Set Carry Flag To subtract set carry. If carry is cleared it indicates a borrow
-	sbi a,0x0A                      ; 86F4  b10a         A = A - 0A
-SUB_86F0_ALT_E1:
-	shr                             ; 86F6  d5           A = A > 1. Through Carry, 0 into LSB A /= 2
-	pop u                           ; 86F7  fd2a         Pops return address off of stack: $8BD7, $8F7F, $8ABC $8BD7 table $01+$12 bytes, $8F7F $01+$06 bytes, $8ABC table $01+$05 bytes
-	psh a                           ; 86F9  fdc8         Save A.
-	lin u                           ; 86FB  65           A = (U), then INC U. A = (8BD7) or A = (8F7F) or A = (8ABC) A = 12     or A = 06     or A =  05
-	ldx u                           ; 86FC  fd28         X = 8BD8 or X = 8F80 or X = 8ABD
-	adr u                           ; 86FE  fdea         U = U + A. U = 8BD8 + 12 = 8BEA or U = 8F80 + 06 = 8F86 or U = 8ABD + 05 = 8AC2, All three look like valid addresses
-BRANCH_8700:
-	pop a                           ; 8700  fd8a         Get original A back (12, 6, 5)
-	psh u                           ; 8702  fda8         Save U. Return address?
-	adr x                           ; 8704  fdca         X = $8BD8 + $00~$12 -> X = $8BD8~$8BEA X = $8F80 + $00~$05 -> X = $8F80~$8F85 X = $8ABD + $00~$04 -> X = $8ABD~$8AC1
-	lin x                           ; 8706  45           A = (X), X = X + 1 A = ($8BD8~$8BEA) = 1C 1E 1B 18 1A 1B 67  6B 90 7D 9A 2D 3C 3B 3A  39 38 2D A = ($8F80~$8F85) = 21 24 27 16 19 10 A = ($8ABD~$8AC1) = 05 10 42 5E 4F
-	adr x                           ; 8707  fdca         X = X + A (+ 1 from above LIN) - $8BD9+$1C=$8BF5, $8BDA+$1E=$8BF8, $8BDB+$1B=$8BF6, $8BDC+$18=$8BF4, $8BDD+$1A=$8BF7 $8BDE+$1B=$8BF9, $8BDF+$67=$8C46, $8BE0+$6B=$8C4B, $8BE1+$90=$8C71, $8BE2+$7D=$8C5F $8BE3+$9A=$8C7D, $8BE4+$2D=$8C11, $8BE5+$3C=$8C21, $8BE6+$3B=$8C21, $8BE7+$3A=$8C21 $8BE8+$39=$8C21, $8BE9+$38=$8C21, $8BEA+$2D=$8C17 - $8F81+$21=$8FA2, $8F82+$24=$8FA6, $8F83+$27=$8FAA, $8F84+$16=$8F9A, $8F85+$19=$8F9E $8F86+$10=$8F96 - $8ABE+$05=$8AC3, $8ABF+$10=$8ACF, $8AC0+$42=$8B02, $8AC1+$5E=$8B1F, $8AC2+$4F=$8B11
-	stx p                           ; 8709  fd5e         P = X. Set Program Counter to X ***JMP
+TBL_XOFF_WAIT:
+	.db 0x5E, 0x30, 0x2B, 0x19, 0x11, 0x09, 0x05, 0x03 ; 86E6               50, 100, 110, 200, 300, 600, 1200, 2400
+	.db 0x00, 0xFF                  ; 86EE  00ff         not used
 
 
 
 ;------------------------------------------------------------------------------
-; $870B - Called from 873A
-; Copies text string from TEXT_84EF (Terminal menu text) to Input Buffer (7BB0)
-; Arguments: A = multiple of 2, string index
-; Outputs:
-; RegMod: A, X, Y, U
+; $86F0 - Jumps through the table of distances behind the call
+; The target runs as a subroutine: its RTN goes to the byte behind the table.
+;
+;     Entry points: JUMP_TABLE_CODE: index = ((78B6) - 0A) / 2, (78B6) = text code
+;                   JUMP_TABLE: index = A / 2, b0 is dropped
+;     Inline bytes: n, then n distances; target = address of the distance + 1 + distance
+; Modified registers: X-Reg = target, U-Reg = address behind the table, A (then as the
+;                     target); Y-Reg is kept
+;   Error conditions: None; the index is not compared with n
+;------------------------------------------------------------------------------
+JUMP_TABLE_CODE:
+	lda (ERR_TOP_H)                 ; 86F0  a578b6       ERR_TOP_H = code of the menu item
+	sec                             ; 86F3  fb
+	sbi a,0x0A                      ; 86F4  b10a
+
+
+
+;------------------------------------------------------------------------------
+; $86F6 - JUMP_TABLE: A = 2 * index
+;------------------------------------------------------------------------------
+JUMP_TABLE:
+	shr                             ; 86F6  d5
+	pop u                           ; 86F7  fd2a         U := table behind the call
+	psh a                           ; 86F9  fdc8
+	lin u                           ; 86FB  65           A := n, U -> first distance
+	ldx u                           ; 86FC  fd28         X -> first distance
+	adr u                           ; 86FE  fdea         U := address behind the table ...
+JUMP_TABLE_1:
+	pop a                           ; 8700  fd8a
+	psh u                           ; 8702  fda8         ... as the return address of the target
+	adr x                           ; 8704  fdca         X -> distance of this index
+	lin x                           ; 8706  45           A := distance, X behind it
+	adr x                           ; 8707  fdca         X := target
+	stx p                           ; 8709  fd5e         jump
+
+
+
+;------------------------------------------------------------------------------
+; $870B - Terminal program: copies a text to the start of the input buffer
+;
+;   Entry parameters: A = text code, even (table at TBL_TERM_TEXTS)
+; Modified registers: 7BB0 ff. = text, Y-Reg -> behind it, X-Reg, A, UL = FF
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 TERMTXT_2INBUF:
-	ldi yl,lo(IN_BUF)               ; 870B  5ab0         (Y)=7BB0, INPUT BUFFER Byte 0 START
-	ldi yh,hi(IN_BUF)               ; 870D  587b         Setting up pointer?
-	ldi xl,lo(TBL_84B0)             ; 870F  4ab0         (X)=84B0, inside text @ TEXT_84EF
-	ldi xh,hi(TBL_84B0)             ; 8711  4884         Setting up pointer?
-	cpi a,0x22                      ; 8713  b722         A is index into text table.
-	bcr BRANCH_8723                 ; 8715  810c         Branch fwd if A < 22
+	ldi yl,lo(IN_BUF)               ; 870B  5ab0
+	ldi yh,hi(IN_BUF)               ; 870D  587b
+	ldi xl,lo(TBL_TERM_TEXTS)       ; 870F  4ab0
+	ldi xh,hi(TBL_TERM_TEXTS)       ; 8711  4884
+	cpi a,0x22                      ; 8713  b722         22-2C = F1-F6?
+	bcr TERMTXT_2INBUF_2            ; 8715  810c
 	cpi a,0x2E                      ; 8717  b72e
-	bcs BRANCH_8721                 ; 8719  8306         Branch fwd if A >= 2E
-	ldi xl,0xFA                     ; 871B  4afa         X = 84FA ( A >= 22 and A < 2E )
-	ldi ul,0x06                     ; 871D  6a06         U = loop counter, 7 bytes to copy
-	bch BRANCH_8732                 ; 871F  8e11         Branch fwd unconditional
-BRANCH_8721:
-	sbi a,0x0C                      ; 8721  b10c         A = A - 0C, A = 22~??
-BRANCH_8723:
-	adr x                           ; 8723  fdca         X = 84B0 to 85A3? A = 0~F3.  A must be an even number.  If A = 0.
-	shr                             ; 8725  d5           A = A >> 1.                           A = A / 2.
-	adr x                           ; 8726  fdca         X= X + A.                             X = 84B0 + 0 = 84B0.
-	lin x                           ; 8728  45           A = (X) then INC X.                   A = (84B0) = 19
-	sta ul                          ; 8729  2a           UL = 19. Copy 20 bytes
-	lin x                           ; 872A  45           A = (X) then INC X.                   A = (84B1) = 85
-	psh a                           ; 872B  fdc8         Save A
-	lda (x)                         ; 872D  05           A = (X).                              A = (84B2) = 7F.
-	sta xl                          ; 872E  0a           X = 7F
-	pop a                           ; 872F  fd8a         A = 85
-	sta xh                          ; 8731  08           X = 857F
-BRANCH_8732:
-	tin                             ; 8732  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_8732              ; 8733  8803         UL = UL - 1, loop back 'e' if Borrow Flag not set
+	bcs TERMTXT_2INBUF_1            ; 8719  8306
+	ldi xl,0xFA                     ; 871B  4afa         yes: "CHANGE " from "CHANGE AUTO SIGN"
+	ldi ul,0x06                     ; 871D  6a06         7 characters
+	bch TERMTXT_2INBUF_3            ; 871F  8e11
+TERMTXT_2INBUF_1:
+	sbi a,0x0C                      ; 8721  b10c         C = 1: 2E becomes 22, no entries for F1-F6
+TERMTXT_2INBUF_2:
+	adr x                           ; 8723  fdca         + code + code / 2 = 3 bytes per entry
+	shr                             ; 8725  d5
+	adr x                           ; 8726  fdca
+	lin x                           ; 8728  45           length - 1
+	sta ul                          ; 8729  2a
+	lin x                           ; 872A  45           X := address of the text, high byte first
+	psh a                           ; 872B  fdc8
+	lda (x)                         ; 872D  05
+	sta xl                          ; 872E  0a
+	pop a                           ; 872F  fd8a
+	sta xh                          ; 8731  08
+TERMTXT_2INBUF_3:
+	tin                             ; 8732  f5
+	lop ul,TERMTXT_2INBUF_3         ; 8733  8803
 	rtn                             ; 8735  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8736 - Jumped to from 8D45, 8D6D. A = 2E, 02, 30, 32, 40
-; Calls TERMTXT_2INBUF Copies text string from TEXT_84EF to Input Buffer (7BB0)
-; Then jumps to PRGMDISP (E8CA) to display content of display buffer
-; Arguments: A = multiple of 2, string index
-; Output:
-; RegMod:
+; $8736 - Terminal program: shows a text in the display
+; For the messages and the menu pages.  The texts have no end mark: the caller clears
+; the input buffer before (D034).
+;
+;   Entry parameters: A = text code, as TERMTXT_2INBUF
+; Modified registers: DISPARAM = 00, input buffer; as TERMTXT_2INBUF and PRGM_DISP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 TERMTXT_DISP:
-	ani (DISPARAM),0x00             ; 8736  e9788000     Reset Display parameter, i.e. how display looks @ READY
-	sjp TERMTXT_2INBUF              ; 873A  be870b       Copies text string from TEXT_84EF to Input Buffer (7BB0) A = String index
-	sdp                             ; 873D  fdc1         Sets LCD ON/OFF control flip-flop
-	jmp PRGMDISP                    ; 873F  bae8ca       Displays contents of display buffer on LCD
+	ani (DISPARAM),0x00             ; 8736  e9788000     no cursor, display not kept
+	sjp TERMTXT_2INBUF              ; 873A  be870b
+	sdp                             ; 873D  fdc1         display on
+	jmp PRGM_DISP                   ; 873F  bae8ca       shows the input buffer
 
 
 
 ;------------------------------------------------------------------------------
-; $8742 - Not used ?
+; $8742 - Not used
+; F5 88 = TIN and the first byte of LOP UL, the start of a copy loop; left over.
 ;------------------------------------------------------------------------------
-UNKNOWN_8742:
+FILLER_8742:
 	.db 0xF5, 0x88                  ; 8742  f588
 
 
 
 ;------------------------------------------------------------------------------
-; $8744 - Called from SUB_8D04:8E87
-; Sends string to RS232. X-REG holds string, space $20, delimited
-; Arguments: X set to first character of string
-; Output:
-; RegMod: X, UL, A
+; $8744 - Sends a string to the serial port, '@' as CR
+; The string ends with the first character below 20H.  There are 32 tries for the whole
+; string while a modem line is inactive; waiting for a busy transmitter is not counted.
+; The ON key ends it at once, a low battery too.
+;
+;     Entry points: STRING_2COM: the normal entry; STRING_2COM_NEXT: one character on
+;   Entry parameters: X-Reg -> string
+; Modified registers: X-Reg -> the character not sent, UL, A, Carry=0; interrupts on
+;   Error conditions: None; the caller does not see whether everything was sent
 ;------------------------------------------------------------------------------
-STRNG_2COM:
+STRING_2COM_NEXT:
 	inc x                           ; 8744  44
-STRNG_2COM_ALT_E1:
-	rie                             ; 8745  fdbe         Disable interrupts
-	ldi ul,0x1F                     ; 8747  6a1f         Max of 32 tries to send.
-BRANCH_8749:
-	lda (x)                         ; 8749  05           A = (X)
-	bii a,0xE0                      ; 874A  bfe0         FLAGS = (X) & E0. Keep bits 7-5
-	bzs BRANCH_8768                 ; 874C  8b1a         If no Bits 7-5 set, < 20, branch fwd
-	cpi a,0x40                      ; 874E  b740         '('?
-	bzr BRANCH_8754                 ; 8750  8902         If A != 40 branch
-	ldi a,0x0D                      ; 8752  b50d         A = 0D = CR
-BRANCH_8754:
-	bii #(PC1500_IF_REG),0x02       ; 8754  fdedf00b02   PC-1500 - PB7 Interrupt, PB7 = ON key
-	bzr BRANCH_8768                 ; 8759  890d         If ON key pressed
-	sjp CHAR2COM                    ; 875B  be81bc       Sends charecter in A to RS232 Port
-	bcr STRNG_2COM                  ; 875E  911c         Carry clear = success, send next charecter
-	bzs BRANCH_8749                 ; 8760  9b19         retry same charecter, Z set when U popped off stack in sub
-	bii a,0x20                      ; 8762  bf20         returns A = #(PRT_A_IO) Bits 5-2 on failure
-	bzr BRANCH_8768                 ; 8764  8902         If A != 20, If not Low Battery, carry set by CHAR2COM
-	lop ul,BRANCH_8749              ; 8766  881f         UL = UL - 1, loop back 'e' if Borrow Flag not set, DEC try counter
-BRANCH_8768:
-	rec                             ; 8768  f9           REC = success
-	sie                             ; 8769  fd81         Enable interrupts.
+
+
+
+;------------------------------------------------------------------------------
+; $8745 - STRING_2COM: normal entry
+;------------------------------------------------------------------------------
+STRING_2COM:
+	rie                             ; 8745  fdbe
+	ldi ul,0x1F                     ; 8747  6a1f         32 tries
+STRING_2COM_1:
+	lda (x)                         ; 8749  05
+	bii a,0xE0                      ; 874A  bfe0         below 20: end
+	bzs STRING_2COM_3               ; 874C  8b1a
+	cpi a,0x40                      ; 874E  b740         '@' ...
+	bzr STRING_2COM_2               ; 8750  8902
+	ldi a,0x0D                      ; 8752  b50d         ... becomes CR
+STRING_2COM_2:
+	bii #(PC1500_IF_REG),0x02       ; 8754  fdedf00b02   ON key pressed (PB7)?
+	bzr STRING_2COM_3               ; 8759  890d         yes: give up
+	sjp CHAR2COM                    ; 875B  be81bc       Carry=1: not sent, A = reason
+	bcr STRING_2COM_NEXT            ; 875E  911c         sent: next character
+	bzs STRING_2COM_1               ; 8760  9b19         A = 00: transmitter busy, try again
+	bii a,0x20                      ; 8762  bf20         battery low?
+	bzr STRING_2COM_3               ; 8764  8902         yes: give up
+	lop ul,STRING_2COM_1            ; 8766  881f         modem line inactive: next try
+STRING_2COM_3:
+	rec                             ; 8768  f9
+	sie                             ; 8769  fd81
 	rtn                             ; 876B  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $876C - Called from  SUB_8D04:8EC3
-; Alt Entry at 8780 Called from SUB_8D04:8E7B
-; Resets IRQ masks for PC-1500, CE-150, CE-158.
-; Resets CE-150 PB7 mask (Paper feed button), CE-158 DTR, RTS
-; Arguments:
-; Output:
-; RegMod:
+; $876C - Terminal program: interrupts for the online operation, DTR and RTS active
+; A mask bit 1 lets the source interrupt; b0 = input IRQ, b1 = PB7.
+;
+;     Entry points: COM_READY: only DTR and RTS
+;   Entry parameters: None
+; Modified registers: None
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-IRQ_RESET:
-	ori #(CE158_MSK_REG),0x01       ; 876C  fdebd00a01   CE-158 -  Set Bit0,   Interrupt mask for IRQ
-	ani #(CE150_MSK_REG),0xFD       ; 8771  fde9b00afd   CE-150 -  Clear Bit1, PB7 Interrupt mask. Paper Feed Button
-	ori #(CE150_MSK_REG),0x01       ; 8776  fdebb00a01   CE-150 -  Set Bit0.   Interrupt mask for IRQ
-	ori #(PC1500_MSK_REG),0x01      ; 877B  fdebf00a01   PC-1500 - Set Bit0.   Interrupt mask for IRQ
-IRQ_RESET_ALT_E1:
-	ani #(CE158_PRT_A),0xFC         ; 8780  fde9d00efc   Clear Bits 1-0 (ME1) Bit 0 = DTR, Bit 1 = RTS
+TERM_IRQ_ON:
+	ori #(CE158_MSK_REG),0x01       ; 876C  fdebd00a01   CE-158: IRQ on
+	ani #(CE150_MSK_REG),0xFD       ; 8771  fde9b00afd   CE-150: paper feed key (PB7) off
+	ori #(CE150_MSK_REG),0x01       ; 8776  fdebb00a01   CE-150: IRQ on
+	ori #(PC1500_MSK_REG),0x01      ; 877B  fdebf00a01   PC-1500: IRQ on
+
+
+
+;------------------------------------------------------------------------------
+; $8780 - COM_READY: DTR and RTS
+;------------------------------------------------------------------------------
+COM_READY:
+	ani #(CE158_PRT_A),0xFC         ; 8780  fde9d00efc   port A b0 DTR, b1 RTS: 0 = active
 	rtn                             ; 8785  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8786 - Nonsense?
+; $8786 - Not used
+; The end of TERM_IRQ_ON once more, as after a shortened version: the last three bytes
+; of ORI #(F00A),01H, then ANI #(D00E),FCH and RTN.
 ;------------------------------------------------------------------------------
-UNKNOWN_8786:
+FILLER_8786:
 	.db 0xF0, 0x0A, 0x01, 0xFD, 0xE9, 0xD0, 0x0E, 0xFC ; 8786
 	.db 0x9A, 0xBF                  ; 878E  9abf
 
 
 
 ;------------------------------------------------------------------------------
-; $8790 - Jumped to from $8AC3 by way of 8709 vector calculation
-; Part of Terminal program? May be reserving more buffer space?
-; Arguments: Y, X = address jumped to from vector table $8AC3
-; Output:
-; RegMod: U, X
+; $8790 - Terminal program, Setup: reads a new length of the receive buffer and sets it
+; Goes on in SET_BUFFER.  The buffer begins behind the BASIC program.
+;
+;   Entry parameters: Y-Reg -> digits
+; Modified registers: as SET_BUFFER; AR-X, Y-Reg behind the number
+;   Error conditions: Carry=1 and UH: 16 exponent, 19 not 1-65279, 51 below 512 or no
+;                     room, 1 something behind the number
 ;------------------------------------------------------------------------------
-JMP_8790:
-	ldi ul,0x50                     ; 8790  6a50
-	sjp BCD_Y2ARX                   ; 8792  bed14f       Pass BCD number pointed to by Y-Reg to AR-X
+SETUP_BUFFER_LEN:
+	ldi ul,0x50                     ; 8790  6a50         at most 80 characters
+	sjp BCD_Y2ARX                   ; 8792  bed14f       number -> AR-X
 	.db 0x42                        ; 8795  42
-	bch BRANCH_879A                 ; 8796  8e02         Unconditional fwd branch
-JMP_8790_1:
-	vej 0xDE                        ; 8798  de           Evaluate formula pointed to by Y-REG,
-	.db BRANCH_87D8-$-1             ; 8799  3e           passes result to AR-X. Jump FWD (n) if error
-BRANCH_879A:
-	vej 0xD0                        ; 879A  d0           Convert AR-X to integer pass to U.
-	.db 0x03                        ; 879B  03           03 specifies range. If exceeded branch fwd
-	.db BRANCH_87D8-$-1             ; 879C  3b
-	cpi uh,0x02                     ; 879D  6c02
-	bcr BRANCH_87D6                 ; 879F  8135         If UH < 2 branch fwd
-	vej 0xC8                        ; 87A1  c8           If the following character does not represent end
-	.db BRANCH_87DA-$-1             ; 87A2  37           the command sequence or line. C=1 if ":"
-SUB_87A3:
-	vej 0xF4                        ; 87A3  f4           Loads U with pointer to where variables start in RAM
+	bch SETUP_BUFFER_LEN_2          ; 8796  8e02
+
+
+
+;------------------------------------------------------------------------------
+; $8798 - Not reached: the same with an expression
+;------------------------------------------------------------------------------
+SETUP_BUFFER_LEN_1:
+	vej 0xDE                        ; 8798  de           expression -> AR-X
+	.db SET_BUFFER_2-$-1            ; 8799  3e
+SETUP_BUFFER_LEN_2:
+	vej 0xD0                        ; 879A  d0           1-65279 -> U
+	.db 0x03                        ; 879B  03
+	.db SET_BUFFER_2-$-1            ; 879C  3b
+	cpi uh,0x02                     ; 879D  6c02         at least 512
+	bcr SET_BUFFER_1                ; 879F  8135
+	vej 0xC8                        ; 87A1  c8           end of the line? no: ERROR 1
+	.db SET_BUFFER_3-$-1            ; 87A2  37
+
+
+
+;------------------------------------------------------------------------------
+; $87A3 - Sets the receive buffer of the terminal program to the length in (7A05, 7A06)
+; It starts one byte behind BASPRG_END (7867).  At least 58 bytes stay free between its
+; end and the variables.
+;
+;   Entry parameters: (7A05, 7A06) = length
+; Modified registers: Carry=0: (78A0) = first byte, (78A2) = length, (78A4) = last byte;
+;                     X-Reg = last byte, U-Reg = 78A5, A
+;   Error conditions: Carry=1, UH = 33H (51): no room, nothing changed
+;------------------------------------------------------------------------------
+SET_BUFFER:
+	vej 0xF4                        ; 87A3  f4           start of the variables
 	.dw VAR_START_H                 ; 87A4  7899
-	vej 0xCC                        ; 87A6  cc           Loads X-Reg with address at 78(67) 78(68)End address of basic in RAM
+	vej 0xCC                        ; 87A6  cc           X := BASPRG_END
 	.db 0x67                        ; 87A7  67
-	sjp U_MINUS_X                   ; 87A8  bedfe2       U = U - X. When upper limit occurs: C=0 and UH=16
-	bcr BRANCH_87D6                 ; 87AB  8129         Branch fwd if Carry reset (If error)
-	ldi xl,0x3A                     ; 87AD  4a3a
-	ldi xh,0x00                     ; 87AF  4800         X = 003A
-	sjp U_MINUS_X                   ; 87B1  bedfe2       U = U - X. When upper limit occurs: C=0 and UH=16
-	bcr BRANCH_87D6                 ; 87B4  8120         Branch fwd if Carry reset (If error?)
-	ldx u                           ; 87B6  fd28         X = U
-	vej 0xF4                        ; 87B8  f4           Loads U with 16-bit value from address in AR-X
+	sjp U_MINUS_X                   ; 87A8  bedfe2       C = 0: borrow
+	bcr SET_BUFFER_1                ; 87AB  8129
+	ldi xl,0x3A                     ; 87AD  4a3a         less 58 bytes
+	ldi xh,0x00                     ; 87AF  4800
+	sjp U_MINUS_X                   ; 87B1  bedfe2
+	bcr SET_BUFFER_1                ; 87B4  8120
+	ldx u                           ; 87B6  fd28         X := room
+	vej 0xF4                        ; 87B8  f4           U := length
 	.dw 0x7A05                      ; 87B9  7a05
-	sjp U_MINUS_X                   ; 87BB  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
-	bcs BRANCH_87D6                 ; 87BE  8316         Branch fwd if Carry set (If error?)
-	vej 0xCC                        ; 87C0  cc           Loads X-Reg with address at 78(pp) 78(pp+1) End address of basic in RAM
+	sjp U_MINUS_X                   ; 87BB  bedfe2       C = 1: length >= room
+	bcs SET_BUFFER_1                ; 87BE  8316         too long
+	vej 0xCC                        ; 87C0  cc           BASPRG_END + 1 ...
 	.db 0x67                        ; 87C1  67
 	inc x                           ; 87C2  44
-	vej 0xCA                        ; 87C3  ca           X-REG to PREV_ADD_H (PREV_ADD_H)
+	vej 0xCA                        ; 87C3  ca           ... is the first byte (78A0)
 	.db 0xA0                        ; 87C4  a0
-	vej 0xF4                        ; 87C5  f4           Loads U with 16-bit value from address in AR-X
+	vej 0xF4                        ; 87C5  f4           length again: U was changed
 	.dw 0x7A05                      ; 87C6  7a05
-	vej 0xF6                        ; 87C8  f6           Saves U to (PREV_LINE_H)
+	vej 0xF6                        ; 87C8  f6           78A2 := length
 	.dw PREV_LINE_H                 ; 87C9  78a2
-	vej 0xCC                        ; 87CB  cc           Loads X-Reg with address at 78(pp) 78(pp+1) End address of basic in RAM
+	vej 0xCC                        ; 87CB  cc           BASPRG_END + length = last byte
 	.db 0x67                        ; 87CC  67
-	lda ul                          ; 87CD  24
+	lda ul                          ; 87CD  24           C = 0 from 87BE
 	adc xl                          ; 87CE  02
-	sta xl                          ; 87CF  0a           XL = UL + XL
+	sta xl                          ; 87CF  0a
 	lda uh                          ; 87D0  a4
 	adc xh                          ; 87D1  82
-	sta xh                          ; 87D2  08           XH = UH + XH
-	vej 0xCA                        ; 87D3  ca           Transfers X-REG to 78(A4), 78(A4), PREVIOUS TOP
+	sta xh                          ; 87D2  08
+	vej 0xCA                        ; 87D3  ca           78A4 := last byte, C = 0
 	.db 0xA4                        ; 87D4  a4
-	rtn                             ; 87D5  9a           Returnm success
-BRANCH_87D6:
-	ldi uh,0x33                     ; 87D6  6833         ERROR 51 (33H): improper SETCOM / SETDEV parameter (manual: error codes)
-BRANCH_87D8:
-	sec                             ; 87D8  fb           Set Carry Flag = failure
-	rtn                             ; 87D9  9a           Return
-BRANCH_87DA:
-	ldi uh,0x01                     ; 87DA  6801         Failure code?
-	sec                             ; 87DC  fb           Set Carry Flag  = failure
-	rtn                             ; 87DD  9a           Return
+	rtn                             ; 87D5  9a
+SET_BUFFER_1:
+	ldi uh,0x33                     ; 87D6  6833         ERROR 51
+SET_BUFFER_2:
+	sec                             ; 87D8  fb           error, code in UH
+	rtn                             ; 87D9  9a
+SET_BUFFER_3:
+	ldi uh,0x01                     ; 87DA  6801         ERROR 1
+	sec                             ; 87DC  fb
+	rtn                             ; 87DD  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $87DE - NULL2COM
-; Sends a 00 (NULL) to RS232 if SETDEV_REG Bit 6 is set.
-; Arguments:
-; Output:
-; RegMod: UL, A
+; $87DE - Sends a character 00 after a BREAK signal
+; Only for the UART types 11 (CDP1854) and 01, SETDEV_REG b6 = 1.  After 16 failed tries
+; it gives up.
+;
+;   Entry parameters: None
+; Modified registers: A, UL; interrupts on
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 NULL2COM:
-	bii (SETDEV_REG),0x40           ; 87DE  ed785740     Test Bit 6 in SETDEV_REG. Bit 6 for CO? KI = 01, DO = 02, PO = 04, CI = 08, CO = 10
-	bzs BRANCH_87F1                 ; 87E2  8b0d         Branch fwd if Bit 6 not set. Is Bit 6 a retry flag? Bits 6-7 set on power on reset. Bit 7 might be THRE?
-	ldi ul,0x0F                     ; 87E4  6a0f         Try counter
-	rie                             ; 87E6  fdbe         Disable interrupts
-BRANCH_87E8:
-	ldi a,0x00                      ; 87E8  b500         Charecter to send
-	sjp CHAR2COM                    ; 87EA  be81bc       Sends charecter in A to RS232 Port
-	bcr BRANCH_87F1                 ; 87ED  8102         Branch fwd if Carry reset, Carry reset = success
-	lop ul,BRANCH_87E8              ; 87EF  8809         UL = UL - 1, loop back 'e' if Borrow Flag not set
-BRANCH_87F1:
-	sie                             ; 87F1  fd81         Enable Interrupts
+	bii (SETDEV_REG),0x40           ; 87DE  ed785740     UART type 11 or 01?
+	bzs NULL2COM_2                  ; 87E2  8b0d         no: nothing to send
+	ldi ul,0x0F                     ; 87E4  6a0f         16 tries
+	rie                             ; 87E6  fdbe
+NULL2COM_1:
+	ldi a,0x00                      ; 87E8  b500
+	sjp CHAR2COM                    ; 87EA  be81bc
+	bcr NULL2COM_2                  ; 87ED  8102         sent
+	lop ul,NULL2COM_1               ; 87EF  8809
+NULL2COM_2:
+	sie                             ; 87F1  fd81
 	rtn                             ; 87F3  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $87F4 - FF 00 ... used to fill unused addresses
-; CE158_48_EXT   - Handles 2400 and 4800 buad settings
+; $87F4 - Not used
 ;------------------------------------------------------------------------------
-SEPARATOR_87F4:
-	.db 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFB, 0x00, 0xFF ; 87F4               Unused
+FILLER_87F4:
+	.db 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFB, 0x00, 0xFF ; 87F4
 	.db 0x00, 0xFF, 0x00, 0xDF      ; 87FC  00ff00df
 
 
 
 ;------------------------------------------------------------------------------
-; $8800 - BASIC Table 8800 - (First table at 8000)
-; Basically a copy of the low bank table. Special equates below to get it to build same as low bank
+; $8800 - Module header of the parallel interface: keyword table 09 "LPRT"
+; Same layout as the header at 8000; 8800-888D are the same in both banks.  The table is
+; searched first when OPN_TBL = C4.
 ;------------------------------------------------------------------------------
 B_TBL_8800:
-	.db 0x55                        ; 8800  55           Marker that BASIC Table follows
+	.db 0x55                        ; 8800  55           ROM marker
 B_TBL_8800_TNUM:
-	.db 0x09                        ; 8801  09           Table number
+	.db 0x09                        ; 8801  09           table number 9
 B_TBL_8800_NAME:
-	.db 0x4C, 0x50, 0x52, 0x54, 0x0D, 0x0D, 0x0D, 0x0D ; 8802               Table name
-B_TBL_8800_INIT:
-	ldi uh,0x01                     ; 880A  6801         Table initilization vector
-	rtn                             ; 880C  9a
-B_TBL_8800_INPUT_NUM:
-	ldi uh,0x1B                     ; 880D  681b         TAB (both tables) and table 8800's INPUT# vector: ERROR 27 (1BH) -- the manual's SETDEV note 2: TAB gives ERROR 27 while SETDEV assignments are active
-	vej 0xE0                        ; 880F  e0           Is UH "00" error message
-B_TBL_8800_PRINT_NUM:
-	jmp LPTR_TBL_PRINT_NUM          ; 8810  ba82cd       Table PRINT# vector (Jumps to MERGE)
-B_TBL_8800_JMPS:
-	.db 0x9A, 0x9A, 0x9A, 0x9A, 0x9A, 0x9A, 0x9A, 0x9A ; 8813               Unused jumps
-	.db 0x9A, 0xBA                  ; 881B  9aba
-B_TBL_8800_TRACE:
-	.dw TRCROUTINE                  ; 881D  c4af
-	.db 0xFF                        ; 881F  ff
-B_TBL_8800_A_KW:
-	.dw 0x0000                      ; 8820  0000
-B_TBL_8800_B_KW:
-	.dw 0x0000                      ; 8822  0000
-B_TBL_8800_C_KW:
-	.dw 0x8856                      ; 8824  8856
-B_TBL_8800_D_KW:
-	.dw 0x0000                      ; 8826  0000
-B_TBL_8800_E_KW:
-	.dw 0x0000                      ; 8828  0000
-B_TBL_8800_F_KW:
-	.dw 0x8862                      ; 882A  8862
-B_TBL_8800_G_KW:
-	.dw 0x0000                      ; 882C  0000
-B_TBL_8800_H_KW:
-	.dw 0x0000                      ; 882E  0000
-B_TBL_8800_I_KW:
-	.dw 0x0000                      ; 8830  0000
-B_TBL_8800_J_KW:
-	.dw 0x0000                      ; 8832  0000
-B_TBL_8800_K_KW:
-	.dw 0x0000                      ; 8834  0000
-B_TBL_8800_L_KW:
-	.dw 0x886B                      ; 8836  886b
-B_TBL_8800_M_KW:
-	.dw 0x0000                      ; 8838  0000
-B_TBL_8800_N_KW:
-	.dw 0x0000                      ; 883A  0000
-B_TBL_8800_O_KW:
-	.dw 0x0000                      ; 883C  0000
-B_TBL_8800_P_KW:
-	.dw 0x0000                      ; 883E  0000
-B_TBL_8800_Q_KW:
-	.dw 0x0000                      ; 8840  0000
-B_TBL_8800_R_KW:
-	.dw 0x0000                      ; 8842  0000
-B_TBL_8800_S_KW:
-	.dw 0x0000                      ; 8844  0000
-B_TBL_8800_T_KW:
-	.dw 0x8880                      ; 8846  8880
-B_TBL_8800_U_KW:
-	.dw 0x0000                      ; 8848  0000
-B_TBL_8800_V_KW:
-	.dw 0x0000                      ; 884A  0000
-B_TBL_8800_W_KW:
-	.dw 0x0000                      ; 884C  0000
-B_TBL_8800_X_KW:
-	.dw 0x0000                      ; 884E  0000
-B_TBL_8800_Y_KW:
-	.dw 0x0000                      ; 8850  0000
-B_TBL_8800_Z_KW:
-	.dw 0x0000                      ; 8852  0000
+	.db 0x4C, 0x50, 0x52, 0x54, 0x0D, 0x0D, 0x0D, 0x0D ; 8802               "LPRT", CR
 
 
 
 ;------------------------------------------------------------------------------
-; $8854 - Set some equates here to allow this to build the same as the low bank
-; Ctrl nibble    Ctrl nib calc            Name                  Token  Vector
+; $880A - Power-on entry (header +0A): only returns the pass counter
+; RESET_19 uses U-Reg for its return address, but (BC), the search for the next ROM,
+; needs UH = 1 "second pass, PV = 1" (the CE-150 returns 2, PV = 0).  The COM power-on
+; ends here too: command code D0 is dispatched to 880A of the high bank.
+;
+;   Entry parameters: None
+; Modified registers: UH = 01
+;   Error conditions: None
+;------------------------------------------------------------------------------
+B_TBL_8800_INIT:
+	ldi uh,0x01                     ; 880A  6801         pass counter for (BC): PV = 1
+	rtn                             ; 880C  9a
+
+
+
+;------------------------------------------------------------------------------
+; $880D - INPUT #-9 (header +0D) and TAB of both tables: ERROR 27
+; The parallel port has no input; TAB belongs to the CE-150 printer.
+;
+;   Entry parameters: None
+; Modified registers: does not return
+;   Error conditions: ERROR 27
+;------------------------------------------------------------------------------
+B_TBL_8800_INPUT_NUM:
+	ldi uh,0x1B                     ; 880D  681b         ERROR 27
+	vej 0xE0                        ; 880F  e0
+
+
+
+;------------------------------------------------------------------------------
+; $8810 - PRINT #-9 (header +10), jumped to by the system ROM
+;------------------------------------------------------------------------------
+B_TBL_8800_PRINT_NUM:
+	jmp LPTR_TBL_PRINT_NUM          ; 8810  ba82cd
+
+
+
+;------------------------------------------------------------------------------
+; $8813 - Interrupt entry (header +13): RTN, never called
+; The interrupt routine of the system ROM asks only the headers at B000, A000, 9000
+; and 8000.
+;------------------------------------------------------------------------------
+B_TBL_8800_JMPS:
+	.db 0x9A, 0x9A, 0x9A, 0x9A, 0x9A, 0x9A, 0x9A, 0x9A ; 8813               RTN; the rest is not used
+	.db 0x9A, 0xBA                  ; 881B  9aba         not used
+
+
+
+;------------------------------------------------------------------------------
+; $881D - Trace vector (header +1D)
+;------------------------------------------------------------------------------
+B_TBL_8800_TRACE:
+	.dw TRCROUTINE                  ; 881D  c4af         TRCROUTINE of the system ROM
+	.db 0xFF                        ; 881F  ff           flags: b6 set = call without argument check
+
+
+
+;------------------------------------------------------------------------------
+; $8820 - Index of the keyword table: one address per first letter, A to Z
+; It points to the 2nd letter of the first keyword with that letter; 0000H = none.
+;------------------------------------------------------------------------------
+B_TBL_8800_A_KW:
+	.dw 0x0000                      ; 8820  0000         A
+B_TBL_8800_B_KW:
+	.dw 0x0000                      ; 8822  0000         B
+B_TBL_8800_C_KW:
+	.dw 0x8856                      ; 8824  8856         C: CONSOLE
+B_TBL_8800_D_KW:
+	.dw 0x0000                      ; 8826  0000         D
+B_TBL_8800_E_KW:
+	.dw 0x0000                      ; 8828  0000         E
+B_TBL_8800_F_KW:
+	.dw 0x8862                      ; 882A  8862         F: FEED
+B_TBL_8800_G_KW:
+	.dw 0x0000                      ; 882C  0000         G
+B_TBL_8800_H_KW:
+	.dw 0x0000                      ; 882E  0000         H
+B_TBL_8800_I_KW:
+	.dw 0x0000                      ; 8830  0000         I
+B_TBL_8800_J_KW:
+	.dw 0x0000                      ; 8832  0000         J
+B_TBL_8800_K_KW:
+	.dw 0x0000                      ; 8834  0000         K
+B_TBL_8800_L_KW:
+	.dw 0x886B                      ; 8836  886b         L: LPRINT
+B_TBL_8800_M_KW:
+	.dw 0x0000                      ; 8838  0000         M
+B_TBL_8800_N_KW:
+	.dw 0x0000                      ; 883A  0000         N
+B_TBL_8800_O_KW:
+	.dw 0x0000                      ; 883C  0000         O
+B_TBL_8800_P_KW:
+	.dw 0x0000                      ; 883E  0000         P
+B_TBL_8800_Q_KW:
+	.dw 0x0000                      ; 8840  0000         Q
+B_TBL_8800_R_KW:
+	.dw 0x0000                      ; 8842  0000         R
+B_TBL_8800_S_KW:
+	.dw 0x0000                      ; 8844  0000         S
+B_TBL_8800_T_KW:
+	.dw 0x8880                      ; 8846  8880         T: TAB
+B_TBL_8800_U_KW:
+	.dw 0x0000                      ; 8848  0000         U
+B_TBL_8800_V_KW:
+	.dw 0x0000                      ; 884A  0000         V
+B_TBL_8800_W_KW:
+	.dw 0x0000                      ; 884C  0000         W
+B_TBL_8800_X_KW:
+	.dw 0x0000                      ; 884E  0000         X
+B_TBL_8800_Y_KW:
+	.dw 0x0000                      ; 8850  0000         Y
+B_TBL_8800_Z_KW:
+	.dw 0x0000                      ; 8852  0000         Z
+
+
+
+;------------------------------------------------------------------------------
+; $8854 - Keyword table of the parallel interface
+; Entry format and command codes as in the table at 8054.  All are statements for
+; programs and typed lines (attributes 10).  The tokens are the same as in the COM
+; table; FEED and CONSOLE run the same routines and look at OPN_TBL for the port.
 ;------------------------------------------------------------------------------
 B_TBL_8800_CMD_LST:
-	.db 0xD7                        ; 8854  d7
+	.db 0xD7                        ; 8854  d7           (D8, low) line length and line end
 	.db "CONSOLE"
 	.dw 0xF0B1, CONSOLE_V
-	.db 0xD4                        ; 8860  d4
+	.db 0xD4                        ; 8860  d4           (D9, low) line feeds
 	.db "FEED"
 	.dw 0xF0B0, FEED_V
-	.db 0xD6                        ; 8869  d6
+	.db 0xD6                        ; 8869  d6           (DA, low) output of values
 	.db "LPRINT"
 	.dw 0xF0B9, LPRINT_V
-	.db 0xC5                        ; 8874  c5
+	.db 0xC5                        ; 8874  c5           (DB, low) program listing
 	.db "LLIST"
 	.dw 0xF0B8, LLIST_V
-	.db 0xD3                        ; 887E  d3
+	.db 0xD3                        ; 887E  d3           880D: ERROR 27
 	.db "TAB"
 	.dw 0xF0BB, B_TBL_8800_INPUT_NUM
-	.db 0xD0                        ; 8886  d0           table end
+	.db 0xD0                        ; 8886  d0           end: attributes of TAB
 B_TBL_8800_CMD_LST_END:
-	.db 0xD0                        ; 8887  d0
+	.db 0xD0                        ; 8887  d0           not used
 
 
 
 ;------------------------------------------------------------------------------
-; $8888 - Unused on original ROM
-; Used as a jump vector for BPD command on modified ROM
+; $8888 - Not used
+; From 888E on the two banks differ; COM$ begins at 8893.
 ;------------------------------------------------------------------------------
-TABLE_8888:
-	.db 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF ; 8888               Unused
+FILLER_8888:
+	.db 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF ; 8888
 	.db 0x00, 0xFF, 0x00            ; 8890  00ff00
 
 
 
 ;------------------------------------------------------------------------------
-; $8893 - COM$ - Called from Command Vector Table at $8831
-; Arguments:
-; Output:
-; RegMod:
+; $8893 - Basic function COM$: the SETCOM setting as a string, "300,8,N,1"
+; Sets the flag for COM$ and runs the common routine in DEV_STR.
+;
+;   Entry parameters: None
+; Modified registers: as DEV$; STK_PTR_GSB_FOR (7882) = 00
+;   Error conditions: ERROR 15: string buffer full
 ;------------------------------------------------------------------------------
 COM_STR:
-	ani (STK_PTR_GSB_FOR),0x00      ; 8893  e9788200     $00 = COM$, $FF= DEV$
-	bch BRANCH_889D                 ; 8897  8e04         Branch into DEV_STR hander
+	ani (STK_PTR_GSB_FOR),0x00      ; 8893  e9788200     7882 is scratch here: 00 = COM$, FF = DEV$
+	bch DEV_STR_1                   ; 8897  8e04
 
 
 
 ;------------------------------------------------------------------------------
-; $8899 - DEV$ - Called from Command Vector Table at $8331
-; Converts SETDEV and SETCOM settings into ASCII
-; Then it POKES in either 'RPU, RTN' or just 'RTN' to 7A30 and calls it.
-; Arguments:
-; Output:
-; RegMod: Y, U, A
+; $8899 - Basic function DEV$: the SETDEV setting as a string, "KI,DO"
+; COM$ shares the code.  The text is built at 7A18 in a field of commas, so that only
+; the parts between them have to be written.  "" if no device is set or if OPN_TBL is
+; not C0: the assignments count only while the COM table is searched first.
+;
+; The exit is written to ARS (7A30) and run there: RPU, RTN.  It was meant to be only
+; RTN for a call from the high bank, but the wrong bit is tested (88F2), so the low
+; bank is selected in any case.  Harmless: all entries are the same in both banks.
+;
+;   Entry parameters: None
+; Modified registers: AR-X = string (by the system ROM), 7A18-7A31, STK_PTR_GSB_FOR,
+;                     CRLF_REG b3 = 0, X-Reg, Y-Reg, U-Reg, A; UH = 0: no error
+;   Error conditions: UH = 0FH for the system ROM: ERROR 15, string buffer full
 ;------------------------------------------------------------------------------
 DEV_STR:
-	ori (STK_PTR_GSB_FOR),0xFF      ; 8899  eb7882ff     $00 = COM$, $FF= DEV$
-BRANCH_889D:
-	ldi yl,0x2E                     ; 889D  5a2e         Set up pointer?
-	ldi yh,0x7A                     ; 889F  587a         Y = 7A2E -> in AR-W
-	ldi ul,0x15                     ; 88A1  6a15         Loop counter, 15-0 16 bytes copied
-	ldi a,0x2C                      ; 88A3  b52c         Value to be poked in $2C ','
-BRANCH_88A5:
-	sde y                           ; 88A5  53           (Y) = A. Then DEC Y. Y=7A2E~7A18, fill with 2C ','
-	lop ul,BRANCH_88A5              ; 88A6  8803         DEC UL, if borrow flag not set loop back
-	lda (STK_PTR_GSB_FOR)           ; 88A8  a57882       (STK_PTR_GSB_FOR) = $00 COM$ or $FF DEV$. Y = 7A18
-	bzr BRANCH_88BE                 ; 88AB  8911         [5] If A != 0 branch fwd. If mode is COM$ or UR$
-	sjp SETCOM2ASCII                ; 88AD  be8c4b       COM$. Converts Baud Rate setting in SETCOM to ASCII?
-	inc y                           ; 88B0  54           Y = 7A19. Leaving a ',' between
-	sjp WORDLEN2ASCII               ; 88B1  be8c71       Updates (Y) with ASCII value for Word Length, Y = 7A1A
-	inc y                           ; 88B4  54           Y = 7A1B. Leaving a ',' between
-	sjp PARITY2ASCII                ; 88B5  be8c5f       Updates (Y) with ASCII charecter for Parity, Y = 7A1C
-	inc y                           ; 88B8  54           Y = 7A1D. Leaving a ',' between
-	sjp STOPBIT2ASCII               ; 88B9  be8c7d       Updates (Y) with ASCII charecter for #Stop Bits Y = 7A1E
-	bch BRANCH_88E3                 ; 88BC  8e25         Branch fwd to display section
-BRANCH_88BE:
-	lda (SETDEV_REG)                ; 88BE  a57857       (3) Which devices are redirected to RS232 KI = 01, DO = 02, PO = 04, CI = 08, CO = 10
-	sta ul                          ; 88C1  2a           (2) UL = A = SETDEV_REG
-	lda (OPN_TBL)                   ; 88C2  a579d1       (3) OPN device code, Basic table to search first
-	cpi a,0xC0                      ; 88C5  b7c0         (2) Is OPN set to CE-158?
-	bzs BRANCH_88CB                 ; 88C7  8b02         (2) If A == C0 branch fwd
-	ldi ul,0x00                     ; 88C9  6a00         (2) [11] If OPN != CE-158 zero what was read from SETDEV_REG
-BRANCH_88CB:
-	lda ul                          ; 88CB  24           (1) A = UL = (SETDEV_REG) or $00 is OPN != $0C (OPN_TBL)
-	ldi xl,lo(TBL_SETDEV_TEXT)      ; 88CC  4ad8         (2) X = 83D8. SETDEV Command text table
-	ldi xh,hi(TBL_SETDEV_TEXT)      ; 88CE  4883         (2) Y = 7A1E
-	ldi ul,0x04                     ; 88D0  6a04         (2) [7] Loop counter, 4-0 all 5 possible SETDEV settings
-BRANCH_88D2:
-	tin                             ; 88D2  f5           (Y) = (X) then INC both X,Y. X = 83D9, Y = 7A1F
-	tin                             ; 88D3  f5           (Y) = (X) then INC both X,Y. X = 83DA, Y = 7A20
-	inc y                           ; 88D4  54           Y = Y + 1 = 7A21, leaving a ','
-	shr                             ; 88D5  d5           A = A >> 1. A = (SETDEV_REG) or $00
-	bcs BRANCH_88DB                 ; 88D6  8303         If Bit 0 (KI?) was set branch fwd
-	dec y                           ; 88D8  56           Y = 7A1F
-	dec y                           ; 88D9  56           Y - 7A1E
-	dec y                           ; 88DA  56           Y = 7A1D
-BRANCH_88DB:
-	inc x                           ; 88DB  44           X = 83DB, next text entry (DO)
-	lop ul,BRANCH_88D2              ; 88DC  880c         UL = UL - 1, loop back 'e' if Borrow Flag not set.
-	cpi yl,0x19                     ; 88DE  5e19         Y=7A19?
-	bcr BRANCH_88E3                 ; 88E0  8101         If YL < 19 branch fwd
-	dec y                           ; 88E2  56
-BRANCH_88E3:
+	ori (STK_PTR_GSB_FOR),0xFF      ; 8899  eb7882ff
+DEV_STR_1:
+	ldi yl,0x2E                     ; 889D  5a2e
+
+; Commas into 7A19-7A2E
+	ldi yh,0x7A                     ; 889F  587a
+	ldi ul,0x15                     ; 88A1  6a15         22 bytes
+	ldi a,0x2C                      ; 88A3  b52c
+DEV_STR_2:
+	sde y                           ; 88A5  53
+	lop ul,DEV_STR_2                ; 88A6  8803         ends with Y = 7A18, where the text starts
+	lda (STK_PTR_GSB_FOR)           ; 88A8  a57882       DEV$?
+	bzr DEV_STR_3                   ; 88AB  8911
+	sjp BAUD2ASCII                  ; 88AD  be8c4b       COM$: baud rate, 2-4 digits
+	inc y                           ; 88B0  54           leave a comma
+	sjp WORDLEN2ASCII               ; 88B1  be8c71       5-8
+	inc y                           ; 88B4  54
+	sjp PARITY2ASCII                ; 88B5  be8c5f       N, E or O
+	inc y                           ; 88B8  54
+	sjp STOPBIT2ASCII               ; 88B9  be8c7d       1 or 2
+	bch DEV_STR_7                   ; 88BC  8e25
+DEV_STR_3:
+	lda (SETDEV_REG)                ; 88BE  a57857       b0 KI, b1 DO, b2 PO, b3 CI, b4 CO
+
+; DEV$: the names of the devices whose bit is set
+	sta ul                          ; 88C1  2a
+	lda (OPN_TBL)                   ; 88C2  a579d1
+	cpi a,0xC0                      ; 88C5  b7c0         OPN_TBL = C0: COM table first?
+	bzs DEV_STR_4                   ; 88C7  8b02
+	ldi ul,0x00                     ; 88C9  6a00         no: as if no device were set
+DEV_STR_4:
+	lda ul                          ; 88CB  24
+	ldi xl,lo(TBL_SETDEV_TEXT)      ; 88CC  4ad8         entries of 3 bytes: name, bit
+	ldi xh,hi(TBL_SETDEV_TEXT)      ; 88CE  4883
+	ldi ul,0x04                     ; 88D0  6a04         5 devices
+DEV_STR_5:
+	tin                             ; 88D2  f5           the name ...
+	tin                             ; 88D3  f5
+	inc y                           ; 88D4  54           ... and the comma behind it
+	shr                             ; 88D5  d5           is the device set?
+	bcs DEV_STR_6                   ; 88D6  8303
+	dec y                           ; 88D8  56           no: the next name overwrites this one
+	dec y                           ; 88D9  56
+	dec y                           ; 88DA  56
+DEV_STR_6:
+	inc x                           ; 88DB  44           skip the bit in the table
+	lop ul,DEV_STR_5                ; 88DC  880c
+	cpi yl,0x19                     ; 88DE  5e19         nothing written (YL = 18)?
+	bcr DEV_STR_7                   ; 88E0  8101
+	dec y                           ; 88E2  56           drop the last comma
+DEV_STR_7:
 	lda yl                          ; 88E3  14
-	sec                             ; 88E4  fb           Set Carry
+
+; The text as a string into AR-X
+	sec                             ; 88E4  fb
 	ldi xl,lo(ARU)                  ; 88E5  4a18
-	sbc xl                          ; 88E7  00           A = A - XL, A is string length?
-	ldi xh,hi(ARU)                  ; 88E8  487a         X = 7A18
-	sjp XREG2STRBUF                 ; 88EA  bedfa1       X points to string to insert into String buffer. Branch if overflow
-	.db BRANCH_88F0-$-1             ; 88ED  02
-	ldi uh,0x00                     ; 88EE  6800
-BRANCH_88F0:
-	ldi a,0x9A                      ; 88F0  b59a
-	bii (OUTSTAT_REG),0x80          ; 88F2  ed785080     No idea what Bit7 is
-	bzr BRANCH_8901                 ; 88F6  8909         If Bit 7 is set branch fwd, to poke RTN, 9A into 7A30
-	sta (0x7A31)                    ; 88F8  ae7a31       or into 7A31
-	ani (CRLF_REG),0xF7             ; 88FB  e97855f7     Clear Bit 3. Flag for?
-	ldi a,0xE3                      ; 88FF  b5e3         RPU opcode
-BRANCH_8901:
-	sta (ARS)                       ; 8901  ae7a30       If branched here are are poking 9A RTN, else E3 SPU, 9A RTN (to swtich to low bank)
-	jmp ARS                         ; 8904  ba7a30       Were are doing RTN to what?
+	sbc xl                          ; 88E7  00           A := length = YL - 18
+	ldi xh,hi(ARU)                  ; 88E8  487a
+	sjp STR_2_STRBUF_1              ; 88EA  bedfa1       into the string buffer, CSI -> AR-X
+	.db DEV_STR_8-$-1               ; 88ED  02           error: UH = 15
+	ldi uh,0x00                     ; 88EE  6800         no error
+DEV_STR_8:
+	ldi a,0x9A                      ; 88F0  b59a         RTN
+
+; Return through RAM to the bank of the caller
+	bii (OUTSTAT_REG),0x80          ; 88F2  ed785080     *** tests b7; b3 is "called in high bank"
+	bzr DEV_STR_9                   ; 88F6  8909         b7 is normally 0: never taken
+	sta (0x7A31)                    ; 88F8  ae7a31
+	ani (CRLF_REG),0xF7             ; 88FB  e97855f7     CRLF_REG b3: 0 = low bank
+	ldi a,0xE3                      ; 88FF  b5e3         RPU: low bank
+DEV_STR_9:
+	sta (ARS)                       ; 8901  ae7a30
+	jmp ARS                         ; 8904  ba7a30       (RPU,) RTN
 
 
 
 ;------------------------------------------------------------------------------
-; $8907 - Called by command vector table by 831C
-; Sets COM parameters, i.e. SETCOM 2400,8,N,1
-; Arguments: X=$8097, Y=token
-; Output:
-; RegMod:
+; $8907 - Basic command SETCOM [baud] [,word] [,parity] [,stop]
+; Sets the data format; a part left out stays as it was.  Without arguments: 300,8,N,1.
+; The arguments can be plain text, or a string literal or string variable with the
+; same text; '=' before them is skipped.
+; Every argument is stored and sent to the UART as soon as it is read, so the ones
+; before a wrong one stay in force.
+;
+;   Entry parameters: Y-Reg -> behind the keyword
+; Modified registers: SETCOM_REG, TRACE_PARAM (788E), 7B10-7B60, the UART, the baud
+;                     rate on port C b0-b4 and port A b7; then the BASIC interpreter
+;   Error conditions: ERROR 51: value not allowed; ERROR 1: other text
 ;------------------------------------------------------------------------------
 SETCOM:
-	sjp TXT2STRBUF                  ; 8907  be89cb       Copies string arg to String buffer. (Y) points to buffer
-	bcr BRANCH_890E                 ; 890A  8102         C=0 means arguments found
-	psh x                           ; 890C  fd88         X is pointer to $8907?
-BRANCH_890E:
-	vej 0xC8                        ; 890E  c8           If not end of line, branch fwd. Look for arguments
-	.db BRANCH_8915-$-1             ; 890F  05
-	sjp SET_DEFAULT_BAUD            ; 8910  be8aa9       Use default of 300,8,N,1
-	bch BRANCH_895E                 ; 8913  8e49         Exit, go back to Start of BASIC
-BRANCH_8915:
-	vej 0xC4                        ; 8915  c4           Check tokens/char in U-Reg
-	.db 0x3D                        ; 8916  3d           if not 3D '=' branch fwd BRANCH_8919
-	.db BRANCH_8919-$-1             ; 8917  01
-	vej 0xC0                        ; 8918  c0           load next character/token to U-Reg
-BRANCH_8919:
-	vej 0xC4                        ; 8919  c4           Check tokens/char in U-Reg if not 2C ',' branch fwd BRANCH_8920
+	sjp TXT2STRBUF                  ; 8907  be89cb       C = 1: a string, Y -> its text at 7B10
+	bcr SETCOM_1                    ; 890A  8102
+	psh x                           ; 890C  fd88         X -> program text behind the string
+SETCOM_1:
+	vej 0xC8                        ; 890E  c8           no argument?
+	.db SETCOM_2-$-1                ; 890F  05
+	sjp SET_DEFAULT_BAUD            ; 8910  be8aa9       yes: 300,8,N,1
+	bch SETCOM_13                   ; 8913  8e49
+SETCOM_2:
+	vej 0xC4                        ; 8915  c4           '=' is optional
+	.db 0x3D                        ; 8916  3d
+	.db SETCOM_3-$-1                ; 8917  01
+	vej 0xC0                        ; 8918  c0           skip it
+SETCOM_3:
+	vej 0xC4                        ; 8919  c4           ',': baud rate left out
 	.db 0x2C                        ; 891A  2c
-	.db BRANCH_8920-$-1             ; 891B  04
-	vej 0xC8                        ; 891C  c8           If not at end of line, branch fwd BRANCH_892E
-	.db BRANCH_892E-$-1             ; 891D  10
-	bch BRANCH_895E                 ; 891E  8e3e         Exit, go back to Start of BASIC
-BRANCH_8920:
-	vej 0xC6                        ; 8920  c6           Decrements Y-Reg by 2 bytes for tokens, 1 byte for characters in U-Reg
-	sjp PARSE_BAUD                  ; 8921  be8acf       Creates an int from text? BAUD
-	bcs BRANCH_89BC                 ; 8924  8396         If PARSE_BAUD returned C=1, failure, borrow exit
-	vej 0xC8                        ; 8926  c8           If not at end of line, branch fwd BRANCH_892E
-	.db BRANCH_892A-$-1             ; 8927  02
-	bch BRANCH_895E                 ; 8928  8e34         Exit, go back to Start of BASIC
-BRANCH_892A:
-	vej 0xC4                        ; 892A  c4           Check tokens/char in U-Reg if not 2C ',' branch fwd BRANCH_89C0
+	.db SETCOM_4-$-1                ; 891B  04
+	vej 0xC8                        ; 891C  c8           end behind the ',': done
+	.db SETCOM_6-$-1                ; 891D  10
+	bch SETCOM_13                   ; 891E  8e3e
+SETCOM_4:
+	vej 0xC6                        ; 8920  c6           Y back onto the first digit
+	sjp PARSE_BAUD                  ; 8921  be8acf
+	bcs SETDEV_10                   ; 8924  8396         ERROR 51
+	vej 0xC8                        ; 8926  c8           end?
+	.db SETCOM_5-$-1                ; 8927  02
+	bch SETCOM_13                   ; 8928  8e34
+SETCOM_5:
+	vej 0xC4                        ; 892A  c4           must be ',', else ERROR 1
 	.db 0x2C                        ; 892B  2c
-	.db BRANCH_89C0-$-1             ; 892C  93
-	vej 0xC0                        ; 892D  c0           load next character/token to U-Reg
-BRANCH_892E:
-	vej 0xC4                        ; 892E  c4           Check tokens/char in U-Reg if not ',' branch fwd BRANCH_8935
+	.db SETDEV_11-$-1               ; 892C  93
+	vej 0xC0                        ; 892D  c0           next character
+SETCOM_6:
+	vej 0xC4                        ; 892E  c4           ',': left out
 	.db 0x2C                        ; 892F  2c
-	.db BRANCH_8935-$-1             ; 8930  04
-	vej 0xC8                        ; 8931  c8           If not at end of line, branch fwd BRANCH_8943
-	.db BRANCH_8943-$-1             ; 8932  10
-	bch BRANCH_895E                 ; 8933  8e29         Exit, go back to Start of BASIC
-BRANCH_8935:
-	vej 0xC6                        ; 8935  c6           Decrements Y-Reg by 2 bytes for tokens 1 byte for characters in U-Reg
-	sjp PARSE_WORDLEN               ; 8936  be8b02       Parse Word Length argument
-	bcs BRANCH_89BC                 ; 8939  8381         Carry set in sub = Failure
-	vej 0xC8                        ; 893B  c8           If following character not end to command sequence/line branch fwd BRANCH_893F
-	.db BRANCH_893F-$-1             ; 893C  02
-	bch BRANCH_895E                 ; 893D  8e1f         Exit, go back to Start of BASIC
-BRANCH_893F:
-	vej 0xC4                        ; 893F  c4           Check tokens/char in U-Reg if not 2C ',' branch fwd BRANCH_89C0
+	.db SETCOM_7-$-1                ; 8930  04
+	vej 0xC8                        ; 8931  c8           end: done; else on with the parity
+	.db SETCOM_9-$-1                ; 8932  10
+	bch SETCOM_13                   ; 8933  8e29
+SETCOM_7:
+	vej 0xC6                        ; 8935  c6
+
+; Word length
+	sjp PARSE_WORDLEN               ; 8936  be8b02       5-8
+	bcs SETDEV_10                   ; 8939  8381         ERROR 51
+	vej 0xC8                        ; 893B  c8           end?
+	.db SETCOM_8-$-1                ; 893C  02
+	bch SETCOM_13                   ; 893D  8e1f
+SETCOM_8:
+	vej 0xC4                        ; 893F  c4           must be ',', else ERROR 1
 	.db 0x2C                        ; 8940  2c
-	.db BRANCH_89C0-$-1             ; 8941  7e
-	vej 0xC0                        ; 8942  c0           load next character/token to U-Reg
-BRANCH_8943:
-	vej 0xC4                        ; 8943  c4           Check tokens/char in U-Reg if not 2C ',' branch fwd BRANCH_894B
+	.db SETDEV_11-$-1               ; 8941  7e
+	vej 0xC0                        ; 8942  c0
+SETCOM_9:
+	vej 0xC4                        ; 8943  c4           ',': left out
 	.db 0x2C                        ; 8944  2c
-	.db BRANCH_894B-$-1             ; 8945  05
-	vej 0xC8                        ; 8946  c8           If following character not end to command sequence/line branch fwd BRANCH_89B6
-	.db BRANCH_89B6-$-1             ; 8947  6e           Processes Stop Bits
-	nop                             ; 8948  38           Does what it says on the tin
-	bch BRANCH_895E                 ; 8949  8e13         Exit, go back to Start of BASIC
-BRANCH_894B:
-	vej 0xC6                        ; 894B  c6           Decrements Y-Reg by 2 bytes for tokens 1 byte for characters in U-Reg
-	sjp PARSE_PARITY                ; 894C  be8b1f       Parity Charater parsing
-	bcs BRANCH_89BC                 ; 894F  836b         Carry set in sub = Failure
-	vej 0xC8                        ; 8951  c8           If following character not end to command sequence/line branch fwd BRANCH_8955
-	.db BRANCH_8955-$-1             ; 8952  02
-	bch BRANCH_895E                 ; 8953  8e09         Exit, go back to Start of BASIC
-BRANCH_8955:
-	vej 0xC4                        ; 8955  c4           Check tokens/char in U-Reg if not 2C ',' branch fwd n
+	.db SETCOM_10-$-1               ; 8945  05
+	vej 0xC8                        ; 8946  c8           end: done; else on with the stop bits
+	.db SETDEV_9-$-1                ; 8947  6e
+	nop                             ; 8948  38           no purpose
+	bch SETCOM_13                   ; 8949  8e13
+SETCOM_10:
+	vej 0xC6                        ; 894B  c6
+
+; Parity
+	sjp PARSE_PARITY                ; 894C  be8b1f       N, E or O
+	bcs SETDEV_10                   ; 894F  836b         ERROR 51
+	vej 0xC8                        ; 8951  c8           end?
+	.db SETCOM_11-$-1               ; 8952  02
+	bch SETCOM_13                   ; 8953  8e09
+SETCOM_11:
+	vej 0xC4                        ; 8955  c4           must be ',', else ERROR 1
 	.db 0x2C                        ; 8956  2c
-	.db BRANCH_89C0-$-1             ; 8957  68
-	vej 0xC8                        ; 8958  c8           If following character not end to command sequence/line branch fwd BRANCH_89B6
-	.db BRANCH_89B6-$-1             ; 8959  5c           Processes Stop Bits
-	bch BRANCH_895E                 ; 895A  8e02         Unconditional branch fwd (exit)
-BRANCH_895C:
-	vej 0xC8                        ; 895C  c8           If following character not end to command sequence/line branch fwd BRANCH_89C0
-	.db BRANCH_89C0-$-1             ; 895D  62
-BRANCH_895E:
-	dec y                           ; 895E  56
-	lda (TRACE)                     ; 895F  a5788e
-	vzs 0xE2                        ; 8962  cbe2         If Z set, i.e. no TRACE, jump to Start of Basic Interpreter
-	pop y                           ; 8964  fd1a         Get original Y back, what is it? Realted to TRACE?
-	vej 0xE2                        ; 8966  e2           Start of Basic Interpreter
+	.db SETDEV_11-$-1               ; 8957  68
+	vej 0xC8                        ; 8958  c8           a ',' at the end is accepted
+	.db SETDEV_9-$-1                ; 8959  5c
+	bch SETCOM_13                   ; 895A  8e02
+SETCOM_12:
+	vej 0xC8                        ; 895C  c8           text behind the last argument: ERROR 1
+	.db SETDEV_11-$-1               ; 895D  62
+SETCOM_13:
+	dec y                           ; 895E  56           Y back onto the end character
+
+; End of SETCOM and SETDEV
+	lda (TRACE_PARAM)               ; 895F  a5788e       were the arguments a string?
+	vzs 0xE2                        ; 8962  cbe2         no: next statement
+	pop y                           ; 8964  fd1a         Y -> program text behind the string
+	vej 0xE2                        ; 8966  e2           next statement
 
 
 
 ;------------------------------------------------------------------------------
-; $8967 - SEPARATOR_8967 - 00 FF used to fill in used areas
+; $8967 - Not used
 ;------------------------------------------------------------------------------
-SEPARATOR_8967:
+FILLER_8967:
 	.db 0xFF                        ; 8967  ff
 
 
 
 ;------------------------------------------------------------------------------
-; $8968 - SETDEV - Called by command vector table by 831C
-; Arguments: X=$8968, Y=token
-; Output:
-; RegMod: A, U, X, Y
+; $8968 - Basic command SETDEV [device [,device ...]]: devices that use the serial port
+; KI keyboard input, DO display output, PO printer output, CI and CO cassette input and
+; output.  They are bits b0-b4 of SETDEV_REG.  The command sets OPN_TBL to C0, so that
+; the COM table is searched first, and without arguments back to 60, the system ROM.
+; The arguments can also be a string, as in SETCOM; '=' before them is skipped.
+; The old setting is cleared first: an error leaves the devices read so far.
+;
+;   Entry parameters: Y-Reg -> behind the keyword
+; Modified registers: SETDEV_REG b0-b4, OPN_TBL, TRACE_PARAM (788E), 7B10-7B60; then
+;                     the BASIC interpreter
+;   Error conditions: ERROR 51: unknown device; ERROR 1: other text behind a name
 ;------------------------------------------------------------------------------
-HB_SETDEV:
-	sjp TXT2STRBUF                  ; 8968  be89cb       Copies string argument into string buffer
-	ani (SETDEV_REG),0xE0           ; 896B  e97857e0     (SETDEV_REG) = (SETDEV_REG) & E0, clears bits 4-0 KI = 01, DO = 02, PO = 04, CI = 08, CO = 10
-	bcr BRANCH_8973                 ; 896F  8102         C=0 means string not found, I.E. CI used instead of "CI"
-	psh x                           ; 8971  fd88         String arg used, i.e. "CI". X is pointer to CSI
-BRANCH_8973:
-	vej 0xC8                        ; 8973  c8           If following character not end to command sequence/line branch fwd BRANCH_897C
-	.db BRANCH_897C-$-1             ; 8974  07
-	ldi a,0x60                      ; 8975  b560         60 = LCD
-	sta (OPN_TBL)                   ; 8977  ae79d1       (OPN_TBL) Idicates which BASIC table to parse first
-	bch BRANCH_895E                 ; 897A  9e1e         Unconditional branch back, borrow exit from SETCOM
-BRANCH_897C:
-	vej 0xC4                        ; 897C  c4           Check tokens/char in U-Reg if not 3D '=' branch fwd BRANCH_8980
+SETDEV:
+	sjp TXT2STRBUF                  ; 8968  be89cb       C = 1: a string, Y -> its text at 7B10
+	ani (SETDEV_REG),0xE0           ; 896B  e97857e0     no device; b7, b6 UART type, b5 stay
+	bcr SETDEV_1                    ; 896F  8102
+	psh x                           ; 8971  fd88         X -> program text behind the string
+SETDEV_1:
+	vej 0xC8                        ; 8973  c8           no argument?
+	.db SETDEV_2-$-1                ; 8974  07
+	ldi a,0x60                      ; 8975  b560         system ROM table first
+	sta (OPN_TBL)                   ; 8977  ae79d1
+	bch SETCOM_13                   ; 897A  9e1e
+SETDEV_2:
+	vej 0xC4                        ; 897C  c4           '=' is optional
 	.db 0x3D                        ; 897D  3d
-	.db BRANCH_8980-$-1             ; 897E  01
-	vej 0xC0                        ; 897F  c0           load next character/token to U-Reg
-BRANCH_8980:
-	vej 0xC6                        ; 8980  c6           Decrements Y-Reg by 2 bytes for tokens 1 byte for characters in U-Reg
-BRANCH_8981:
+	.db SETDEV_3-$-1                ; 897E  01
+	vej 0xC0                        ; 897F  c0           skip it
+SETDEV_3:
+	vej 0xC6                        ; 8980  c6           back onto the first letter
+SETDEV_4:
 	ldi xl,lo(TBL_SETDEV_TEXT)      ; 8981  4ad8
-	ldi xh,hi(TBL_SETDEV_TEXT)      ; 8983  4883         X = 83D8 = TBL_SETDEV_TEXT
-	vej 0xC0                        ; 8985  c0           load next character/token to U-Reg
-	bcs BRANCH_89BC                 ; 8986  8334         Carry set means token found
-	lda ul                          ; 8988  24           Character loaded via (C0)
-	psh a                           ; 8989  fdc8         save it
-	vej 0xC0                        ; 898B  c0           load next character/token to U-Reg
-	pop a                           ; 898C  fd8a         A = first character loaded
-	bcs BRANCH_89BC                 ; 898E  832c         Carry set = token loaded
-	sta uh                          ; 8990  28           UH = first character, UL = second character
-BRANCH_8991:
-	lda uh                          ; 8991  a4           1st char = 1st char of table? X = $83D8
-	cin                             ; 8992  f7           FLAGS = A CMP (X), INC X.
-	bzr BRANCH_89AE                 ; 8993  8919         If A != (X) branch fwd
-	lda ul                          ; 8995  24           2nd char
-	cin                             ; 8996  f7           FLAGS = A CPI (X),INC X
-	bzr BRANCH_89AF                 ; 8997  8916         If A != (X) branch fwd
-	lda (x)                         ; 8999  05           Both chars matched so pull SETDEV bit value from table
-	ora (SETDEV_REG)                ; 899A  ab7857       ORs it in
-	sta (SETDEV_REG)                ; 899D  ae7857       and saves it KI = 01, DO = 02, PO = 04, CI = 08, CO = 10
-	ldi a,0xC0                      ; 89A0  b5c0
-	sta (OPN_TBL)                   ; 89A2  ae79d1       (OPN_TBL) Parse CE-158 BASIC tables first
-	vej 0xC8                        ; 89A5  c8           If following character not end to command sequence/line branch fwd BRANCH_89A9
-	.db BRANCH_89A9-$-1             ; 89A6  02
-	bch BRANCH_895E                 ; 89A7  9e4b         Unconditional branch back
-BRANCH_89A9:
-	vej 0xC4                        ; 89A9  c4           Check tokens/char in U-Reg if not 2C ',' branch fwd n
+
+; One device name: two letters, compared with the table at 83D8
+	ldi xh,hi(TBL_SETDEV_TEXT)      ; 8983  4883
+	vej 0xC0                        ; 8985  c0
+	bcs SETDEV_10                   ; 8986  8334         a token: ERROR 51
+	lda ul                          ; 8988  24           first letter
+	psh a                           ; 8989  fdc8
+	vej 0xC0                        ; 898B  c0           second letter
+	pop a                           ; 898C  fd8a
+	bcs SETDEV_10                   ; 898E  832c         a token: ERROR 51
+	sta uh                          ; 8990  28           UH = first letter, UL = second
+SETDEV_5:
+	lda uh                          ; 8991  a4           first letter?
+	cin                             ; 8992  f7
+	bzr SETDEV_7                    ; 8993  8919
+	lda ul                          ; 8995  24           second letter?
+	cin                             ; 8996  f7
+	bzr SETDEV_8                    ; 8997  8916
+	lda (x)                         ; 8999  05           found: its bit in SETDEV_REG
+	ora (SETDEV_REG)                ; 899A  ab7857
+	sta (SETDEV_REG)                ; 899D  ae7857
+	ldi a,0xC0                      ; 89A0  b5c0         COM table first
+	sta (OPN_TBL)                   ; 89A2  ae79d1
+	vej 0xC8                        ; 89A5  c8           end?
+	.db SETDEV_6-$-1                ; 89A6  02
+	bch SETCOM_13                   ; 89A7  9e4b
+SETDEV_6:
+	vej 0xC4                        ; 89A9  c4           must be ',', else ERROR 1
 	.db 0x2C                        ; 89AA  2c
-	.db BRANCH_89C0-$-1             ; 89AB  14           Error exit
-	bch BRANCH_8981                 ; 89AC  9e2d         Unconditional jump back. *** Why start over?
-BRANCH_89AE:
-	inc x                           ; 89AE  44           X = X + 1
-BRANCH_89AF:
-	inc x                           ; 89AF  44           X = X + 1
-	cpi xl,lo(TBL_1854_CFG)         ; 89B0  4ee7         X is TBL_SETDEV_TEXT $E7/$E1 is LB beginning of last row of table
-	bcr BRANCH_8991                 ; 89B2  9123         If XL < E7 branch back, try again for a match?
-	bch BRANCH_89BC                 ; 89B4  8e06         Unconditional jump fwd
-BRANCH_89B6:
-	vej 0xC6                        ; 89B6  c6           Decrements Y-Reg by 2- for tokens in U-Reg/ 1 byte for characters in U-Reg
-	sjp PARSE_STOPBITS              ; 89B7  be8b11       Parse Stop Bits
-	bcr BRANCH_895C                 ; 89BA  9160         Exit?
-BRANCH_89BC:
-	ldi uh,0x33                     ; 89BC  6833         ERROR 51 (33H): improper SETCOM / SETDEV parameter (manual: error codes)
-	bch BRANCH_89C2                 ; 89BE  8e02         Unconditional jump fwd
-BRANCH_89C0:
-	ldi uh,0x01                     ; 89C0  6801         Failure code?
-BRANCH_89C2:
-	dec y                           ; 89C2  56
-	lda (TRACE)                     ; 89C3  a5788e
-	vzs 0xE0                        ; 89C6  cbe0         If Z set, i.e. trace not set, Jump Indicates if UH is not "00" error message
-	pop y                           ; 89C8  fd1a         Does FFE0 use Y? Might be original X we pushed, used for error address?
-	vej 0xE0                        ; 89CA  e0           Indicates if UH is not "00" error message
+	.db SETDEV_11-$-1               ; 89AB  14
+	bch SETDEV_4                    ; 89AC  9e2d         next device
+SETDEV_7:
+	inc x                           ; 89AE  44           skip the second letter
+SETDEV_8:
+	inc x                           ; 89AF  44           skip the bit
+	cpi xl,lo(TBL_8251_MODE)        ; 89B0  4ee7         83E7 = end of the table
+	bcr SETDEV_5                    ; 89B2  9123
+	bch SETDEV_10                   ; 89B4  8e06         not found: ERROR 51
+SETDEV_9:
+	vej 0xC6                        ; 89B6  c6           Y back onto the digit
+
+; SETCOM: stop bits
+	sjp PARSE_STOPBITS              ; 89B7  be8b11       1 or 2
+	bcr SETCOM_12                   ; 89BA  9160         right: only the end may follow
+SETDEV_10:
+	ldi uh,0x33                     ; 89BC  6833         ERROR 51
+	bch SETDEV_12                   ; 89BE  8e02
+SETDEV_11:
+	ldi uh,0x01                     ; 89C0  6801         ERROR 1
+SETDEV_12:
+	dec y                           ; 89C2  56           Y back onto the character
+	lda (TRACE_PARAM)               ; 89C3  a5788e       were the arguments a string?
+	vzs 0xE0                        ; 89C6  cbe0         no: the error, Y shows its place
+	pop y                           ; 89C8  fd1a         Y -> program text behind the string
+	vej 0xE0                        ; 89CA  e0           the error
 
 
 
 ;------------------------------------------------------------------------------
-; $89CB - copies text from constant or string variable to the String buffer
-; Arguments: (8968) X=$8068, Y=token, (8907) X=$8097, Y=token
-; Output: Text into String Buffer, 0D delimited. C=0 if string not found.
-; RegMod: A,X,Y
+; $89CB - Copies a string argument into the string buffer, with 0DH behind it
+; So SETCOM and SETDEV read a string like program text.  TRACE_PARAM serves as flag;
+; the system ROM sets it again before each call of a trace routine.
+;
+;   Entry parameters: Y-Reg -> the argument
+; Modified registers: C = 1 a string: Y-Reg = 7B10 -> the text, X-Reg -> program text
+;                     behind the string, TRACE_PARAM = FF;
+;                     C = 0 none: Y-Reg unchanged, TRACE_PARAM = 00; U-Reg, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 TXT2STRBUF:
-	vmj 0x36                        ; 89CB  cd36         Stores CSI of text constant or text variable in AR-X (C=1). If no string is detected, C=0
-	ani (TRACE),0x00                ; 89CD  e9788e00     Clear all bits, flag for no string?
-	bcr BRANCH_89EE                 ; 89D1  811b         Carry reset - No string
-	psh y                           ; 89D3  fd98         Save Y. Y-REG is token of calling function
-	ori (TRACE),0xFF                ; 89D5  eb788eff     Set all bits, flag for string?
-	vej 0xDC                        ; 89D9  dc           Loads CSI from AR-X: (X) Address, UL & A length.
-	ldi yl,lo(STR_BUF)              ; 89DA  5a10         CSI = 'Character String Information'
-	ldi yh,hi(STR_BUF)              ; 89DC  587b         $7B10 - STRING BUFFER Byte 0 Start
-	bzs BRANCH_89E5                 ; 89DE  8b05         Skip if length in UL is zero
-	dec a                           ; 89E0  df           A = A - 1. A is string length.
-	sta ul                          ; 89E1  2a           Loop counter
-BRANCH_89E2:
-	tin                             ; 89E2  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_89E2              ; 89E3  8803         UL = UL - 1, loop back 'e' if Borrow Flag not set
-BRANCH_89E5:
-	ldi a,0x0D                      ; 89E5  b50d         0D = CR
-	sta (y)                         ; 89E7  1e           (Y) = A, add CR to end of string
-	ldi yl,0x10                     ; 89E8  5a10         Set Y back to start of buffer
-	pop x                           ; 89EA  fd0a         X=token of calling function?
-	sec                             ; 89EC  fb           Set Carry Flag
-	rtn                             ; 89ED  9a           Return
-BRANCH_89EE:
-	stx y                           ; 89EE  fd5a         Y = X. Y-REG is address of calling function.
-	rtn                             ; 89F0  9a           Return
+	vmj 0x36                        ; 89CB  cd36         string literal or variable? CSI -> AR-X
+	ani (TRACE_PARAM),0x00          ; 89CD  e9788e00     flag: no string; Carry is kept
+	bcr TXT2STRBUF_3                ; 89D1  811b
+	psh y                           ; 89D3  fd98         behind the string
+	ori (TRACE_PARAM),0xFF          ; 89D5  eb788eff     flag: string
+	vej 0xDC                        ; 89D9  dc           X -> text, A := length, Z = 1 for ""
+	ldi yl,lo(STR_BUF)              ; 89DA  5a10
+	ldi yh,hi(STR_BUF)              ; 89DC  587b
+	bzs TXT2STRBUF_2                ; 89DE  8b05
+	dec a                           ; 89E0  df
+	sta ul                          ; 89E1  2a
+TXT2STRBUF_1:
+	tin                             ; 89E2  f5
+	lop ul,TXT2STRBUF_1             ; 89E3  8803
+TXT2STRBUF_2:
+	ldi a,0x0D                      ; 89E5  b50d         end of the "line"
+	sta (y)                         ; 89E7  1e
+	ldi yl,0x10                     ; 89E8  5a10         back to 7B10
+	pop x                           ; 89EA  fd0a         program text behind the string
+	sec                             ; 89EC  fb
+	rtn                             ; 89ED  9a
+TXT2STRBUF_3:
+	stx y                           ; 89EE  fd5a         (36) left the old Y in X
+	rtn                             ; 89F0  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $89F1 - 00 FF fills unused space
+; $89F1 - Not used
 ;------------------------------------------------------------------------------
-SEPARATOR_89F1:
-	.db 0xFF, 0x00, 0xFF, 0x00      ; 89F1  ff00ff00     Not used
+FILLER_89F1:
+	.db 0xFF, 0x00, 0xFF, 0x00      ; 89F1  ff00ff00
 
 
 
 ;------------------------------------------------------------------------------
-; $89F5 - Called from Command Vector Table
-; Alt entry at 8A07 - Called from JMP_9ED0:9F13
-; Parses something and resets UART?
-; Arguments: X-REG=$89F5, Y-REG Token
-; Output:
-; RegMod: A
+; $89F5 - Basic command TRANSMIT BREAK,n: sends a BREAK signal
+; The length is (n + 1) * 15.625 ms.
+;
+;   Entry parameters: Y-Reg -> behind the keyword
+; Modified registers: as SEND_BREAK; then the BASIC interpreter
+;   Error conditions: ERROR 1: not BREAK and ','; ERROR 17: string; ERROR 19: n not
+;                     1-255; errors of the expression
 ;------------------------------------------------------------------------------
 TRANSMIT:
-	vej 0xC2                        ; 89F5  c2           If next token is not 'F0 B3' (BREAK), branch fwd BRANCH_8A05
-	.dw 0xF0B3                      ; 89F6  f0b3         'F0 B3' is the BREAK token
-	.db BRANCH_8A05-$-1             ; 89F8  0c
-	vej 0xC2                        ; 89F9  c2           If next character is not 2C ',', branch fwd BRANCH_8A05
+	vej 0xC2                        ; 89F5  c2           token of BREAK? no: ERROR 1
+	.dw 0xF0B3                      ; 89F6  f0b3
+	.db TRANSMIT_1-$-1              ; 89F8  0c
+	vej 0xC2                        ; 89F9  c2           ','? no: ERROR 1
 	.db 0x2C                        ; 89FA  2c
-	.db BRANCH_8A05-$-1             ; 89FB  09
-	vej 0xDE                        ; 89FC  de           Calculate formula which Y-Reg points to, pass result to AR-X. Jump FWD (n) if error
-	.db BRANCH_8A06-$-1             ; 89FD  08
-	vej 0xD0                        ; 89FE  d0           Convert AR-X to integer & load to U-Reg. 09 is range. Range exceeded: Branch fwd BRANCH_8A06
+	.db TRANSMIT_1-$-1              ; 89FB  09
+	vej 0xDE                        ; 89FC  de           n -> AR-X
+	.db TRANSMIT_2-$-1              ; 89FD  08
+	vej 0xD0                        ; 89FE  d0           range 1-255
 	.db 0x09                        ; 89FF  09
-	.db BRANCH_8A06-$-1             ; 8A00  05
-	sjp UNKNOWN_8A07                ; 8A01  be8a07
-	vej 0xE2                        ; 8A04  e2           Start of Basic Interpreter, i.e. EXIT
+	.db TRANSMIT_2-$-1              ; 8A00  05
+	sjp SEND_BREAK                  ; 8A01  be8a07
+	vej 0xE2                        ; 8A04  e2           next statement
+TRANSMIT_1:
+	vej 0xE4                        ; 8A05  e4           ERROR 1
+TRANSMIT_2:
+	vej 0xE0                        ; 8A06  e0           error from UH
 
 
 
 ;------------------------------------------------------------------------------
-; $8A05 - Error handeling
-;------------------------------------------------------------------------------
-BRANCH_8A05:
-	vej 0xE4                        ; 8A05  e4           Output error 1 and return to the editor
-BRANCH_8A06:
-	vej 0xE0                        ; 8A06  e0           Is UH "00" error message
-
-
-
-;------------------------------------------------------------------------------
-; $8A07 - UNKNOWN_8A07 -
-; Parses something and resets UART?
-; Arguments:
-; Output:
-; RegMod: A
-;------------------------------------------------------------------------------
-UNKNOWN_8A07:
-	ldi a,0x0D                      ; 8A07  b50d         0D = CR
-	sta (STK_PTR_GSB_FOR)           ; 8A09  ae7882       Used for flags
-	sjp HB_CFG_URT_LPT              ; 8A0C  be8b72       Sets D201 which is UART config register
-	vej 0xF4                        ; 8A0F  f4           Loads U-Reg with 16-bit value from address (ARX + 5)
-	.dw 0x7A05                      ; 8A10  7a05
-	sjp TIMEDELAY                   ; 8A12  bee88c       Time delay 15,625 ms * Number from U-Reg. BREAK is possible.
-	ani (STK_PTR_GSB_FOR),0x00      ; 8A15  e9788200     Used for flags, clear it
-	sjp HB_CFG_URT_LPT              ; 8A19  be8b72       Sets D201 which is UART config register
-	jmp NULL2COM                    ; 8A1C  ba87de       Sends a 00 to RS232 if SETDEV_REG Bit is set, then RTN
-
-
-
-;------------------------------------------------------------------------------
-; $8A1F - 00 FF filles unused space
-;------------------------------------------------------------------------------
-SEPARATOR_8A1F:
-	.db 0xFF                        ; 8A1F  ff           Unused
-
-
-
-;------------------------------------------------------------------------------
-; $8A20 - POKED into Sytem RAM by PORTS_UPDATE to read a value in from (A297) with SPC reset
-;                   A297 is in CE-150 ROM
-; Arguments:
-; Output: A = (A297)
-; RegMod: A
+; $8A07 - Sends a BREAK signal on the serial port
+; Sets the BREAK bit of the UART (b6 of the CDP1854 control word), waits and clears it
+; again.  The BREAK key ends the wait.  At last a character 00 is sent.  The flag 0D
+; is also the BREAK command of the 8251-like UART.
 ;
-; RELOC_8A20: (in RAM)
+;   Entry parameters: (7A05, 7A06) = length - 1, in units of 15.625 ms
+; Modified registers: STK_PTR_GSB_FOR (7882) = 00, U-Reg, X-Reg, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-RELOC_CODE_8A20:
-	.db 0xFD, 0xBE                  ; 8A20  fdbe         7A26: rie  (7A26) Disable interrupts
-	.db 0xB8                        ; 8A22  b8           7A28: rpv  (7A28) Reset PV Banks out CE-158, banks in CE-150
-	.db 0xA5, 0xA2, 0x97            ; 8A23  a5a297       7A29: lda (0xA297)  (7A29) $A297Something in CE-150? CE-150 ROM has $6D
-	.db 0xA8                        ; 8A26  a8           7A2C: spv  (7A2C) Set PV, bank back in CE-158
-	.db 0xFD, 0x81                  ; 8A27  fd81         7A2D: sie  (7A2D) Enable interrupts
-	.db 0x9A                        ; 8A29  9a           7A2F: rtn  (7A2F) Done
+SEND_BREAK:
+	ldi a,0x0D                      ; 8A07  b50d         flag for UART_CONFIG: BREAK
+	sta (STK_PTR_GSB_FOR)           ; 8A09  ae7882
+	sjp UART_CONFIG                 ; 8A0C  be8b72       UART control word with BREAK (b6)
+	vej 0xF4                        ; 8A0F  f4           U := n as an integer, from AR-X
+	.dw 0x7A05                      ; 8A10  7a05
+	sjp TIME_DELAY                  ; 8A12  bee88c       (n + 1) * 15.625 ms
+	ani (STK_PTR_GSB_FOR),0x00      ; 8A15  e9788200     flag: normal operation
+	sjp UART_CONFIG                 ; 8A19  be8b72       the control word without BREAK
+	jmp NULL2COM                    ; 8A1C  ba87de       send 00
 
 
 
 ;------------------------------------------------------------------------------
-; $8A2A - Called from 82F8, 8E02, 8E34
-; Pokes code from RELOC_CODE_8A20 above into 7A26 and calls it. Checks for something in CE-150
-; May update lh5811 ports and do other INIT realted stuff
-; Seems to set BAUD and/or DTR/RTS each time too
-; Arguments: X = Address BASIC Table pointed to, Y = token
-; Output:
-; RegMod: A, UH
+; $8A1F - Not used
+;------------------------------------------------------------------------------
+FILLER_8A1F:
+	.db 0xFF                        ; 8A1F  ff
+
+
+
+;------------------------------------------------------------------------------
+; $8A20 - Reads a byte of the CE-150's ROM; runs at 7A26 in RAM
+; Copied there by PORTS_UPDATE, because RPV switches this ROM off.  A297 holds 6D in
+; the CE-150 (the distance of a branch), so the byte serves as its signature.
+;
+;   Entry parameters: None
+; Modified registers: A = (A297), Z; interrupts enabled
+;   Error conditions: None
+;------------------------------------------------------------------------------
+RELOC_CE150_PROBE:
+	.db 0xFD, 0xBE                  ; 8A20  fdbe         7A26: rie  interrupts off
+	.db 0xB8                        ; 8A22  b8           7A28: rpv  PV = 0: CE-150 ROM at A000
+	.db 0xA5, 0xA2, 0x97            ; 8A23  a5a297       7A29: lda (0xA297)  A := (A297)
+	.db 0xA8                        ; 8A26  a8           7A2C: spv  PV = 1: CE-158 again
+	.db 0xFD, 0x81                  ; 8A27  fd81         7A2D: sie  interrupts on
+	.db 0x9A                        ; 8A29  9a           7A2F: rtn
+
+
+
+;------------------------------------------------------------------------------
+; $8A2A - Sets up the ports and the UART, if that is still to be done
+; Called before every command and twice by the terminal program.  Work is done only on
+; the first call after CE158_REG_79DE b4 was cleared (power-on), or on every call if
+; an unknown device is found at A297, see below.  Which case it is goes into
+; TRACE_PARAM (788E), for INIT_REGS too:
+;   b0 = 1: SETCOM, SETDEV and CONSOLE settings are kept, 0: default values
+;   b7 = 0: power-on, the battery is tested
+;
+; The byte at A297 tells what is plugged in at PV = 0, kept in ZONE_REG: 6D = CE-150
+; (b6), 00 = another device (b5), anything else = none.
+;
+;   Entry parameters: XL = command code (D0 = power-on)
+; Modified registers: 79FA = RTN, port C b7 = 1, 7A26-7A2F, ZONE_REG b7-b5, X-Reg,
+;                     U-Reg, A, C; with set-up also the LH5811, the UART, TRACE_PARAM,
+;                     STK_PTR_GSB_FOR, 7850-7858; Y is kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 PORTS_UPDATE:
-	ldi a,0x9A                      ; 8A2A  b59a         RTN?
-	sta (CE158_REG_79FA)            ; 8A2C  ae79fa       79FA~79FE used by CE-158
-	ori #(CE158_PRT_C),0x80         ; 8A2F  fdebd00880   Paper Feed key (ME1)
-	psh x                           ; 8A34  fd88         Command Code in X already pushed in MAIN_ENTRY
-	ldi xl,0x29                     ; 8A36  4a29         RELOC_CODE_8A20 end address (copies backwards)
-	ldi xh,0x8A                     ; 8A38  488a         X = 8A29. Set up to copy to sytem RAM
-	ldi ul,0x2F                     ; 8A3A  6a2f         End address of destination System RAM address
-	ldi uh,hi(ARW)                  ; 8A3C  687a         U = 7A2F. 7A26 to 7A2F in AR-W
-BRANCH_8A3E:
-	lde x                           ; 8A3E  47           A = (X) then X = X - 1. A = (8A29)
-	sta (u)                         ; 8A3F  2e           Copy 8A20->8A29 from ROM to 7A26 to 7A2F (AR-W) in RAM
-	dec ul                          ; 8A40  62           values: FD BE,  B8,   A5 A2 97,  A8, FD 81, 9A
-	cpi ul,0x26                     ; 8A41  6e26         REI, RPV, LDA (A297), SPV,   SEI, RTN
-	bcs BRANCH_8A3E                 ; 8A43  9307         Branch back to finish the copying
-	ldi xl,lo(ZONE_REG)             ; 8A45  4a56
-	ldi xh,hi(ZONE_REG)             ; 8A47  4878         X = 7856 = ZONE_REG Bits 4-0 used for ZONE
-	ani (x),0x1F                    ; 8A49  491f         X = (ZONE_REG) & 1F, zeros bits 7-5 of value in ZONE_REG
-	sjp 0x7A26                      ; 8A4B  be7a26       Call (A297) sub poked in above. No CE-150,  No CE-158 A297=FF. No CE-150, Yes CE-158 A297=F7 Yes CE-150, Yes CE-158 A297=6D
-	bzr BRANCH_8A52                 ; 8A4E  8902         Branch fwd if (A297) was not zero
-	ori (x),0x20                    ; 8A50  4b20         Set Bit 5 (ZONE_REG) CE-150 mystery ROM
-BRANCH_8A52:
-	cpi a,0x6D                      ; 8A52  b76d         Compare t0 $6D, CE-150 and CE-158
-	bzr BRANCH_8A58                 ; 8A54  8902         If A != 6D.
-	ori (x),0x40                    ; 8A56  4b40         (ZONE_REG) Sets Bit6, has CE-150
+	ldi a,0x9A                      ; 8A2A  b59a         RTN: no interrupt routine yet
+	sta (CE158_REG_79FA)            ; 8A2C  ae79fa       target of JMP 79FA at 8013
+	ori #(CE158_PRT_C),0x80         ; 8A2F  fdebd00880   port C b7 := 1 (INIT of the printer?)
+	psh x                           ; 8A34  fd88         XL = command code
+
+; Look for a CE-150
+	ldi xl,0x29                     ; 8A36  4a29         from 8A29 down ...
+	ldi xh,0x8A                     ; 8A38  488a
+	ldi ul,0x2F                     ; 8A3A  6a2f         ... to 7A2F-7A26
+	ldi uh,hi(ARW)                  ; 8A3C  687a
+PORTS_UPDATE_1:
+	lde x                           ; 8A3E  47
+	sta (u)                         ; 8A3F  2e
+	dec ul                          ; 8A40  62
+	cpi ul,0x26                     ; 8A41  6e26
+	bcs PORTS_UPDATE_1              ; 8A43  9307
+	ldi xl,lo(ZONE_REG)             ; 8A45  4a56         X -> ZONE_REG for the next steps
+	ldi xh,hi(ZONE_REG)             ; 8A47  4878
+	ani (x),0x1F                    ; 8A49  491f         only the ZONE value stays
+	sjp 0x7A26                      ; 8A4B  be7a26       A := (A297) with PV = 0
+	bzr PORTS_UPDATE_2              ; 8A4E  8902         00?
+	ori (x),0x20                    ; 8A50  4b20         b5: unknown device
+PORTS_UPDATE_2:
+	cpi a,0x6D                      ; 8A52  b76d         the byte in the CE-150's ROM?
+	bzr PORTS_UPDATE_3              ; 8A54  8902
+	ori (x),0x40                    ; 8A56  4b40         b6: CE-150
+PORTS_UPDATE_3:
+	pop u                           ; 8A58  fd2a         UL = command code
+
+; Ports set up already?
+	ldi uh,0xD0                     ; 8A5A  68d0         U = D0xx: registers of the LH5811 (ME1)
+	bii (CE158_REG_79DE),0x10       ; 8A5C  ed79de10     ports set up before?
+	bzs PORTS_UPDATE_4              ; 8A60  8b19         no
+	bii (x),0x20                    ; 8A62  4d20         the unknown device?
+	bzs PARSE_BAUD_3                ; 8A64  8b83         no: nothing to do
+
+; With the unknown device the port directions are written again every time
+	ldi ul,0x0D                     ; 8A66  6a0d         DDR B
+	ldi a,0x7F                      ; 8A68  b57f         b7 BUSY input, b0-b6 data output
+	sta #(u)                        ; 8A6A  fd2e         DDR B := 7F
+	dec u                           ; 8A6C  66
+	ldi a,0xC3                      ; 8A6D  b5c3         b0 DTR, b1 RTS, b6, b7 output
+	sta #(u)                        ; 8A6F  fd2e         DDR A := C3
+	dec u                           ; 8A71  66
+	dec u                           ; 8A72  66
+	ani #(u),0x00                   ; 8A73  fd6900       interrupt mask := 0, all off
+	sta (TRACE_PARAM)               ; 8A76  ae788e       C3: b0 = 1 keep the settings, b7 = 1
+	bch PORTS_UPDATE_7              ; 8A79  8e25
+PORTS_UPDATE_4:
+	ori (CE158_REG_79DE),0x10       ; 8A7B  eb79de10     ports are set up from now on
+
+; First call after power-on
+	ldi a,0xFE                      ; 8A7F  b5fe         FE: default values, no battery test
+	cpi ul,0xD0                     ; 8A81  6ed0         called by the power-on entry?
+	bzr PORTS_UPDATE_5              ; 8A83  8905
+	lda (ARV)                       ; 8A85  a57a20       start code of the system ROM
+	ani a,0x01                      ; 8A88  b901         b0 = 1: auto power-off, keep the settings
+PORTS_UPDATE_5:
+	sta (TRACE_PARAM)               ; 8A8A  ae788e
+	ldi xl,lo(CE158_IOREG_INIT)     ; 8A8D  4ab0         9 bytes for D00F down to D007
+	ldi xh,hi(CE158_IOREG_INIT)     ; 8A8F  4883
+	ldi ul,0x0F                     ; 8A91  6a0f
+PORTS_UPDATE_6:
+	lin x                           ; 8A93  45           port B FF, port A FF (DTR, RTS inactive),
+	sta #(u)                        ; 8A94  fd2e         DDR B 7F, DDR A 03, IF 00, MSK 00,
+	dec ul                          ; 8A96  62           D009 00, port C A0, D007 00
+	cpi ul,0x07                     ; 8A97  6e07
+	bcs PORTS_UPDATE_6              ; 8A99  9308
+	ldi ul,0x56                     ; 8A9B  6a56         UL := 56, for 7856 downwards
+	sjp INIT_REGS                   ; 8A9D  be9f75       X = 83B9: default values
+PORTS_UPDATE_7:
+	sjp SET_DTR_RTS                 ; 8AA0  be9fd0       as given by OUTSTAT_REG b0, b1
+
+; Both ways: modem lines, then data format and baud rate
+	bii (TRACE_PARAM),0x01          ; 8AA3  ed788e01     keep the SETCOM setting?
+	bzr SETCOM_APPLY                ; 8AA7  8994         yes: only set up the UART with it
 
 
 
 ;------------------------------------------------------------------------------
-; $8A58 - this section seems to set PORT_A and PORT_B directions
-;------------------------------------------------------------------------------
-BRANCH_8A58:
-	pop u                           ; 8A58  fd2a         Pops original X into U. Command code now in UL.
-	ldi uh,0xD0                     ; 8A5A  68d0         Changes High Byte to D0. D0 + Command Code (see $82EC)
-	bii (CE158_REG_79DE),0x10       ; 8A5C  ed79de10     Test Bit4 ***what is this register
-	bzs BRANCH_8A7B                 ; 8A60  8b19         Brach fwd if Bit4 was not set
-	bii (x),0x20                    ; 8A62  4d20         (ZONE_REG) Bit5. (CE-150 mystery ROM)
-	bzs BRANCH_8AE9                 ; 8A64  8b83         If Bit5 not set branch fwd, borrow a return
-	ldi ul,0x0D                     ; 8A66  6a0d         U = D00D (CE158_PRT_B_DIR)
-	ldi a,0x7F                      ; 8A68  b57f         Load A with 7F to send to address
-	sta #(u)                        ; 8A6A  fd2e         pointed to by (U), D00D (CE158_PRT_B_DIR) $7F
-	dec u                           ; 8A6C  66           DEC U pointer to   D00C (CE158_PRT_A_DIR)
-	ldi a,0xC3                      ; 8A6D  b5c3         Load A with C3 to send to address
-	sta #(u)                        ; 8A6F  fd2e         pointed to by (U), D00C (CE158_PRT_A_DIR) $C3
-	dec u                           ; 8A71  66           U = D00B
-	dec u                           ; 8A72  66           U = D00A, (CE158_MSK_REG)
-	ani #(u),0x00                   ; 8A73  fd6900       Clear D00A
-	sta (TRACE)                     ; 8A76  ae788e       (A still C3?)
-	bch BRANCH_8AA0                 ; 8A79  8e25         Unconditional fwd branch
-BRANCH_8A7B:
-	ori (CE158_REG_79DE),0x10       ; 8A7B  eb79de10     Set bit 4
-	ldi a,0xFE                      ; 8A7F  b5fe         FE used by BZR+ branch
-	cpi ul,0xD0                     ; 8A81  6ed0         FLAGS = UL & D0. Command code D0=INIT command
-	bzr BRANCH_8A8A                 ; 8A83  8905         If UL != D0 branch fwd
-
-; INIT code?
-	lda (ARV)                       ; 8A85  a57a20       A = (AR-V)
-	ani a,0x01                      ; 8A88  b901         A = A & 01, mask off all but bit 0
-BRANCH_8A8A:
-	sta (TRACE)                     ; 8A8A  ae788e       (TRACE) = A. A = (ARV) & 01 (INIT Cmd) or A = FE (else)
-	ldi xl,lo(CE158_IOREG_INIT)     ; 8A8D  4ab0
-	ldi xh,hi(CE158_IOREG_INIT)     ; 8A8F  4883         X = 83B0 = CE158_IOREG_INIT
-	ldi ul,0x0F                     ; 8A91  6a0f         U = D00F = CE158_PRT_B
-BRANCH_8A93:
-	lin x                           ; 8A93  45           A = (X) &then X = X + 1. X=83B1
-	sta #(u)                        ; 8A94  fd2e         (U) = A. U = D00F
-	dec ul                          ; 8A96  62           Copies 8 bytes from X = 83B0-83B7 to U = D00F-D008
-	cpi ul,0x07                     ; 8A97  6e07         Inits CE-158 lh5811 IO registers. Bytes: FF FF 7F 03 00 00 00 A0
-	bcs BRANCH_8A93                 ; 8A99  9308         If UL > 07 branch back, = 7 we are done (On exit X=83B9, U=D007)
-	ldi ul,0x56                     ; 8A9B  6a56         U = D056, X = 83B9 (83B8 value not used yet)
-	sjp SUB_9F75                    ; 8A9D  be9f75       Initializes some CE-158 registers
-BRANCH_8AA0:
-	sjp SET_DTR_RTS                 ; 8AA0  be9fd0       Sets DTR/RTS based on OUTSTAT_REG
-	bii (TRACE),0x01                ; 8AA3  ed788e01     FLAGS = (TRACE) & 01, mask all but bit 0 off
-	bzr HB_CFG_URT_BD               ; 8AA7  8994         If bit 0 in (TRACE) set, branch fwd Branch fwd, set BAUD rate, then return
-
-
-
-;------------------------------------------------------------------------------
-; $8AA9 - SET_DEFAULT_BAUD -
+; $8AA9 - Sets the default data format 300,8,N,1 (99H)
+;
+;   Entry parameters: None
+; Modified registers: as SETCOM_STORE
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 SET_DEFAULT_BAUD:
-	ldi a,0x99                      ; 8AA9  b599         300,8,N,1 default setting
-	bch BRANCH_8B3A                 ; 8AAB  8e8d         Branch fwd, set BAUD rate, then return
+	ldi a,0x99                      ; 8AA9  b599         b7-b5 = 4: 300, b4 b3 = 11: 8 bits, N
+	bch SETCOM_STORE                ; 8AAB  8e8d         store and set up the UART
 
 
 
 ;------------------------------------------------------------------------------
-; $8AAD - Called from SUB_8D04:8EDA
-; Not sure what this does. Searches through TBL_BAUD at $83C0
-; Part of terminal program?
-; Arguments:
-; Output:
-; RegMod: A, X
+; $8AAD - Terminal program: takes over the text typed for a menu item
+; Item codes are even numbers, the same as for the menu texts (TERMTXT_2INBUF):
+;   16 BUFFER LENGTH   18 BAUD RATE   1A WORD LENGTH   1C PARITY   1E STOP BITS
+;   20 and above: text of a function key or of AUTO SIGN, stored as a reserve key
+;
+;   Entry parameters: ERR_TOP_H (78B6) = item code, Y-Reg -> text, X-Reg -> behind it,
+;                     (7884) = reserve key code for 20 and above
+; Modified registers: the setting, U-Reg, X-Reg, Y-Reg, A; C = 0: done
+;   Error conditions: C = 1: value not allowed or no room
 ;------------------------------------------------------------------------------
-PORTS_UPDATE_ALT_E2:
-	lda (ERR_TOP_H)                 ; 8AAD  a578b6       Used as unknown flags
-	sec                             ; 8AB0  fb           Set Carry Flag
-	sbi a,0x16                      ; 8AB1  b116         A = A - 16
-	bcr BRANCH_8AC2                 ; 8AB3  810d         If A < 16 Branch fwd, Return
-	cpi a,0x0A                      ; 8AB5  b70a         A 0~E9 at this point
-	bcs BRANCH_8AC6                 ; 8AB7  830d         A >= 0A Branch fwd, else A < 0A
-	sjp SUB_86F0_ALT_E1             ; 8AB9  be86f6       Calculates a new address to set P to, uses U, X, A
-DATA_8ABC:
-	.db 0x05                        ; 8ABC  05           off stack to know where this data table starts.
-	.db BRANCH_8AC2_1-$-1           ; 8ABD  05
-	.db PARSE_BAUD-$-1              ; 8ABE  10
-	.db PARSE_WORDLEN-$-1           ; 8ABF  42
-	.db PARSE_PARITY-$-1            ; 8AC0  5e
-	.db PARSE_STOPBITS-$-1          ; 8AC1  4f
-BRANCH_8AC2:
+SETUP_STORE_ITEM:
+	lda (ERR_TOP_H)                 ; 8AAD  a578b6
+	sec                             ; 8AB0  fb
+	sbi a,0x16                      ; 8AB1  b116
+	bcr SETUP_STORE_ITEM_1          ; 8AB3  810d         below 16: ON / OFF item, C = 0
+	cpi a,0x0A                      ; 8AB5  b70a         20 or above?
+	bcs SETUP_STORE_ITEM_3          ; 8AB7  830d
+	sjp JUMP_TABLE                  ; 8AB9  be86f6       jump by A / 2 through the table
+
+
+
+;------------------------------------------------------------------------------
+; $8ABC - Distances for JUMP_TABLE: count, then one per item
+; The targets return to 8AC2 behind the table, with their Carry.
+;------------------------------------------------------------------------------
+TBL_SETUP_STORE:
+	.db 0x05                        ; 8ABC  05           5 items
+	.db SETUP_STORE_ITEM_2-$-1      ; 8ABD  05           16: buffer length
+	.db PARSE_BAUD-$-1              ; 8ABE  10           18: baud rate
+	.db PARSE_WORDLEN-$-1           ; 8ABF  42           1A: word length
+	.db PARSE_PARITY-$-1            ; 8AC0  5e           1C: parity
+	.db PARSE_STOPBITS-$-1          ; 8AC1  4f           1E: stop bits
+SETUP_STORE_ITEM_1:
 	rtn                             ; 8AC2  9a
+SETUP_STORE_ITEM_2:
+	jmp SETUP_BUFFER_LEN            ; 8AC3  ba8790
+SETUP_STORE_ITEM_3:
+	lda xl                          ; 8AC6  04           A := length of the text (C = 1)
 
-; Jumped to from 8709 vector calculation
-BRANCH_8AC2_1:
-	jmp JMP_8790                    ; 8AC3  ba8790
-BRANCH_8AC6:
-	lda xl                          ; 8AC6  04           Not sure what X or Y is here
-	sbc yl                          ; 8AC7  10           A = XL - YL
-	ldx y                           ; 8AC8  fd18         Transfer Y to X
-	vmj 0x24                        ; 8ACA  cd24         Sends address from X-Reg as CSI, format "D0 XH XL length" to AR-X
-	jmp TXFR_RSV_KEY                ; 8ACC  baced0       Transfers reserve key assignment to reserve storage area
+; Function key or AUTO SIGN
+	sbc yl                          ; 8AC7  10
+	ldx y                           ; 8AC8  fd18         X := start of the text
+	vmj 0x24                        ; 8ACA  cd24         as a string into AR-X
+	jmp TXFR_RSV_KEY                ; 8ACC  baced0       store it, C = 1: no room
 
 
 
 ;------------------------------------------------------------------------------
-; $8ACF - PARSE_BAUD
-; Arguments: from 8709 X = 8ACF, Y = Token
-; Output:
-; RegMod: A, X ; 8AD5 V2
+; $8ACF - Reads a baud rate and sets it
+; 50, 100, 110, 200, 300, 600, 1200 or 2400; the number may have any form that
+; BCD_Y2ARX reads, fractions are cut off.
+;
+;   Entry parameters: Y-Reg -> digits
+; Modified registers: C = 0: SETCOM_REG b7-b5, the UART and the baud rate;
+;                     Y-Reg behind the number, AR-X, U-Reg, X-Reg, A
+;   Error conditions: C = 1: not one of these rates, nothing changed
 ;------------------------------------------------------------------------------
 PARSE_BAUD:
-	ldi ul,0x50                     ; 8ACF  6a50         Length argument for BCD_Y2ARX
-	sjp BCD_Y2ARX                   ; 8AD1  bed14f       Pass BCD number pointed to by Y-Reg to AR-X
-	.db BRANCH_8B2B-$-1             ; 8AD4  56
-	vej 0xD0                        ; 8AD5  d0           Convert AR-X to INT & load to U-Reg. 06 is range. If range exceeded: Branch fwd
-	.db 0x06                        ; 8AD6  06           Limit values to < 32769
-	.db BRANCH_8B2B-$-1             ; 8AD7  53
-	ldi xl,lo(TBL_BAUD)             ; 8AD8  4ac0
-	ldi xh,hi(TBL_BAUD)             ; 8ADA  4883         X = 83C0, 'TBL_BAUD'
+	ldi ul,0x50                     ; 8ACF  6a50         at most 80 characters
+	sjp BCD_Y2ARX                   ; 8AD1  bed14f       number -> AR-X
+	.db PARSE_PARITY_1-$-1          ; 8AD4  56           exponent too large: C = 1
+	vej 0xD0                        ; 8AD5  d0           U := number, 0-32767
+	.db 0x06                        ; 8AD6  06
+	.db PARSE_PARITY_1-$-1          ; 8AD7  53           not in range: C = 1
+	ldi xl,lo(TBL_BAUD)             ; 8AD8  4ac0         8 rates, high byte first
+	ldi xh,hi(TBL_BAUD)             ; 8ADA  4883
+PARSE_BAUD_1:
+	lin x                           ; 8ADC  45
+	cpa uh                          ; 8ADD  a6           high byte?
+	bzr PARSE_BAUD_2                ; 8ADE  8904
+	lda (x)                         ; 8AE0  05
+	cpa ul                          ; 8AE1  26           low byte?
+	bzs PARSE_BAUD_4                ; 8AE2  8b06         found
+PARSE_BAUD_2:
+	inc x                           ; 8AE4  44           next rate
+	cpi xl,0xD0                     ; 8AE5  4ed0         end of the table?
+	bcr PARSE_BAUD_1                ; 8AE7  910d
+PARSE_BAUD_3:
+	rtn                             ; 8AE9  9a           yes: C = 1; also the exit of PORTS_UPDATE
+PARSE_BAUD_4:
+	lda xl                          ; 8AEA  04           XL = C1 + 2 * index
+	sbi a,0xC1                      ; 8AEB  b1c1         A := 2 * index
+	aex                             ; 8AED  f1           index in b7-b5
+	ani (SETCOM_REG),0x1F           ; 8AEE  e978581f
+	bch SETCOM_MERGE                ; 8AF2  8e43
+PARSE_BAUD_5:
+	ldi ul,0x50                     ; 8AF4  6a50
 
-
-
-;------------------------------------------------------------------------------
-; $8ADC - 100   110    200    300    600    1200   2400   4800
-;            50    100    110    200    300    600    1200   2400
-;------------------------------------------------------------------------------
-BRANCH_8ADC:
-	lin x                           ; 8ADC  45           A = (X) then INC X.   X=83C1
-	cpa uh                          ; 8ADD  a6           U is INT version of argument
-	bzr BRANCH_8AE4                 ; 8ADE  8904         Branch fwd if A != UH
-	lda (x)                         ; 8AE0  05           A = (X)               83C1
-	cpa ul                          ; 8AE1  26           What is U used for here?
-	bzs BRANCH_8AEA                 ; 8AE2  8b06         Branch fwd if A = UL
-BRANCH_8AE4:
-	inc x                           ; 8AE4  44           X = 83C2
-	cpi xl,0xD0                     ; 8AE5  4ed0         Check for end of table: XL Orig: $D0, Mod: $C4
-	bcr BRANCH_8ADC                 ; 8AE7  910d         Brach back if XL < D0
-BRANCH_8AE9:
-	rtn                             ; 8AE9  9a           Return if match not found?
-BRANCH_8AEA:
-	lda xl                          ; 8AEA  04           LB of last adddress read. X >= 8C31?, A >= 31?
-	sbi a,0xC1                      ; 8AEB  b1c1         Distance of match from end of first data pair
-	aex                             ; 8AED  f1           Swap hi and low nibbles of Accumulator. 3 2 1 0 7 6 5 4
-	ani (SETCOM_REG),0x1F           ; 8AEE  e978581f     Keeps Bits 7-5. Bits 0,1 Parity. Bit 2 Stop Bit. Bits 3,4 Word Length. Bits 5,6,7 Baud.
-	bch BRANCH_8B37                 ; 8AF2  8e43         Branch fwd if any bits 7-6-5 not set
-BRANCH_8AEA_1:
-	ldi ul,0x50                     ; 8AF4  6a50         Length of second argument?
-	sjp BCD_Y2ARX                   ; 8AF6  bed14f       Pass decimal number which Y points to AR-X. Jump in case of error
-	.db BRANCH_8B2B-$-1             ; 8AF9  31
-	vej 0xD0                        ; 8AFA  d0           Convert AR-X to INT & load to U. 08 specifies the range. If range exceeded: Branch fwd n
+; Not reached: reads a number 0-255 into ON_ERR_ADD_L (78B9)
+	sjp BCD_Y2ARX                   ; 8AF6  bed14f
+	.db PARSE_PARITY_1-$-1          ; 8AF9  31           error: C = 1
+	vej 0xD0                        ; 8AFA  d0           range 0-255
 	.db 0x08                        ; 8AFB  08
-	.db BRANCH_8B2B-$-1             ; 8AFC  2e
-	sta (ON_ERR_ADD_L)              ; 8AFD  ae78b9       (ON_ERR_ADD_H) = A
-	rec                             ; 8B00  f9           Reset Carry Flag = success
+	.db PARSE_PARITY_1-$-1          ; 8AFC  2e
+	sta (ON_ERR_ADD_L)              ; 8AFD  ae78b9
+	rec                             ; 8B00  f9           C = 0: right
 	rtn                             ; 8B01  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8B02 - ; Called from 8936
-; Parse and set SETCOM settings
-; Arguments: A, (SETCOM)
-; Output:
-; RegMod: A, X
+; $8B02 - Reads a word length 5-8 and sets it
+;
+;   Entry parameters: Y-Reg -> digit
+; Modified registers: C = 0: SETCOM_REG b4 b3, the UART and the baud rate; Y-Reg
+;                     behind the digit, U-Reg, X-Reg, A
+;   Error conditions: C = 1: other character, nothing changed
 ;------------------------------------------------------------------------------
 PARSE_WORDLEN:
-	vmj 0x02                        ; 8B02  cd02         Load next token/character into U, A = UL
-	.db 0x35                        ; 8B04  35           check if (UL) in interval n1-n2. If not branch n3
-	.db 0x39                        ; 8B05  39           $35-$39: 5,6,7,9 i.e. Word length
-	.db BRANCH_8B2B-$-1             ; 8B06  24
-	sbi a,0x34                      ; 8B07  b134         A = A - 34. Convert ASCII # to int
-	aex                             ; 8B09  f1           Swap hi and low nibbles of A. If A = 08 then A = 80
-	shr                             ; 8B0A  d5           A = A >> 1. A = 80 >> = 40
-	ani (SETCOM_REG),0xE7           ; 8B0B  e97858e7     Bits 0,1 Parity. Bit 2 Stop Bit. Bits 3,4 Word Length. Bits 5,6,7 Baud.
-	bch BRANCH_8B37                 ; 8B0F  8e26         Unconditional branch fwd. Argument in A
+	vmj 0x02                        ; 8B02  cd02         '5' to '8'?
+	.db 0x35                        ; 8B04  35
+	.db 0x39                        ; 8B05  39
+	.db PARSE_PARITY_1-$-1          ; 8B06  24           no: C = 1
+	sbi a,0x34                      ; 8B07  b134         A := 0-3 (C = 0 from the test)
+	aex                             ; 8B09  f1
+	shr                             ; 8B0A  d5           into b4 b3
+	ani (SETCOM_REG),0xE7           ; 8B0B  e97858e7
+	bch SETCOM_MERGE                ; 8B0F  8e26
+
+
+
+;------------------------------------------------------------------------------
+; $8B11 - Reads the number of stop bits, 1 or 2, and sets it
+;
+;   Entry parameters: Y-Reg -> digit
+; Modified registers: C = 0: SETCOM_REG b2, the UART and the baud rate; Y-Reg behind
+;                     the digit, U-Reg, X-Reg, A
+;   Error conditions: C = 1: other character, nothing changed
+;------------------------------------------------------------------------------
 PARSE_STOPBITS:
-	vmj 0x02                        ; 8B11  cd02         Load next token/character into U-Reg, A = UL
-	.db 0x31                        ; 8B13  31           check whether value in UL in interval n1-n2. If not branch n3
-	.db 0x33                        ; 8B14  33           $31-$33: 1,2,3 i.e. Stop Bits
-	.db BRANCH_8B2B-$-1             ; 8B15  15
-	ani a,0x02                      ; 8B16  b902         Keep Bit 1.
-	shl                             ; 8B18  d9           A = A << 1. Shifted through Carry, 0 into LSB
-	ani (SETCOM_REG),0xFB           ; 8B19  e97858fb     clear Bit 2, Stop Bit. Bits 3,4 cleared above. Bits 0,1 Parity. Bit 2 Stop Bit. Bits 3,4 Word Length. Bits 5,6,7 Baud.
-	bch BRANCH_8B37                 ; 8B1D  8e18         Unconditional branch fwd. Argument in A
+	vmj 0x02                        ; 8B11  cd02         '1' or '2'?
+	.db 0x31                        ; 8B13  31
+	.db 0x33                        ; 8B14  33
+	.db PARSE_PARITY_1-$-1          ; 8B15  15           no: C = 1
+	ani a,0x02                      ; 8B16  b902         '1' -> 0, '2' -> 2
+	shl                             ; 8B18  d9           b2 = 1: 2 stop bits
+	ani (SETCOM_REG),0xFB           ; 8B19  e97858fb
+	bch SETCOM_MERGE                ; 8B1D  8e18
+
+
+
+;------------------------------------------------------------------------------
+; $8B1F - Reads the parity, N, E or O, and sets it
+;
+;   Entry parameters: Y-Reg -> letter
+; Modified registers: C = 0: SETCOM_REG b1 b0, the UART and the baud rate; Y-Reg
+;                     behind the letter, U-Reg, X-Reg, A
+;   Error conditions: C = 1: other character, nothing changed
+;------------------------------------------------------------------------------
 PARSE_PARITY:
-	vej 0xC0                        ; 8B1F  c0           load next character/token into U-Reg
-	bcs BRANCH_8B2B                 ; 8B20  8309         Branch fwd if Carry set, i.e. error from sub
-	vmj 0x34                        ; 8B22  cd34         A 'Switch-Case' type of function
-	.db 0x02                        ; 8B24  02           0-2 cases. Bits 0,1 Parity. Bit 2 Stop Bit. Bits 3,4 Word Length. Bits 5,6,7 Baud.
-	.db 0x4E                        ; 8B25  4e           If UL is 4E, 'N', branch fwd to 8B2E
-	.db BRANCH_8B2E-$-1             ; 8B26  07
-	.db 0x45                        ; 8B27  45           If UL is 45, 'E', branch fwd to 8B2F
-	.db BRANCH_8B2F-$-1             ; 8B28  06
-	.db 0x4F                        ; 8B29  4f           If UL is 4F, 'O', branch fwd to 8B2D
-	.db BRANCH_8B2D-$-1             ; 8B2A  02
-BRANCH_8B2B:
-	sec                             ; 8B2B  fb           Set carry flag
-	rtn                             ; 8B2C  9a           SEC = Failure
-BRANCH_8B2D:
-	rec                             ; 8B2D  f9
-BRANCH_8B2E:
-	rec                             ; 8B2E  f9           Reset Carry Flag
-BRANCH_8B2F:
-	sec                             ; 8B2F  fb           EVEN parity
-	lda xl                          ; 8B30  04           XL is LB or address branched to 8B2D, 8B2E, 8B2F
+	vej 0xC0                        ; 8B1F  c0
+	bcs PARSE_PARITY_1              ; 8B20  8309         a token
+	vmj 0x34                        ; 8B22  cd34         branch by the letter
+	.db 0x02                        ; 8B24  02           3 tests
+	.db 0x4E                        ; 8B25  4e           'N'
+	.db PARSE_PARITY_3-$-1          ; 8B26  07
+	.db 0x45                        ; 8B27  45           'E'
+	.db PARSE_PARITY_4-$-1          ; 8B28  06
+	.db 0x4F                        ; 8B29  4f           'O'
+	.db PARSE_PARITY_2-$-1          ; 8B2A  02
+PARSE_PARITY_1:
+	sec                             ; 8B2B  fb           wrong value, for all PARSE_ routines
+	rtn                             ; 8B2C  9a
+PARSE_PARITY_2:
+	rec                             ; 8B2D  f9           O (REC is only a filler)
+PARSE_PARITY_3:
+	rec                             ; 8B2E  f9           N
+PARSE_PARITY_4:
+	sec                             ; 8B2F  fb           E
 
-; SBI	    A,$2D                           ; A = A - 2D. ODD = 0, NONE = 1, EVEN = 2
-	sbi a,lo(BRANCH_8B2D)           ; 8B31  b12d         A = A - 2D. ODD = 0, NONE = 1, EVEN = 2 ***
-	ani (SETCOM_REG),0xFC           ; 8B33  e97858fc     Clear Bits 0,1. Parity
-BRANCH_8B37:
-	ora (SETCOM_REG)                ; 8B37  ab7858       A = A | (SETCOM_REG). ORs in any changes from Word lenght, Stop bits, Parity
-BRANCH_8B3A:
-	sta (SETCOM_REG)                ; 8B3A  ae7858       (SETCOM_REG) = A. Stores changes back to SETCOM
+; XL is the low byte of the target, so it tells the letter
+	lda xl                          ; 8B30  04
+	sbi a,lo(PARSE_PARITY_2)        ; 8B31  b12d         0 = odd, 1 = none, 2 = even
+	ani (SETCOM_REG),0xFC           ; 8B33  e97858fc
 
 
 
 ;------------------------------------------------------------------------------
-; $8B3D - HB_CFG_URT_BD -
+; $8B37 - Adds the new bits in A to SETCOM_REG and sets up the UART
+; Common end of the PARSE_ routines; the field was cleared before.
+;
+;   Entry parameters: A = new bits
+; Modified registers: as SETCOM_STORE
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-HB_CFG_URT_BD:
-	ani (STK_PTR_GSB_FOR),0x00      ; 8B3D  e9788200     Clear
-	sjp HB_CFG_URT_LPT              ; 8B41  be8b72       Sets D201 which is a UART config register
-	lda (SETCOM_REG)                ; 8B44  a57858       A = (SETCOM_REG)
-	aex                             ; 8B47  f1           Swap hi and low nibbles of Accumulator. 3 2 1 0 7 6 5 4
-	ani a,0x0E                      ; 8B48  b90e         Keep x x x x 7 6 5 x of (SETCOM), i.e. BAUD
-	shr                             ; 8B4A  d5           A = A >> 1. x x x x x 7 6 5 of SETCOM
-	ldi xl,lo(TBL_WORDLEN)          ; 8B4B  4ad0
-	ldi xh,hi(TBL_WORDLEN)          ; 8B4D  4883         X = 83D0, TBL_WORDLEN                         A = 0, 50 BUAD
-	adr x                           ; 8B4F  fdca         X = X + A. Offset into TBL_WORDLEN            X = 83D0 + 0
-	lda (x)                         ; 8B51  05           A = (X).                                              A = 99
-	ori #(CE158_PRT_A_DIR),0xC0     ; 8B52  fdebd00cc0   Bits 6,7 output, Baud rate select, PC0-4 also (ME1)
-	sec                             ; 8B57  fb           Set carry flag
-	ror                             ; 8B58  d1           A = A >> 1. Carry into bit 7, bit 0 into Carry        A = CC, C = 1
-	bcs BRANCH_8B62                 ; 8B59  8307         Branch fwd if Bit 0 was a 1
-	ani #(CE158_PRT_A),0x7F         ; 8B5B  fde9d00e7f   Clear bit 7 (ME1)
-	bch BRANCH_8B67                 ; 8B60  8e05         If all Bits 6-0 in clear, branch fwd
-BRANCH_8B62:
-	ori #(CE158_PRT_A),0x80         ; 8B62  fdebd00e80   (ME1). Set Bit 7
-BRANCH_8B67:
-	sta #(CE158_PRT_C)              ; 8B67  fdaed008     Set rest of Baud rate bits (ME1)
-	ani #(CE158_PRT_A),0xBF         ; 8B6B  fde9d00ebf   Clear Bit 6
-	rec                             ; 8B70  f9           Reset carry flag = success
-	rtn                             ; 8B71  9a           Return
+SETCOM_MERGE:
+	ora (SETCOM_REG)                ; 8B37  ab7858
 
 
 
 ;------------------------------------------------------------------------------
-; $8B72 - Called from 8B41,
-; Configures UART
-; Arguments:
-; Output:
-; RegMod: U, A, X
+; $8B3A - Stores a data format in SETCOM_REG and sets up the UART
+;   b7-b5 baud rate: 0-7 = 50, 100, 110, 200, 300, 600, 1200, 2400
+;   b4 b3 word length: 0-3 = 5-8 bits      b2 stop bits: 0 = 1, 1 = 2
+;   b1 b0 parity: 00 odd, 01 none, 10 even
+; b4-b0 are the bits of the CDP1854 control word as they are.
+;
+;   Entry parameters: A = data format
+; Modified registers: SETCOM_REG, the rest as SETCOM_APPLY
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-HB_CFG_URT_LPT:
-	ldi ul,lo(CE158_UART_REGW)      ; 8B72  6a01
-	rie                             ; 8B74  fdbe         Disable interrupts
-	ldi uh,hi(CE158_UART_REGW)      ; 8B76  68d2         U = D201 = CE158_UART_REGW
-	lda (SETDEV_REG)                ; 8B78  a57857       A = (SETDEV_REG), which devices redirected to RS232 KI = 01, DO = 02, PO = 04, CI = 08, CO = 10
-	shl                             ; 8B7B  d9           A = A << 1. Shifted through Carry, 0 into MSB   C7  6 5 4 3 2 1 0 x
-	rol                             ; 8B7C  db           A = A << 1. Carry into Bit 0, Bit 7 into Carry  C6  5 4 3 2 1 0 x 7
-	bcs BRANCH_8BBB                 ; 8B7D  833c         If Bit 6 of (SETDEV_REG) was set branch fwd
-	ror                             ; 8B7F  d1           A = A >> 1. Carry into bit 7, bit 0 into Carry  C7  6 5 4 3 2 1 0 x
-	lda (SETCOM_REG)                ; 8B80  a57858       A = (SETCOM_REG)
-	ani a,0x1F                      ; 8B83  b91f         Clear Bits 7-5, Baud ***BAUD
-	ldi xh,hi(TBL_1854_CFG)         ; 8B85  4883
-	bcr BRANCH_8BAC                 ; 8B87  8123         If Bit 7 of (SETDEV_REG) was set branch fwd
-	bii (STK_PTR_GSB_FOR),0x0D      ; 8B89  ed78820d     RESET UART
-	bzs BRANCH_8B94                 ; 8B8D  8b05         If all Bits 3,2,0 clear branch fwd
-	lda (STK_PTR_GSB_FOR)           ; 8B8F  a57882       A = (STK_PTR_GSB_FOR)
-	bch BRANCH_8BA7                 ; 8B92  8e13         Branch fwd unconditional
-BRANCH_8B94:
-	ori #(CE158_PRT_C),0x80         ; 8B94  fdebd00880   Set LPT /INIT
-	ldi xl,lo(TBL_1854_CFG)         ; 8B99  4ae7         X = 83E7. TBL_1854_CFG
-	ani #(CE158_PRT_C),0x7F         ; 8B9B  fde9d0087f   Clear LPT /INIT, i.e. send initialize signal
-	adr x                           ; 8BA0  fdca         X = X + A. A = (SET_COM) & 1F, Baud bits cleared
-	lda (x)                         ; 8BA2  05           A = (X) = config for CDP1854ACE parity, Stop, Word Length
-	sta #(u)                        ; 8BA3  fd2e         (U) = A. U = CE158_UART_REGW
-	ldi a,0x50                      ; 8BA5  b550         Some sort of code to latch settings in?  CHANGED FROM $50 to $40
-BRANCH_8BA7:
-	sta #(u)                        ; 8BA7  fd2e         (U) = A. U = CE158_UART_LCR0
-	sie                             ; 8BA9  fd81         Enable interrupts
-	rtn                             ; 8BAB  9a           Return
-BRANCH_8BAC:
-	ldi xl,0x07                     ; 8BAC  4a07         XH = 83, X = 8307, A = (SETCOM_REG) & 1F
-	adr x                           ; 8BAE  fdca         X = X + A. Default SETCOM IS $99. $99<<1=$0132+$8307=$8439
-	lda (x)                         ; 8BB0  05           A = (X)
-	bii (STK_PTR_GSB_FOR),0x08      ; 8BB1  ed788208     Test Bit3
-	bzr BRANCH_8BA7                 ; 8BB5  9910         If Bit3 in (STK_PTR_GSB_FOR) was set
-	ori a,0x60                      ; 8BB7  bb60         A = A | 60 'E7BUG'
-	bch BRANCH_8BA7                 ; 8BB9  9e14         Unconditional back branch
-BRANCH_8BBB:
-	lda (SETCOM_REG)                ; 8BBB  a57858       A = (SETCOM_REG)
-	ani a,0x1F                      ; 8BBE  b91f         A = A & 1F. Mask off bits 7-5, Baud
-	bii (STK_PTR_GSB_FOR),0x0D      ; 8BC0  ed78820d     FLAGS = (STK_PTR_GSB_FOR) & 0D
-	bzs BRANCH_8BC8                 ; 8BC4  8b02         If all bits 0,2,3 are clear branch fwd
-	ori a,0x40                      ; 8BC6  bb40         A = A | 40. Set bit 3
-BRANCH_8BC8:
-	sta #(u)                        ; 8BC8  fd2e         U=CE158_UART_LCR0. (U) = A. A=Manipulated SETDEV_REG
-	ori a,0x80                      ; 8BCA  bb80         Set bit 7
-	bch BRANCH_8BA7                 ; 8BCC  9e27         Branch back unconditional
+SETCOM_STORE:
+	sta (SETCOM_REG)                ; 8B3A  ae7858
 
 
 
 ;------------------------------------------------------------------------------
-; $8BCE - called from SUB_8FC1:8EEF
-; Arguments:
-; Output:
-; RegMod:
+; $8B3D - Sets the UART and the baud rate generator as given by SETCOM_REG
+; The rate comes from a table at 83D0, 7 bits: b0 goes to port A b7, b6-b1 to port C
+; b5-b0.  Port C b4-b0 and port A b7 select the rate; port C b5 is the data bit 0 of
+; the parallel port and stays at its idle level 1.
+;
+;   Entry parameters: SETCOM_REG
+; Modified registers: U-Reg, X-Reg, A, STK_PTR_GSB_FOR (7882) = 00; C = 0;
+;                     interrupts enabled
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_8BCE:
-	lda (ERR_TOP_H)                 ; 8BCE  a578b6       Used for unknown flags
-	sjp TERMTXT_2INBUF              ; 8BD1  be870b       Copies text string from TEXT_84EF to Input Buffer (7BB0) A = String index. Terminal program menu text?
-	sjp SUB_86F0                    ; 8BD4  be86f0       Calculates a new address to set P to (Program Counter), and goes there.
-
-
-
-;------------------------------------------------------------------------------
-; $8BD7 - Used by SUB_86F0                          ; SUB_86F0 pops the return address from SJP above
-;------------------------------------------------------------------------------
-DATA_8BD7:
-	.db 0x12                        ; 8BD7  12
-	.db SUB_8BF4_1-$-1              ; 8BD8  1c
-	.db SUB_8BF4_4-$-1              ; 8BD9  1e
-	.db SUB_8BF4_2-$-1              ; 8BDA  1b
-	.db SUB_8BF4-$-1                ; 8BDB  18
-	.db SUB_8BF4_3-$-1              ; 8BDC  1a
-	.db SUB_8BF4_5-$-1              ; 8BDD  1b
-	.db SUB_8C46-$-1                ; 8BDE  67
-	.db SETCOM2ASCII-$-1            ; 8BDF  6b
-	.db WORDLEN2ASCII-$-1           ; 8BE0  90
-	.db PARITY2ASCII-$-1            ; 8BE1  7d
-	.db STOPBIT2ASCII-$-1           ; 8BE2  9a
-	.db SUB_8C17_ALT_E1-$-1         ; 8BE3  2d
-	.db JMP_8C21-$-1                ; 8BE4  3c
-	.db JMP_8C21-$-1                ; 8BE5  3b
-	.db JMP_8C21-$-1                ; 8BE6  3a
-	.db JMP_8C21-$-1                ; 8BE7  39
-	.db JMP_8C21-$-1                ; 8BE8  38
-	.db JMP_8C17-$-1                ; 8BE9  2d
-
-
-
-;------------------------------------------------------------------------------
-; $8BEA - this part looks reasonable but is not called
-;------------------------------------------------------------------------------
-UNKNOWN_8BEA:
-	ldi xh,0x85                     ; 8BEA  4885
-	ldi xl,0x60                     ; 8BEC  4a60         X = 8560 is in TEXT_84EF
-	ldi ul,0x06                     ; 8BEE  6a06
-BRANCH_8BF0:
-	tin                             ; 8BF0  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_8BF0              ; 8BF1  8803         UL = UL - 1, loop back 'e' if Borrow Flag not set
-	rtn                             ; 8BF3  9a           Return
+SETCOM_APPLY:
+	ani (STK_PTR_GSB_FOR),0x00      ; 8B3D  e9788200     flag: normal operation, no BREAK
+	sjp UART_CONFIG                 ; 8B41  be8b72
+	lda (SETCOM_REG)                ; 8B44  a57858
+	aex                             ; 8B47  f1           b7-b5 -> b3-b1
+	ani a,0x0E                      ; 8B48  b90e
+	shr                             ; 8B4A  d5           A := 0-7
+	ldi xl,lo(TBL_BAUD_PORT)        ; 8B4B  4ad0
+	ldi xh,hi(TBL_BAUD_PORT)        ; 8B4D  4883
+	adr x                           ; 8B4F  fdca
+	lda (x)                         ; 8B51  05           A := rate pattern
+	ori #(CE158_PRT_A_DIR),0xC0     ; 8B52  fdebd00cc0   port A b7, b6: output
+	sec                             ; 8B57  fb
+	ror                             ; 8B58  d1           b0 -> C; b7 := 1
+	bcs SETCOM_APPLY_1              ; 8B59  8307
+	ani #(CE158_PRT_A),0x7F         ; 8B5B  fde9d00e7f   port A b7 := 0: all rates but 2400
+	bch SETCOM_APPLY_2              ; 8B60  8e05
+SETCOM_APPLY_1:
+	ori #(CE158_PRT_A),0x80         ; 8B62  fdebd00e80   port A b7 := 1: 2400
+SETCOM_APPLY_2:
+	sta #(CE158_PRT_C)              ; 8B67  fdaed008     port C: rate, STROBE (b6) off, b7 = 1
+	ani #(CE158_PRT_A),0xBF         ; 8B6B  fde9d00ebf   port A b6 := 0
+	rec                             ; 8B70  f9           right, for the PARSE_ routines
+	rtn                             ; 8B71  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8BF4 - Called 8709 vector jump
-; May be part of terminal program
-; Arguments: X=8BF4~8BF9
-; Output:
-; RegMod: A, UL
+; $8B72 - Writes the data format to the UART, with or without BREAK
+; The type of the UART, read from port A b7, b6 at power-on, is in SETDEV_REG b7, b6.
+; Only type 11 (and 01), the CDP1854, is in the CE-158 as sold.  Its control word is
+; b0 parity off, b1 even, b2 two stop bits, b3 b4 word length, b5 interrupts (off),
+; b6 BREAK, b7 transmitter on.  A word with b7 = 1 leaves the other bits as they are,
+; so two words are written.
+; *** The branches for the other types cannot have worked: for type 00 (6850 ?) table
+; address and BREAK test are wrong, for both the parity codes of the tables at 83E7
+; and 8407 (0 none, 1 odd, 3 even) are not those of SETCOM_REG.
+;
+;   Entry parameters: SETCOM_REG b4-b0, STK_PTR_GSB_FOR (7882) = 00 normal, 0D BREAK
+; Modified registers: U-Reg = D201, X-Reg, A, C; interrupts enabled
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_8BF4:
-	rec                             ; 8BF4  f9           Jumped to from 8709 vector calculation
-SUB_8BF4_1:
-	rec                             ; 8BF5  f9           Jumped to from 8709 vector calculation
-SUB_8BF4_2:
-	rec                             ; 8BF6  f9           Jumped to from 8709 vector calculation
-SUB_8BF4_3:
-	rec                             ; 8BF7  f9           Jumped to from 8709 vector calculation
-SUB_8BF4_4:
-	rec                             ; 8BF8  f9           Jumped to from 8709 vector calculation
-SUB_8BF4_5:
-	sec                             ; 8BF9  fb           Jumped to from 8709 vector calculation
-	lda xl                          ; 8BFA  04           A = XL. XL - F4-F9. LB of address called
-	sbi a,0xF4                      ; 8BFB  b1f4         A = A - F4. A = 0~5
-	sta ul                          ; 8BFD  2a           UL = A, Loop coutner.
-	lda (ERR_LINE_H)                ; 8BFE  a578b4       Unknown flags
-	aex                             ; 8C01  f1           Swap A high/low nibbles.               3 2 1 0 7 6 5 4
-BRANCH_8C02:
-	shl                             ; 8C02  d9           A = A << 1. Thru carry, 0 into LSB. C3 2 1 0 7 6 5 4 x
-	lop ul,BRANCH_8C02              ; 8C03  8803         UL = UL - 1, loop back 'e' if Borrow Flag not set
-	ldi a,0x4F                      ; 8C05  b54f
-	sin y                           ; 8C07  51           (Y) = A. Then Y = Y + 1. What is Y? ***
-	ldi a,0x4E                      ; 8C08  b54e
-	bcs BRANCH_8C0F                 ; 8C0A  8303         Carry set in 8C02 shift?
-	ldi a,0x46                      ; 8C0C  b546
-	sin y                           ; 8C0E  51           (Y) = A. Then Y = Y + 1
-BRANCH_8C0F:
-	sin y                           ; 8C0F  51           (Y) = A. Then Y = Y + 1
+UART_CONFIG:
+	ldi ul,lo(CE158_UART_REGW)      ; 8B72  6a01         U := D201, control register (ME1)
+	rie                             ; 8B74  fdbe
+	ldi uh,hi(CE158_UART_REGW)      ; 8B76  68d2
+	lda (SETDEV_REG)                ; 8B78  a57857
+	shl                             ; 8B7B  d9
+	rol                             ; 8B7C  db           C := b6 of the type, b0 := b7
+	bcs UART_CONFIG_4               ; 8B7D  833c         b6 = 1: CDP1854
+	ror                             ; 8B7F  d1           C := b7 of the type
+	lda (SETCOM_REG)                ; 8B80  a57858
+	ani a,0x1F                      ; 8B83  b91f         data format without the baud rate
+	ldi xh,hi(TBL_8251_MODE)        ; 8B85  4883
+	bcr UART_CONFIG_3               ; 8B87  8123         type 00
+
+; Type 10: looks like an 8251
+	bii (STK_PTR_GSB_FOR),0x0D      ; 8B89  ed78820d     BREAK wanted?
+	bzs UART_CONFIG_1               ; 8B8D  8b05
+	lda (STK_PTR_GSB_FOR)           ; 8B8F  a57882       0D: command "send BREAK", T and R on
+	bch UART_CONFIG_2               ; 8B92  8e13
+UART_CONFIG_1:
+	ori #(CE158_PRT_C),0x80         ; 8B94  fdebd00880   port C b7: pulse, reset of the UART?
+	ldi xl,lo(TBL_8251_MODE)        ; 8B99  4ae7         table of mode bytes
+	ani #(CE158_PRT_C),0x7F         ; 8B9B  fde9d0087f
+	adr x                           ; 8BA0  fdca
+	lda (x)                         ; 8BA2  05
+	sta #(u)                        ; 8BA3  fd2e         mode byte: format, clock / 16
+	ldi a,0x50                      ; 8BA5  b550         command: reset, clear errors
+UART_CONFIG_2:
+	sta #(u)                        ; 8BA7  fd2e         last word for all types
+	sie                             ; 8BA9  fd81
+	rtn                             ; 8BAB  9a
+UART_CONFIG_3:
+	ldi xl,0x07                     ; 8BAC  4a07         *** 8307 is code; the table is at 8407
+
+; Type 00: looks like a 6850
+	adr x                           ; 8BAE  fdca
+	lda (x)                         ; 8BB0  05
+	bii (STK_PTR_GSB_FOR),0x08      ; 8BB1  ed788208     BREAK wanted?
+	bzr UART_CONFIG_2               ; 8BB5  9910         *** wrong way round: yes = no BREAK bits
+	ori a,0x60                      ; 8BB7  bb60         b6 b5 = 11: 6850 sends BREAK; here for "no"
+	bch UART_CONFIG_2               ; 8BB9  9e14
+UART_CONFIG_4:
+	lda (SETCOM_REG)                ; 8BBB  a57858
+
+; Type 11: CDP1854
+	ani a,0x1F                      ; 8BBE  b91f
+	bii (STK_PTR_GSB_FOR),0x0D      ; 8BC0  ed78820d     BREAK wanted?
+	bzs UART_CONFIG_5               ; 8BC4  8b02
+	ori a,0x40                      ; 8BC6  bb40         b6: BREAK
+UART_CONFIG_5:
+	sta #(u)                        ; 8BC8  fd2e         format, transmitter off
+	ori a,0x80                      ; 8BCA  bb80         b7 TR: transmitter on
+	bch UART_CONFIG_2               ; 8BCC  9e27
+
+
+
+;------------------------------------------------------------------------------
+; $8BCE - Terminal program: builds the line of a menu item in the input buffer
+; The item text, its present value and " ?(Y/N)".
+;
+;   Entry parameters: ERR_TOP_H (78B6) = item code, even, 0A-2C
+; Modified registers: input buffer (7BB0 ff.), Y-Reg -> behind the text, (7884) for
+;                     items 20 and above, U-Reg, X-Reg, A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+SETUP_SHOW_ITEM:
+	lda (ERR_TOP_H)                 ; 8BCE  a578b6
+	sjp TERMTXT_2INBUF              ; 8BD1  be870b       item text -> input buffer, Y behind it
+	sjp JUMP_TABLE_CODE             ; 8BD4  be86f0       value: jump by (code - 0A) / 2
+
+
+
+;------------------------------------------------------------------------------
+; $8BD7 - Distances for JUMP_TABLE_CODE: count, then one per item
+; The targets return to 8BEA behind the table.
+;------------------------------------------------------------------------------
+TBL_SETUP_SHOW:
+	.db 0x12                        ; 8BD7  12           18 items
+	.db SHOW_ECHO-$-1               ; 8BD8  1c           0A: ECHO
+	.db SHOW_TRACE-$-1              ; 8BD9  1e           0C: TRACE
+	.db SHOW_XONXOFF-$-1            ; 8BDA  1b           0E: XON/XOFF
+	.db SHOW_CLEAN_TEXT-$-1         ; 8BDB  18           10: CLEAN TEXT
+	.db SHOW_CL_ETX-$-1             ; 8BDC  1a           12: CL=ETX
+	.db SHOW_EXT_PRINTER-$-1        ; 8BDD  1b           14: EXT. PRINTER
+	.db SHOW_BUFFER_LEN-$-1         ; 8BDE  67           16: BUFFER LENGTH
+	.db BAUD2ASCII-$-1              ; 8BDF  6b           18: BAUD RATE
+	.db WORDLEN2ASCII-$-1           ; 8BE0  90           1A: WORD LENGTH
+	.db PARITY2ASCII-$-1            ; 8BE1  7d           1C: PARITY
+	.db STOPBIT2ASCII-$-1           ; 8BE2  9a           1E: STOP BITS
+	.db SHOW_AUTO_SIGN-$-1          ; 8BE3  2d           20: CHANGE AUTO SIGN
+	.db SHOW_F1_F5-$-1              ; 8BE4  3c           22: CHANGE F1=
+	.db SHOW_F1_F5-$-1              ; 8BE5  3b           24: CHANGE F2=
+	.db SHOW_F1_F5-$-1              ; 8BE6  3a           26: CHANGE F3=
+	.db SHOW_F1_F5-$-1              ; 8BE7  39           28: CHANGE F4=
+	.db SHOW_F1_F5-$-1              ; 8BE8  38           2A: CHANGE F5=
+	.db SHOW_F6-$-1                 ; 8BE9  2d           2C: CHANGE F6
+SETUP_SHOW_ITEM_1:
+	ldi xh,0x85                     ; 8BEA  4885         " ?(Y/N)", inside the menu texts
+
+; Back from the target: append " ?(Y/N)"
+	ldi xl,0x60                     ; 8BEC  4a60
+	ldi ul,0x06                     ; 8BEE  6a06         7 characters
+SETUP_SHOW_ITEM_2:
+	tin                             ; 8BF0  f5
+	lop ul,SETUP_SHOW_ITEM_2        ; 8BF1  8803
+	rtn                             ; 8BF3  9a
+
+
+
+;------------------------------------------------------------------------------
+; $8BF4 - Terminal program: writes "ON" or "OFF" for a menu item
+; The entry address is the argument, XL tells which one was taken.  The states are in
+; ERR_LINE_H (78B4): b7 TRACE, b6 EXT. PRINTER, b5 CE-150 present, b4 unknown device
+; (both from ZONE_REG), b3 CLEAN TEXT, b2 ECHO, b1 XON/XOFF, b0 CL=ETX.
+;
+;   Entry parameters: X-Reg = entry address, Y-Reg -> text
+; Modified registers: Y-Reg behind the word, UL, A, C
+;   Error conditions: None
+;------------------------------------------------------------------------------
+SHOW_CLEAN_TEXT:
+	rec                             ; 8BF4  f9           CLEAN TEXT, b3 (REC: fillers)
+SHOW_ECHO:
+	rec                             ; 8BF5  f9           ECHO, b2
+SHOW_XONXOFF:
+	rec                             ; 8BF6  f9           XON/XOFF, b1
+SHOW_CL_ETX:
+	rec                             ; 8BF7  f9           CL=ETX, b0
+SHOW_TRACE:
+	rec                             ; 8BF8  f9           TRACE, b7
+SHOW_EXT_PRINTER:
+	sec                             ; 8BF9  fb           EXT. PRINTER, b6
+	lda xl                          ; 8BFA  04
+	sbi a,0xF4                      ; 8BFB  b1f4         A := 0-5
+	sta ul                          ; 8BFD  2a
+	lda (ERR_LINE_H)                ; 8BFE  a578b4
+	aex                             ; 8C01  f1           order now b3-b0, b7-b4
+SHOW_ON_OFF_1:
+	shl                             ; 8C02  d9           A + 1 times: the flag of the item -> C
+	lop ul,SHOW_ON_OFF_1            ; 8C03  8803
+	ldi a,0x4F                      ; 8C05  b54f         'O'
+	sin y                           ; 8C07  51
+	ldi a,0x4E                      ; 8C08  b54e         'N'
+	bcs SHOW_ON_OFF_2               ; 8C0A  8303         flag set: "ON"
+	ldi a,0x46                      ; 8C0C  b546         'F' twice: "OFF"
+	sin y                           ; 8C0E  51
+SHOW_ON_OFF_2:
+	sin y                           ; 8C0F  51
 	rtn                             ; 8C10  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8C11 - SUB_8C17 - Called from?
-; No idea what this does
-; Arguments: Y
-; Output:
-; RegMod: A, Y, X
+; $8C11 - Terminal program: item CHANGE AUTO SIGN, sets the reserve key code 08
+; The sign-on text is kept in the reserve memory under code 08, which no key has.
+;
+;   Entry parameters: None
+; Modified registers: (7884) = key code, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_8C17_ALT_E1:
-	ldi a,0x08                      ; 8C11  b508
-BRANCH_8C13:
-	sta (CURVARADD_L)               ; 8C13  ae7884
-BRANCH_8C16:
+SHOW_AUTO_SIGN:
+	ldi a,0x08                      ; 8C11  b508         reserve key code for AUTO SIGN
+SHOW_AUTO_SIGN_1:
+	sta (CURVARADD_L)               ; 8C13  ae7884       key code for RESKEY_SRCH, TXFR_RSV_KEY
+SHOW_AUTO_SIGN_2:
 	rtn                             ; 8C16  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8C17 - Arguments: Y
-; Output:
-; RegMod:
+; $8C17 - Terminal program: item CHANGE F6, writes "F6"
+; Its text is kept under the reserve key code 07, which no key has.  The present text
+; is not shown.
+;
+;   Entry parameters: Y-Reg -> text
+; Modified registers: Y-Reg behind the text, (7884) = 07, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_8C17:
-	ldi a,0x46                      ; 8C17  b546
-	sin y                           ; 8C19  51           (Y) = A. Then Y = Y + 1. What is Y? ***
-	ldi a,0x36                      ; 8C1A  b536
-	sin y                           ; 8C1C  51           (Y) = A. Then Y = Y + 1
-	ldi a,0x07                      ; 8C1D  b507
-	bch BRANCH_8C13                 ; 8C1F  9e0e         Unconditional branch back
+SHOW_F6:
+	ldi a,0x46                      ; 8C17  b546         'F'
+	sin y                           ; 8C19  51
+	ldi a,0x36                      ; 8C1A  b536         '6'
+	sin y                           ; 8C1C  51
+	ldi a,0x07                      ; 8C1D  b507         key code
+	bch SHOW_AUTO_SIGN_1            ; 8C1F  9e0e
 
 
 
 ;------------------------------------------------------------------------------
-; $8C21 - JMP_8C21:
-; Used by Terminal program. Maybe to set RESERVE memory area
-; Arguments: Y
-; Output:
-; RegMod:4
+; $8C21 - Terminal program: items CHANGE F1 to F5, writes "F1=" and the present text
+; The texts are those of the reserve keys F1-F5 of level I, codes 01-05.
+; *** The text may fill the buffer up to 7BFC, but SETUP_SHOW_ITEM then appends 7
+; characters: with more than 63 characters of text it writes past 7BFF, at most to 7C03.
+;
+;   Entry parameters: ERR_TOP_H (78B6) = item code 22, 24 ... 2A, Y-Reg -> text
+; Modified registers: Y-Reg behind the text, (7884) = key code, X-Reg, UH, A, C
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_8C21:
-	ldi a,0x46                      ; 8C21  b546
-	sin y                           ; 8C23  51           (Y) = A. Then Y = Y + 1
-	lda (ERR_TOP_H)                 ; 8C24  a578b6       Unknown flags
-	shr                             ; 8C27  d5           A = A >> 1. Shifted through Carry, 0 into MSB
-	sec                             ; 8C28  fb           Set Carry
-	sbi a,0x10                      ; 8C29  b110         A = A - 10
-	sta (CURVARADD_L)               ; 8C2B  ae7884
-	ori a,0x30                      ; 8C2E  bb30
-	sin y                           ; 8C30  51           (Y) = A. Then Y = Y + 1
-	ldi a,0x3D                      ; 8C31  b53d
-	sin y                           ; 8C33  51           (Y) = A. Then Y = Y + 1
-	vmj 0x38                        ; 8C34  cd38         Determines reserve memory type adress + 8 and stores it in X-Reg. Sets C=0 if 2nd reserve memory area is occupied
-	sjp RESKEY_SRCH                 ; 8C36  becec4       Searches for reserve key code in reserve memory
-	bcr BRANCH_8C16                 ; 8C39  9125         If carry not set branch back
-BRANCH_8C3B:
-	lin x                           ; 8C3B  45           A = (X) then INC X
-	bii a,0xE0                      ; 8C3C  bfe0
-	bzs BRANCH_8C16                 ; 8C3E  9b2a         If all Bits 5,6,7 clear branch back (exit)
-	sin y                           ; 8C40  51           (Y) = A. Then Y = Y + 1
-	cpi yl,0xFD                     ; 8C41  5efd
-	bcr BRANCH_8C3B                 ; 8C43  910a         If YL < FD branch back
+SHOW_F1_F5:
+	ldi a,0x46                      ; 8C21  b546         'F'
+	sin y                           ; 8C23  51
+	lda (ERR_TOP_H)                 ; 8C24  a578b6       22-2A
+	shr                             ; 8C27  d5
+	sec                             ; 8C28  fb
+	sbi a,0x10                      ; 8C29  b110         A := 1-5
+	sta (CURVARADD_L)               ; 8C2B  ae7884       key code
+	ori a,0x30                      ; 8C2E  bb30         digit
+	sin y                           ; 8C30  51
+	ldi a,0x3D                      ; 8C31  b53d         '='
+	sin y                           ; 8C33  51
+	vmj 0x38                        ; 8C34  cd38         X := reserve memory
+	sjp RESKEY_SRCH                 ; 8C36  becec4       X -> text of the key
+	bcr SHOW_AUTO_SIGN_2            ; 8C39  9125         none: return
+SHOW_F1_F5_1:
+	lin x                           ; 8C3B  45
+	bii a,0xE0                      ; 8C3C  bfe0         next key code or 00?
+	bzs SHOW_AUTO_SIGN_2            ; 8C3E  9b2a         yes: end of the text
+	sin y                           ; 8C40  51
+	cpi yl,0xFD                     ; 8C41  5efd         *** up to 7BFC; no room for " ?(Y/N)"
+	bcr SHOW_F1_F5_1                ; 8C43  910a
 	rtn                             ; 8C45  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8C46 - Called from vector calculation jump at 8709
-; Arguments:
-; Output:
-; RegMod: U
+; $8C46 - Terminal program: item BUFFER LENGTH, writes the length in decimal
+;
+;   Entry parameters: PREV_LINE_H (78A2, 78A3) = length, Y-Reg -> text
+; Modified registers: as BAUD2ASCII
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_8C46:
-	vej 0xF4                        ; 8C46  f4           Loads U-Reg with 16-bit value from address of (PREV_LINE_H)
+SHOW_BUFFER_LEN:
+	vej 0xF4                        ; 8C46  f4           U := length of the receive buffer
 	.dw PREV_LINE_H                 ; 8C47  78a2
-	bch BRANCH_8C5B                 ; 8C49  8e10         Uncondional branch fwd, borrow return
+	bch BAUD2ASCII_1                ; 8C49  8e10         in decimal to Y
 
 
 
 ;------------------------------------------------------------------------------
-; $8C4B - Called from DEV$
-; Converts Baud Rate setting in SETCOM to ASCII?
-; Arguments:
-; Output:
-; RegMod: A, X, U
+; $8C4B - Writes the baud rate in decimal, 2 to 4 digits
+;
+;   Entry parameters: SETCOM_REG, Y-Reg -> text
+; Modified registers: Y-Reg behind the digits, AR-X, 7A08-7A0F, X-Reg, U-Reg, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SETCOM2ASCII:
+BAUD2ASCII:
 	lda (SETCOM_REG)                ; 8C4B  a57858
-	ani a,0xE0                      ; 8C4E  b9e0         Keep Bits 7-5, baud rate 000 00000 = 50,  010 00000 =  110, 011 00000 =  200, 100 00000 = 300, 101 00000 = 600, 110 00000 = 1200, 111 00000 = 2400
-	aex                             ; 8C50  f1           Swap high/low nibbles of A. SETCOM_REG Bits 7-5 now 3-1
+	ani a,0xE0                      ; 8C4E  b9e0         b7-b5: baud rate
+	aex                             ; 8C50  f1           A := 2 * index
 	ldi xl,lo(TBL_BAUD)             ; 8C51  4ac0
-	ldi xh,hi(TBL_BAUD)             ; 8C53  4883         X = 83C0. Pointer into TBL_BAUD
-	adr x                           ; 8C55  fdca         X = 83C0 + A.      50Baud, X = 83C0           300Baud X = 83C0 + 08 = 83C8
-	lin x                           ; 8C57  45           A = (X), INC X.            A =   00                   A =   01
-	sta uh                          ; 8C58  28           UH =   00                  UH =   01
-	lda (x)                         ; 8C59  05           A =   32                   A =   2C
-	sta ul                          ; 8C5A  2a           UL = 32, U = 0032          UL =   2C, U = 012C
-BRANCH_8C5B:
-	vmj 0x10                        ; 8C5B  cd10         Convert U-Reg, Save to (Y-Reg) in ASCII
+	ldi xh,hi(TBL_BAUD)             ; 8C53  4883
+	adr x                           ; 8C55  fdca         X -> the rate, high byte first
+	lin x                           ; 8C57  45
+	sta uh                          ; 8C58  28
+	lda (x)                         ; 8C59  05
+	sta ul                          ; 8C5A  2a           U := baud rate
+BAUD2ASCII_1:
+	vmj 0x10                        ; 8C5B  cd10         U as ASCII to Y, no leading zeros
 	.db 0x40                        ; 8C5D  40
-	rtn                             ; 8C5E  9a           Two BCD digits
+	rtn                             ; 8C5E  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8C5F - Called from DEV$
-; Updates (Y) with ASCII charecter for Parity
-; Arguments: Y = 7A1B, MATH_REG_Ua_B4
-; Output: (Y) = ASCII cahrecter for Parity
-; RegMod: UL, A
+; $8C5F - Writes the parity as N, E or O
+;
+;   Entry parameters: SETCOM_REG, Y-Reg -> text
+; Modified registers: Y-Reg + 1, UL, A, C
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 PARITY2ASCII:
 	lda (SETCOM_REG)                ; 8C5F  a57858
-	ldi ul,0x4E                     ; 8C62  6a4e         UL = 4E if (SETCOM_REG) Bit 0 not set
-	shr                             ; 8C64  d5           A = A >> 1. Shift out Bit 0
-	bcs BRANCH_8C6E                 ; 8C65  8307         If Bit 0 set skip ahead,        No Parity, UL = 4E = 'N'
-	ldi ul,0x45                     ; 8C67  6a45
-	shr                             ; 8C69  d5           A = A >> 1. Shift out Bit 1
-	bcs BRANCH_8C6E                 ; 8C6A  8302         If Bit 1 set skip ahead,      Even Parity, UL = 45 = 'E'
-	ldi ul,0x4F                     ; 8C6C  6a4f         else,                          Odd Parity, UL = 4F = 'O'
-BRANCH_8C6E:
-	lda ul                          ; 8C6E  24           A = UL = ASCII charecter for Parity
-	sin y                           ; 8C6F  51           (Y) = A then INC Y.
+	ldi ul,0x4E                     ; 8C62  6a4e         'N'
+	shr                             ; 8C64  d5           b0 = 1: no parity
+	bcs PARITY2ASCII_1              ; 8C65  8307
+	ldi ul,0x45                     ; 8C67  6a45         'E'
+	shr                             ; 8C69  d5           b1 = 1: even
+	bcs PARITY2ASCII_1              ; 8C6A  8302
+	ldi ul,0x4F                     ; 8C6C  6a4f         'O'
+PARITY2ASCII_1:
+	lda ul                          ; 8C6E  24
+	sin y                           ; 8C6F  51
 	rtn                             ; 8C70  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8C71 - Called from DEV$
-; Updates (Y) with ASCII value for Word Length
-; Arguments: Y = 7A19, MATH_REG_Ua_B2
-; Output: (Y) = ASCII cahrecter for Word Length
-; RegMod: A, Y, UL
+; $8C71 - Writes the word length as 5, 6, 7 or 8
+;
+;   Entry parameters: SETCOM_REG, Y-Reg -> text
+; Modified registers: Y-Reg + 1, UL, A, C
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 WORDLEN2ASCII:
-	lda (SETCOM_REG)                ; 8C71  a57858       Keep SETCOM Bits 4,3:
-	ani a,0x18                      ; 8C74  b918         5 = 0000 0000, 6 = 0000 1000, 7 = 0001 0000, 8 = 0001 1000
-	aex                             ; 8C76  f1           Swap high/low nibbles of A 5 = 0000 0000, 6 = 1000 0000, 7 = 0000 0001, 8 = 1000 0001
-	shl                             ; 8C77  d9           A = A << 1. Bit 7 into carry, Bit 0 into Bit 1 5 = 0000 0000, 6 = 1 0000 0000, 7 = 0000 0010, 8 = 1 0000 0010
-	ldi ul,0x35                     ; 8C78  6a35
-	adc ul                          ; 8C7A  22           A = A + UL. 5 A = 35, 6 A = 36, 7 A = 37, 8 A = 38
-	sin y                           ; 8C7B  51           (Y) = A. Then Y = Y + 1. What is Y ***
+	lda (SETCOM_REG)                ; 8C71  a57858
+	ani a,0x18                      ; 8C74  b918         b4 b3: word length - 5
+	aex                             ; 8C76  f1           b4 -> b0, b3 -> b7
+	shl                             ; 8C77  d9           b4 -> b1, b3 -> C
+	ldi ul,0x35                     ; 8C78  6a35         '5'
+	adc ul                          ; 8C7A  22           '5' + 2 * b4 + b3
+	sin y                           ; 8C7B  51
 	rtn                             ; 8C7C  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8C7D - Called from DEV$
-; Updates (Y) with ASCII charecter for #Stop Bits
-; Arguments: Y = 7A1D, MATH_REG_Ua_B6
-; Output: (Y) = ASCII cahrecter for #Stop Bits
-; RegMod: A, Y
+; $8C7D - Writes the number of stop bits, 1 or 2
+;
+;   Entry parameters: SETCOM_REG, Y-Reg -> text
+; Modified registers: Y-Reg + 1, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 STOPBIT2ASCII:
-	ldi a,0x31                      ; 8C7D  b531         A = 31 = '1'
-	bii (SETCOM_REG),0x04           ; 8C7F  ed785804     Keep Bit 2, Stop Bits
-	bzs BRANCH_8C86                 ; 8C83  8b01         If Bit2 not set skip ahead, A = 21
-	inc a                           ; 8C85  dd           else, A = 32 = '2'
-BRANCH_8C86:
-	sin y                           ; 8C86  51           (Y) = A then INC Y
+	ldi a,0x31                      ; 8C7D  b531         '1'
+	bii (SETCOM_REG),0x04           ; 8C7F  ed785804     b2 = 1: 2 stop bits
+	bzs STOPBIT2ASCII_1             ; 8C83  8b01
+	inc a                           ; 8C85  dd           '2'
+STOPBIT2ASCII_1:
+	sin y                           ; 8C86  51
 	rtn                             ; 8C87  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $8C88 - Called by command vector table by 831C
-; Arguments:
-; Output:
-; RegMod:
+; $8C88 - Basic command TERMINAL: terminal program
+; Keeps the SETCOM setting.  Goes on in DTE; CRLF_REG b7 tells the two apart.
+;
+;   Entry parameters: Y-Reg -> behind the keyword
+; Modified registers: as DTE
+;   Error conditions: as DTE
 ;------------------------------------------------------------------------------
 TERMINAL:
-	ani (CRLF_REG),0x7F             ; 8C88  e978557f     Clear Bit 7. What is this register used for?
-	bch BRANCH_8C97                 ; 8C8C  8e09         Unconditional fwd branch
+	ani (CRLF_REG),0x7F             ; 8C88  e978557f     b7 = 0: TERMINAL
+	bch DTE_1                       ; 8C8C  8e09
 
 
 
 ;------------------------------------------------------------------------------
-; $8C8E - Called by command vector table by 831C
-; Arguments:
-; Output:
-; RegMod:
+; $8C8E - Basic command DTE: terminal program as a data terminal, 300,7,E,1
+; The whole space between the BASIC program and the variables, less 58 bytes of work
+; area, becomes the receive buffer.  The BASIC pointers from 78A0 on hold the state
+; of the terminal program; Quit in its menu ends it like SHIFT CL (TERM_QUIT).
+;
+;   Entry parameters: Y-Reg -> behind the keyword
+; Modified registers: does not return; goes on in TERM_MENU
+;   Error conditions: ERROR 1: text behind the keyword; ERROR 51: fewer than 571
+;                     bytes free
 ;------------------------------------------------------------------------------
 DTE:
-	ori (CRLF_REG),0x80             ; 8C8E  eb785580     Set Bit 7. Unknown flags
-	ldi a,0x92                      ; 8C92  b592
-	sjp BRANCH_8B3A                 ; 8C94  be8b3a       STA to (SETCOM) sets Buad rate in UART. Default?
-BRANCH_8C97:
-	vej 0xC8                        ; 8C97  c8           If following character not end to command sequence/line branch fwd BRANCH_8CFC
-	.db BRANCH_8CFC-$-1             ; 8C98  63
-	vej 0xF4                        ; 8C99  f4           Loads U-Reg with START OF VARIABLES in main memory (H)(L)
+	ori (CRLF_REG),0x80             ; 8C8E  eb785580     b7 = 1: DTE
+	ldi a,0x92                      ; 8C92  b592         b7-b5 = 4: 300, 7 bits, 1 stop bit, even
+	sjp SETCOM_STORE                ; 8C94  be8b3a       store and set up the UART
+DTE_1:
+	vej 0xC8                        ; 8C97  c8           end of the statement? no: ERROR 1
+	.db DTE_4-$-1                   ; 8C98  63
+
+; Both commands: is there room for the buffer?
+	vej 0xF4                        ; 8C99  f4           U := start of the variables
 	.dw VAR_START_H                 ; 8C9A  7899
-	vej 0xCC                        ; 8C9C  cc           Loads X-Reg with address at 78(67) 78(68) End of BASIC RAM (H)
+	vej 0xCC                        ; 8C9C  cc           X := end of the BASIC program
 	.db 0x67                        ; 8C9D  67
-	sjp 0xDFE1                      ; 8C9E  bedfe1       DEC U then U = U - X. When upper limit occurs: C=0 and UH=16
-	bcr BRANCH_8CF9                 ; 8CA1  8156         If error skip to end
-	ldi xl,0x3A                     ; 8CA3  4a3a
-	ldi xh,0x00                     ; 8CA5  4800         X = 003A
-	sjp U_MINUS_X                   ; 8CA7  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
-	bcr BRANCH_8CF9                 ; 8CAA  814d         If error skip to end
-	cpi uh,0x02                     ; 8CAC  6c02
-	bcr BRANCH_8CF9                 ; 8CAE  8149         If UH < 02 skip to end
-	vej 0xF6                        ; 8CB0  f6           Transfers U to (ARX + 5), (ARX + 5)+1
+	sjp U_DEC_MINUS_X               ; 8C9E  bedfe1       U := bytes free between them
+	bcr DTE_3                       ; 8CA1  8156         none
+	ldi xl,0x3A                     ; 8CA3  4a3a         less the work area of 58 bytes
+	ldi xh,0x00                     ; 8CA5  4800
+	sjp U_MINUS_X                   ; 8CA7  bedfe2
+	bcr DTE_3                       ; 8CAA  814d         not enough
+	cpi uh,0x02                     ; 8CAC  6c02         at least 512 for the buffer?
+	bcr DTE_3                       ; 8CAE  8149
+	vej 0xF6                        ; 8CB0  f6           as an integer in AR-X: buffer length
 	.dw 0x7A05                      ; 8CB1  7a05
-	sjp SUB_87A3                    ; 8CB3  be87a3       Part of terminal program
-	vcs 0xE0                        ; 8CB6  c3e0         If Carry Set Call VEJ(E0)->Indicates if UH is not "00" error message
-	ani #(PC1500_MSK_REG),0x00      ; 8CB8  fde9f00a00   PC-1500 - Reset MSK Register, clear
-	sjp RXCOM                       ; 8CBD  be81e6       Manipulates LPT/UART registers
+	sjp SET_BUFFER                  ; 8CB3  be87a3       78A0 := start, 78A2 := length, 78A4 := end
+	vcs 0xE0                        ; 8CB6  c3e0         error from UH
+
+; Work cells of the terminal program
+	ani #(PC1500_MSK_REG),0x00      ; 8CB8  fde9f00a00   no interrupts of the PC-1500's LH5811
+	sjp RXCOM                       ; 8CBD  be81e6       throw away a received character
 	ldi a,0x04                      ; 8CC0  b504
-	sta (USINGF)                    ; 8CC2  ae7895       Using format, presence of decimal point, comma,etc
-	vej 0xCC                        ; 8CC5  cc           Loads X-Reg with address at 78(5D) 78(5E), KEYBOARD derivation flag
+	sta (USINGF)                    ; 8CC2  ae7895       menu page b2: "Terminal:"
+	vej 0xCC                        ; 8CC5  cc           save KATAFLAGS, KATACHAR ...
 	.db 0x5D                        ; 8CC6  5d
-	vej 0xCA                        ; 8CC7  ca           Transfers X to 78(BE), 78(BF) DATA POINTER (H)/(L)
+	vej 0xCA                        ; 8CC7  ca           ... in DATA_PTR_H (78BE)
 	.db 0xBE                        ; 8CC8  be
 	ldi ul,0x40                     ; 8CC9  6a40
-	ldi uh,0x11                     ; 8CCB  6811         U = 1140
-	vej 0xF6                        ; 8CCD  f6           Transfers U to (DISP_BUFF+$4E), (DISP_BUFF+$4E) + 1
+	ldi uh,0x11                     ; 8CCB  6811
+	vej 0xF6                        ; 8CCD  f6           764E := 11 (BUSY, III), 764F := 40 (RUN)
 	.dw 0x764E                      ; 8CCE  764e
-	vej 0xCC                        ; 8CD0  cc           Loads X-Reg with address at 78(99) 78(9A), STRING VAR I$ Byte 9,10?
+	vej 0xCC                        ; 8CD0  cc           start of the variables
 	.db 0x99                        ; 8CD1  99
-	ldi a,0xC6                      ; 8CD2  b5c6
-	adr x                           ; 8CD4  fdca         X = X + A, X = 003A + C6 = 100?
-	dec xh                          ; 8CD6  fd42         X = FF?
-	vej 0xCA                        ; 8CD8  ca           Transfers X to 78(93), 78(94), BASIC PENDING OP STACK pointer (L)(H)
+	ldi a,0xC6                      ; 8CD2  b5c6         + C6 - 100 = -3A
+	adr x                           ; 8CD4  fdca
+	dec xh                          ; 8CD6  fd42
+	vej 0xCA                        ; 8CD8  ca           (7893) := start of the 58-byte work area
 	.db 0x93                        ; 8CD9  93
-	sjp SUB_8FC1                    ; 8CDA  be8fc1       Copies 20 bytes to or from String Var P$
+	sjp STRVARS_SAVE                ; 8CDA  be8fc1       save 7750-776F in the work area
 	lda (ZONE_REG)                  ; 8CDD  a57856
-	ani a,0x60                      ; 8CE0  b960         Keep Bits 6-5
-	shr                             ; 8CE2  d5           A = A >> 1. Shifted through Carry, 0 into MSB
-	ori a,0x0A                      ; 8CE3  bb0a         Set Bits 3, 1
-	bii (CRLF_REG),0x80             ; 8CE5  ed785580
-	bzs BRANCH_8CED                 ; 8CE9  8b02         If Bit 7 was not set
-	adi a,0x03                      ; 8CEB  b303         A = A + 03
-BRANCH_8CED:
-	sta (ERR_LINE_H)                ; 8CED  ae78b4       ERROR LINE (Line number where error is met) (H)
-	ldi uh,hi(SUB_99D6_ALT_E1)      ; 8CF0  6899
-	ldi ul,lo(SUB_99D6_ALT_E1)      ; 8CF2  6aaa         U = 99AA = SUB_99D6_ALT_E1
-	vej 0xF6                        ; 8CF4  f6           Transfers U to (CE158_REG_79FB), (CE158_REG_79FB)+1
+	ani a,0x60                      ; 8CE0  b960         b6 CE-150, b5 unknown device
+	shr                             ; 8CE2  d5           now b5 and b4
+	ori a,0x0A                      ; 8CE3  bb0a         b3 CLEAN TEXT, b1 XON/XOFF on
+	bii (CRLF_REG),0x80             ; 8CE5  ed785580     DTE?
+	bzs DTE_2                       ; 8CE9  8b02
+	adi a,0x03                      ; 8CEB  b303         yes: CLEAN TEXT, ECHO, CL=ETX
+DTE_2:
+	sta (ERR_LINE_H)                ; 8CED  ae78b4       flags of the menu items, see 8BF4
+	ldi uh,hi(TERM_RX_POLL)         ; 8CF0  6899         99AA: the receive interrupt routine
+	ldi ul,lo(TERM_RX_POLL)         ; 8CF2  6aaa
+	vej 0xF6                        ; 8CF4  f6           address of the JMP at 79FA
 	.dw CE158_REG_79FB              ; 8CF5  79fb
-	bch BRANCH_8D09                 ; 8CF7  8e10         Unconditional fwd branch
-BRANCH_8CF9:
-	ldi uh,0x33                     ; 8CF9  6833         ERROR 51 (33H): less than 570 bytes free for the terminal program (TERMINAL, DTE)
-	vej 0xE0                        ; 8CFB  e0           Indicates if UH is not "00" error message
-BRANCH_8CFC:
-	vej 0xE4                        ; 8CFC  e4           Output error 1 and return to the editor
+	bch TERM_MENU_1                 ; 8CF7  8e10
+DTE_3:
+	ldi uh,0x33                     ; 8CF9  6833         ERROR 51
+	vej 0xE0                        ; 8CFB  e0
+DTE_4:
+	vej 0xE4                        ; 8CFC  e4           ERROR 1
 
 
 
 ;------------------------------------------------------------------------------
-; $8CFD - sUB_8D04 - Called from SUB_PRINT_NUM:90F5
-; Alt entry at 8D08 Called from 8FC1:8EE1, Jumped to from JUMP_TBL_915F
-; Resets CE-150, LCD annuncuiators, jumps to new code
-; Arguments:
-; Output:
-; RegMod: A, U, X
+; $8CFD - Terminal program: shows LOW BATTERY for a second, then the menu
+; Jumped to when the battery signal of the interface stays low.
 ;
-; JMP_8CFD - Jumped to from SUB_PRINT_NUM_ALT_X1:910A, JMP_94F4:9581, SUB_99D6_ALT_E1:9A51
-; Looks like it is setting up A before SUB_8D04 which
+;   Entry parameters: None
+; Modified registers: does not return
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_8CFD:
-	ldi a,0x04                      ; 8CFD  b504
-	bch SUB_8D04_ALT_E1             ; 8CFF  8e0a         Unconditional fwd branch
+TERM_LOW_BATTERY:
+	ldi a,0x04                      ; 8CFD  b504         message 04: LOW BATTERY
+	bch TERM_MENU_MSG               ; 8CFF  8e0a
+TERM_LOW_BATTERY_1:
+	lda uh                          ; 8D01  a4           not reached: UH tells which message
+	bzr TERM_LOW_BATTERY            ; 8D02  9907         UH not 0: LOW BATTERY
 
-; How is this reached? 8D01
-JMP_8CFD_1:
-	lda uh                          ; 8D01  a4
-	bzr JMP_8CFD                    ; 8D02  9907         If UH != 0  branch back
-SUB_8D04:
-	ani #(PC1500_IF_REG),0xFD       ; 8D04  fde9f00bfd   PC-1500 - Clear Bit1, PB7 Interrupt (Power button)
-BRANCH_8D09:
-	ldi a,0x00                      ; 8D09  b500
-SUB_8D04_ALT_E1:
-	ani #(PC1500_MSK_REG),0xFC      ; 8D0B  fde9f00afc   PC-1500 - Clear mask for IRQ and PB7 (ON button)
-	sjp SET_DTR_RTS                 ; 8D10  be9fd0       Sets DTR/RTS based on OUTSTAT_REG
-	psh a                           ; 8D13  fdc8
-	ldi a,0x9A                      ; 8D15  b59a
+
+
+;------------------------------------------------------------------------------
+; $8D04 - Terminal program: the menu
+; Reached at the start, with the ON key and after errors.  A message stands for a
+; second, then one of five pages is shown, chosen by USINGF (7895).  Each page gives the
+; keys F4 to F6 (the last one also F3) a function:
+;   b0 Operate:   Nrm  A/P  A/L      b3 Protocol:  XO/O Echo
+;   b1 Setup:     Aut  Fnc  Com      b4 Output:    Ext  Trc  Dsp  Etx
+;   b2 Terminal:  Ent  Aut  Quit
+;
+; Other keys: down / up previous / next page in the order b0-b3, SHIFT up (the square
+; root sign, 5B) the Output page, ON start of the menu, RCL the reserve template, the
+; reserve level key the level.
+;
+;     Entry points: TERM_MENU: "ENTER MENU SELECTION"; TERM_MENU_MSG: A = message
+;   Entry parameters: the work cells set up by DTE
+; Modified registers: does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_MENU:
+	ani #(PC1500_IF_REG),0xFD       ; 8D04  fde9f00bfd   forget the ON key
+TERM_MENU_1:
+	ldi a,0x00                      ; 8D09  b500         message 00: ---ENTER MENU SELECTION ..
+
+
+
+;------------------------------------------------------------------------------
+; $8D0B - Terminal program: as TERM_MENU with the message code in A
+;
+;   Entry parameters: A = message code, even, see TERMTXT_2INBUF
+; Modified registers: does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_MENU_MSG:
+	ani #(PC1500_MSK_REG),0xFC      ; 8D0B  fde9f00afc   no interrupts by IRQ input and ON key
+	sjp SET_DTR_RTS                 ; 8D10  be9fd0       port A b0 DTR, b1 RTS from OUTSTAT_REG
+	psh a                           ; 8D13  fdc8         the message
+	ldi a,0x9A                      ; 8D15  b59a         RTN: receive interrupt routine off
 	sta (CE158_REG_79FA)            ; 8D17  ae79fa
-	sec                             ; 8D1A  fb           Set carry flag
-	sjp SUB_8FC2                    ; 8D1B  be8fc2       Copies 20 bytes to or from String Var P$
-	ani #(CE150_PRT_B),0xBF         ; 8D1E  fde9b00fbf   Clear Bit 6, Low Battery
-	ori #(CE150_PRT_B_DIR),0x40     ; 8D23  fdebb00d40   Set Bit 6 to Write
-	sjp SUB_9FEF                    ; 8D28  be9fef       CE-150 - Clears Pen Descending signal, and applies it again if safe.
-	ani #(CE158_MSK_REG),0xFD       ; 8D2B  fde9d00afd   Clear Bit 1, interrupt mask for PB7, Paper feed button
-	ori #(PC1500_MSK_REG),0x01      ; 8D30  fdebf00a01   PC-1500 Set Bit0 IRQ mask
-	ldi ul,0x4E                     ; 8D35  6a4e
-	ldi uh,0x76                     ; 8D37  6876         U = 764E, LCD annunciators
-	ori (u),0x01                    ; 8D39  6b01         Set Bit 0, (BUSY)
-	ani (u),0x7D                    ; 8D3B  697d         Clear Bit 1 (SHIFT), 7 (??)
-	inc u                           ; 8D3D  64           U = 764F, LCD annunciators
-	ani (u),0x70                    ; 8D3E  6970         Keep Bits 6 (RUN), 5 (PRO), 4 (RESERVE)
-	sjp INBUF_CLR                   ; 8D40  bed034       Writes over input buffer with 0D
-	pop a                           ; 8D43  fd8a
-	sjp TERMTXT_DISP                ; 8D45  be8736       Copies text string from TEXT_84EF to Display
-	ldi ul,0x3F                     ; 8D48  6a3f
-	ldi uh,0x00                     ; 8D4A  6800         U = 003F
-	sjp TIMEDELAY                   ; 8D4C  bee88c       Time delay 15,625 ms * Number from U-Reg.BREAK is possible
-BRANCH_8D4F:
-	sdp                             ; 8D4F  fdc1         Sets LCD ON/OFF control flip-flop
-	sjp INBUF_CLR                   ; 8D51  bed034       Writes over input buffer with 0D
-	lda (USINGF)                    ; 8D54  a57895       Using format, presence of decimal point, comma,etc
-	ldi ul,0x17                     ; 8D57  6a17
-	shr                             ; 8D59  d5           A = A >> 1. Shifted through Carry, 0 into MSB
-	bcs BRANCH_8D6B                 ; 8D5A  830f         If (USINGF) Bit 0 was set, branch fwd UL = 17
-	ldi ul,0x01                     ; 8D5C  6a01
-	shr                             ; 8D5E  d5           A = A >> 1. Shifted through Carry, 0 into MSB
-	bcs BRANCH_8D6B                 ; 8D5F  830a         If (USINGF) Bit 1 was set, branch fwd UL = 01
-	ldi ul,0x18                     ; 8D61  6a18
-	shr                             ; 8D63  d5           A = A >> 1. Shifted through Carry, 0 into MSB
-	bcs BRANCH_8D6B                 ; 8D64  8305         If (USINGF) Bit 2 was set, branch fwd UL = 18
-	inc ul                          ; 8D66  60           UL = 19
-	shr                             ; 8D67  d5           A = A >> 1. Shifted through Carry, 0 into MSB
-	bcs BRANCH_8D6B                 ; 8D68  8301         If (USINGF) Bit 3 was set, branch fwd UL = 19
-	inc ul                          ; 8D6A  60           UL = 20
-BRANCH_8D6B:
-	lda ul                          ; 8D6B  24           UL = 17, 01, 18, 19, 20 from above
-	shl                             ; 8D6C  d9           A = A << 1. A = 2E, 02, 30, 32, 40
-	sjp TERMTXT_DISP                ; 8D6D  be8736       Displays text string from TEXT_84EF index by A
-BRANCH_8D70:
-	sjp SUB_998D                    ; 8D70  be998d       Something with LCD annunciators and last key pressed reg
-	ldi s,0x784F                    ; 8D73  aa784f       (Stack Pointer) S = (CPU_STACK + $4F)
-	cpi a,0x14                      ; 8D76  b714         Is A from table index above?
-	bcr BRANCH_8D9C                 ; 8D78  8122         If A < 14 branch fwd
-	cpi a,0x17                      ; 8D7A  b717         else A >= 14
-	bcs BRANCH_8D9C                 ; 8D7C  831e         If A >= 17 branch fwd
-	sbi a,0x16                      ; 8D7E  b116         A=14~16. A = A - 16. 14->(1c FE), 15->(1c FF), 16->(0c 00)
-	sta ul                          ; 8D80  2a
-	lda (USINGF)                    ; 8D81  a57895       $7895 Bit 7: Scientific, Bit 6: asterisk fill, Bit 5: Forced sign, Bit 4: Comma,  Bits 3,2,1: used in this ROM for??, Bit 0: used in checking syntax
-	ani a,0x1F                      ; 8D84  b91f         Clear Bits 7-5.
-BRANCH_8D86:
-	inc ul                          ; 8D86  60           UL in = 14, UL out    01      04      07      0A      0D
-	inc ul                          ; 8D87  60           UL in = 15, UL out    02      05      08      0B      0E
-	inc ul                          ; 8D88  60           UL in = 16, UL out    03      06      09      0C      0F <- overshoots table
-	shr                             ; 8D89  d5
-	bcs BRANCH_8D8E                 ; 8D8A  8302
+	sec                             ; 8D1A  fb           C = 1: back from the work area
+	sjp STRVARS_RESTORE             ; 8D1B  be8fc2       restore 7750-776F
+	ani #(CE150_PRT_B),0xBF         ; 8D1E  fde9b00fbf   CE-150 port B b6 (battery) := 0 ...
+	ori #(CE150_PRT_B_DIR),0x40     ; 8D23  fdebb00d40   ... as an output
+	sjp FEED_KEY_IRQ                ; 8D28  be9fef       paper feed key interrupt as PRNT_DISABLE says
+	ani #(CE158_MSK_REG),0xFD       ; 8D2B  fde9d00afd   CE-158: paper feed key interrupt off
+	ori #(PC1500_MSK_REG),0x01      ; 8D30  fdebf00a01   interrupt by the IRQ input on again
+	ldi ul,0x4E                     ; 8D35  6a4e         U -> annunciators 764E
+	ldi uh,0x76                     ; 8D37  6876
+	ori (u),0x01                    ; 8D39  6b01         BUSY on
+	ani (u),0x7D                    ; 8D3B  697d         SHIFT and b7 off
+	inc u                           ; 8D3D  64
+	ani (u),0x70                    ; 8D3E  6970         only the modes: b6 Nrm, b5 A/P, b4 A/L
+	sjp INBUF_CLR_3                 ; 8D40  bed034
+	pop a                           ; 8D43  fd8a         the message
+	sjp TERMTXT_DISP                ; 8D45  be8736       show it
+	ldi ul,0x3F                     ; 8D48  6a3f         64 * 15.6 ms = 1 s, the ON key ends it
+	ldi uh,0x00                     ; 8D4A  6800
+	sjp TIME_DELAY                  ; 8D4C  bee88c
 
+
+
+;------------------------------------------------------------------------------
+; $8D4F - Terminal program: shows the menu page given by USINGF, waits for a key
 ;
-	bzr BRANCH_8D86                 ; 8D8C  9908
-BRANCH_8D8E:
-	lda ul                          ; 8D8E  24           A = UL = table above
-	ldi ul,lo(BRANCH_TBL_8DD9)      ; 8D8F  6ad9
-	ldi uh,hi(BRANCH_TBL_8DD9)      ; 8D91  688d         U = 8DD9, BRANCH_TBL_8DD9
-	shl                             ; 8D93  d9           A = A << 1. A = A * 2
-	adr u                           ; 8D94  fdea         U = U + A.
-	lin u                           ; 8D96  65           A = (U) then INC U.
+;   Entry parameters: USINGF (7895) = page, one bit of b0-b4
+; Modified registers: does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_MENU_PAGE:
+	sdp                             ; 8D4F  fdc1         display on
+	sjp INBUF_CLR_3                 ; 8D51  bed034
+	lda (USINGF)                    ; 8D54  a57895
+	ldi ul,0x17                     ; 8D57  6a17         half the text code: 17 = Operate
+	shr                             ; 8D59  d5           b0
+	bcs TERM_MENU_PAGE_1            ; 8D5A  830f
+	ldi ul,0x01                     ; 8D5C  6a01         01 = Setup
+	shr                             ; 8D5E  d5           b1
+	bcs TERM_MENU_PAGE_1            ; 8D5F  830a
+	ldi ul,0x18                     ; 8D61  6a18         18 = Terminal
+	shr                             ; 8D63  d5           b2
+	bcs TERM_MENU_PAGE_1            ; 8D64  8305
+	inc ul                          ; 8D66  60           19 = Protocol
+	shr                             ; 8D67  d5           b3
+	bcs TERM_MENU_PAGE_1            ; 8D68  8301
+	inc ul                          ; 8D6A  60           1A = Output
+TERM_MENU_PAGE_1:
+	lda ul                          ; 8D6B  24
+	shl                             ; 8D6C  d9           text code 2E, 02, 30, 32 or 34
+	sjp TERMTXT_DISP                ; 8D6D  be8736
+
+
+
+;------------------------------------------------------------------------------
+; $8D70 - Terminal program: waits for a key in the menu and runs its routine
+;
+;   Entry parameters: USINGF (7895) = page
+; Modified registers: does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_MENU_KEY:
+	sjp TERM_WAIT_KEY               ; 8D70  be998d       A := key code
+	ldi s,0x784F                    ; 8D73  aa784f       the stack starts anew
+	cpi a,0x14                      ; 8D76  b714         F4, F5, F6?
+	bcr TERM_MENU_PAGE_4            ; 8D78  8122
+	cpi a,0x17                      ; 8D7A  b717
+	bcs TERM_MENU_PAGE_4            ; 8D7C  831e
+	sbi a,0x16                      ; 8D7E  b116         C = 0: A := key - 17 = -3, -2, -1
+	sta ul                          ; 8D80  2a
+	lda (USINGF)                    ; 8D81  a57895
+	ani a,0x1F                      ; 8D84  b91f         page
+TERM_MENU_PAGE_2:
+	inc ul                          ; 8D86  60           three keys per page
+
+; UL := 3 * page number + key, 0 to 14
+	inc ul                          ; 8D87  60
+	inc ul                          ; 8D88  60
+	shr                             ; 8D89  d5           the bit of the page?  (Z = 1: none left)
+	bcs TERM_MENU_PAGE_3            ; 8D8A  8302
+	bzr TERM_MENU_PAGE_2            ; 8D8C  9908         next page
+TERM_MENU_PAGE_3:
+	lda ul                          ; 8D8E  24
+	ldi ul,lo(TBL_MENU_KEYS)        ; 8D8F  6ad9         jump table, 2 bytes per entry
+	ldi uh,hi(TBL_MENU_KEYS)        ; 8D91  688d
+	shl                             ; 8D93  d9
+	adr u                           ; 8D94  fdea
+	lin u                           ; 8D96  65
 	sta xh                          ; 8D97  08
-	lda (u)                         ; 8D98  25           A = (U)
-	sta xl                          ; 8D99  0a           X = 8E97, 8E9B, 8EA8
-	stx p                           ; 8D9A  fd5e         P = X. Set Program Counter to X ***JMP
-BRANCH_8D9C:
-	vmj 0x34                        ; 8D9C  cd34         06 + 1 = # of two byte arguments following (vectors)
-	.db 0x06                        ; 8D9E  06
-	.db 0x09                        ; 8D9F  09           09->Horz Tab (HT), EB->Branch Fwd to 8E8C
-	.db BRANCH_8E8C-$-1             ; 8DA0  eb
-	.db 0x0A                        ; 8DA1  0a           0A->Line Feed (LF), 18->Branch Fwd to 8DBB,
-	.db BRANCH_8DBB-$-1             ; 8DA2  18
-	.db 0x0B                        ; 8DA3  0b           0B->Vert Tab (VT), 25->Branch Fwd to 8DCA,
-	.db BRANCH_8DCA-$-1             ; 8DA4  25
-	.db 0x0E                        ; 8DA5  0e           0E->Shft-Out (SO), 0E->Branch Fwd to 8DB9,
-	.db BRANCH_8DB9-$-1             ; 8DA6  12
-	.db 0x13                        ; 8DA7  13           13->Dev Cont 3 (DC3), 06->Branch Fwd to 8DAF,
-	.db BRANCH_8DAF-$-1             ; 8DA8  06
-	.db 0x19                        ; 8DA9  19           19->End of Medium (EM), E6->Branch Fwd to 8E91,
-	.db BRANCH_8E91-$-1             ; 8DAA  e6
-	.db 0x5B                        ; 8DAB  5b           5B->'[', 28->Branch Fwd to 8DD5
-	.db BRANCH_8DD5-$-1             ; 8DAC  28
-	bch BRANCH_8D70                 ; 8DAD  9e3f         Unconditional branch back
+	lda (u)                         ; 8D98  25
+	sta xl                          ; 8D99  0a
+	stx p                           ; 8D9A  fd5e         X = the target, as some of them want it
+TERM_MENU_PAGE_4:
+	vmj 0x34                        ; 8D9C  cd34         the other keys: branch by the key code
+	.db 0x06                        ; 8D9E  06           7 tests
+	.db 0x09                        ; 8D9F  09           reserve level key
+	.db TERM_MENU_LEVEL-$-1         ; 8DA0  eb
+	.db 0x0A                        ; 8DA1  0a           down
+	.db TERM_MENU_PAGE_7-$-1        ; 8DA2  18
+	.db 0x0B                        ; 8DA3  0b           up
+	.db TERM_MENU_PAGE_9-$-1        ; 8DA4  25
+	.db 0x0E                        ; 8DA5  0e           ON
+	.db TERM_MENU_PAGE_6-$-1        ; 8DA6  12
+	.db 0x13                        ; 8DA7  13           F3
+	.db TERM_MENU_PAGE_5-$-1        ; 8DA8  06
+	.db 0x19                        ; 8DA9  19           RCL
+	.db TERM_MENU_RCL-$-1           ; 8DAA  e6
+	.db 0x5B                        ; 8DAB  5b           SHIFT up
+	.db TERM_MENU_PAGE_10-$-1       ; 8DAC  28
+	bch TERM_MENU_KEY               ; 8DAD  9e3f         all others are ignored
+TERM_MENU_PAGE_5:
+	ldi a,0x14                      ; 8DAF  b514         item 14: EXT. PRINTER
+
+; F3: only on the page Output
+	bii (USINGF),0x10               ; 8DB1  ed789510     Output?
+	bzs TERM_MENU_KEY               ; 8DB5  9b47
+	bch SETUP_COM_1                 ; 8DB7  8e6a         ask for it
+TERM_MENU_PAGE_6:
+	bch TERM_MENU                   ; 8DB9  9eb7         start of the menu
+TERM_MENU_PAGE_7:
+	lda (USINGF)                    ; 8DBB  a57895
+
+; Down: previous page; from Operate and Output on to Protocol
+	ani a,0x0F                      ; 8DBE  b90f         Output becomes 0
+	shr                             ; 8DC0  d5
+	bzr TERM_MENU_PAGE_8            ; 8DC1  8902         a page left?
+	ldi a,0x08                      ; 8DC3  b508         no: Protocol
+TERM_MENU_PAGE_8:
+	sta (USINGF)                    ; 8DC5  ae7895
+	bch TERM_MENU_PAGE              ; 8DC8  9e7b         show the new page
+TERM_MENU_PAGE_9:
+	lda (USINGF)                    ; 8DCA  a57895
+
+; Up: next page
+	shl                             ; 8DCD  d9
+	ani a,0x0F                      ; 8DCE  b90f         Protocol (b3) and Output drop out
+	bzr TERM_MENU_PAGE_8            ; 8DD0  990d         a page left
+	inc a                           ; 8DD2  dd           none: Operate
+	bch TERM_MENU_PAGE_8            ; 8DD3  9e10
+TERM_MENU_PAGE_10:
+	ldi a,0x10                      ; 8DD5  b510         Output
+	bch TERM_MENU_PAGE_8            ; 8DD7  9e14
 
 
 
 ;------------------------------------------------------------------------------
-; $8DAF - rest of this dedicated to modifying (USINGF) - Using format, presence of decimal point, comma,etc
+; $8DD9 - Routines of the menu: F4, F5, F6 on each of the five pages
 ;------------------------------------------------------------------------------
-BRANCH_8DAF:
-	ldi a,0x14                      ; 8DAF  b514
-	bii (USINGF),0x10               ; 8DB1  ed789510     Using format, presence of decimal point, comma,etc
-	bzs BRANCH_8D70                 ; 8DB5  9b47         If Bit 4 was not set branch back
-	bch BRANCH_8E23                 ; 8DB7  8e6a         Unconditional fwd branch
-BRANCH_8DB9:
-	bch SUB_8D04                    ; 8DB9  9eb7         Unconditional back branch
-BRANCH_8DBB:
-	lda (USINGF)                    ; 8DBB  a57895       Using format, presence of decimal point, comma,etc
-	ani a,0x0F                      ; 8DBE  b90f         Keep Bits 3-0
-	shr                             ; 8DC0  d5           A = A >> 1. Shift through carry. 0 into MSB
-	bzr BRANCH_8DC5                 ; 8DC1  8902         If Bit 0 was not set branch fwd
-	ldi a,0x08                      ; 8DC3  b508
-BRANCH_8DC5:
-	sta (USINGF)                    ; 8DC5  ae7895       Change (USINGF) with A from above
-	bch BRANCH_8D4F                 ; 8DC8  9e7b         Unconditional back branch
-BRANCH_8DCA:
-	lda (USINGF)                    ; 8DCA  a57895       Using format, presence of decimal point, comma,etc
-	shl                             ; 8DCD  d9           A = A << 1. 7 6 5 4 3 2 1 0  to  6 5 4 3 2 1 0 x
-	ani a,0x0F                      ; 8DCE  b90f         Keep Bits 3-0   x x x x 2 1 0 x
-	bzr BRANCH_8DC5                 ; 8DD0  990d         If any Bit 3-0 was set branch back
-	inc a                           ; 8DD2  dd           A = A + 1
-	bch BRANCH_8DC5                 ; 8DD3  9e10         Unconditional back branch
-BRANCH_8DD5:
-	ldi a,0x10                      ; 8DD5  b510
-	bch BRANCH_8DC5                 ; 8DD7  9e14         Unconditional back branch
+TBL_MENU_KEYS:
+	.dw OPER_NORMAL                 ; 8DD9  8e97         Operate, F4: Nrm
+	.dw OPER_AUTO_PAGE              ; 8DDB  8e9b         Operate, F5: A/P
+	.dw OPER_AUTO_LINE              ; 8DDD  8ea8         Operate, F6: A/L
+	.dw SETUP_AUTO_SIGN             ; 8DDF  8e1a         Setup, F4: Aut
+	.dw SETUP_F_KEYS                ; 8DE1  8e1c         Setup, F5: Fnc
+	.dw SETUP_COM                   ; 8DE3  8e1e         Setup, F6: Com
+	.dw TERM_ENTER                  ; 8DE5  8e31         Terminal, F4: Ent
+	.dw TERM_ENTER_AUTO             ; 8DE7  8e32         Terminal, F5: Aut
+	.dw TERM_QUIT                   ; 8DE9  8df7         Terminal, F6: Quit
+	.dw SETUP_XONXOFF               ; 8DEB  8e1d         Protocol, F4: XO/O
+	.dw SETUP_ECHO                  ; 8DED  8e17         Protocol, F5: Echo
+	.dw TERM_MENU_KEY               ; 8DEF  8d70         Protocol, F6: none
+	.dw SETUP_TRACE                 ; 8DF1  8e1b         Output, F4: Trc
+	.dw SETUP_CLEAN_TEXT            ; 8DF3  8e18         Output, F5: Dsp
+	.dw SETUP_CL_ETX                ; 8DF5  8e19         Output, F6: Etx
 
 
 
 ;------------------------------------------------------------------------------
-; $8DD9 - Branch table used by BRANCH_8D8E - used by 8D9A
+; $8DF7 - Terminal program, Quit: leaves it as SHIFT CL does
+; The BASIC pointers used as work cells are set up again by INIT_SYS_ADDR; the program
+; in memory stays.
+;
+;   Entry parameters: None
+; Modified registers: does not return
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-BRANCH_TBL_8DD9:
-	.dw BRANCH_8E97                 ; 8DD9  8e97         BRANCH_8E97
-	.dw BRANCH_8E9B                 ; 8DDB  8e9b         BRANCH_8E9B
-	.dw BRANCH_8EA8                 ; 8DDD  8ea8         BRANCH_8EA8
-	.dw BRANCH_8E1A                 ; 8DDF  8e1a         BRANCH_8E1A
-	.dw BRANCH_8E1C                 ; 8DE1  8e1c         BRANCH_8E1C
-	.dw BRANCH_8E1E                 ; 8DE3  8e1e         BRANCH_8E1E
-	.dw BRANCH_8E31                 ; 8DE5  8e31         BRANCH_8E31
-	.dw BRANCH_8E32                 ; 8DE7  8e32         BRANCH_8E32
-	.dw BRANCH_8DF7                 ; 8DE9  8df7         BRANCH_8DF7
-	.dw BRANCH_8E1D                 ; 8DEB  8e1d         BRANCH_8E1D
-	.dw BRANCH_8E17                 ; 8DED  8e17         BRANCH_8E17
-	.dw BRANCH_8D70                 ; 8DEF  8d70         BRANCH_8D70
-	.dw BRANCH_8E1B                 ; 8DF1  8e1b         BRANCH_8E1B
-	.dw BRANCH_8E18                 ; 8DF3  8e18         BRANCH_8E18
-	.dw BRANCH_8E19                 ; 8DF5  8e19         BRANCH_8E19
-
-
-
-;------------------------------------------------------------------------------
-; $8DF7 - ; Branched to from BRANCH_TBL_8DD9
-; Resets some things and then does warm boot
-; Arguments:
-; Output:
-; RegMod: U, X
-;------------------------------------------------------------------------------
-BRANCH_8DF7:
-	ldi ul,0x43                     ; 8DF7  6a43
-	ldi uh,0x40                     ; 8DF9  6840         U = 4043
-	vej 0xF6                        ; 8DFB  f6           Saves U-Reg to (DISP_BUFF+$4E)
+TERM_QUIT:
+	ldi ul,0x43                     ; 8DF7  6a43         annunciators: 764E := 40 (I), 764F := 43
+	ldi uh,0x40                     ; 8DF9  6840
+	vej 0xF6                        ; 8DFB  f6
 	.dw 0x764E                      ; 8DFC  764e
-	vej 0xCC                        ; 8DFE  cc           Loads X-Reg with address at 78(BE) 78(BF). DATA POINTER
+	vej 0xCC                        ; 8DFE  cc           saved KATAFLAGS, KATACHAR
 	.db 0xBE                        ; 8DFF  be
-	vej 0xCA                        ; 8E00  ca           Transfers X to 78(5D), 78(5E). KEYBOARD derivation
+	vej 0xCA                        ; 8E00  ca
 	.db 0x5D                        ; 8E01  5d
-	sjp PORTS_UPDATE                ; 8E02  be8a2a       KATAFLAGS = KEYBOARD derivation flag Bit7=1 SPV, Bit7=0 RPV
-	ani #(CE150_PRT_B_DIR),0xBF     ; 8E05  fde9b00dbf   CE-150 - Bit 6 input, rest output
-	ori #(PC1500_MSK_REG),0x01      ; 8E0A  fdebf00a01   PC-1500 - Set interrupt mask bit for IRQ
-	ori #(CE150_MSK_REG),0x03       ; 8E0F  fdebb00a03   CE-150 - Set interrupt mask bit for IRQ, PB7 (Busy input)
-	jmp BTN_SHCL                    ; 8E14  baca55       SHIFT CL (Clear All)
-BRANCH_8E17:
-	rec                             ; 8E17  f9           Reset Carry flag
-BRANCH_8E18:
-	rec                             ; 8E18  f9           Reset Carry flag
-BRANCH_8E19:
-	rec                             ; 8E19  f9           Reset Carry flag
-BRANCH_8E1A:
-	rec                             ; 8E1A  f9           Reset Carry flag
-BRANCH_8E1B:
-	rec                             ; 8E1B  f9           Reset Carry flag
-BRANCH_8E1C:
-	rec                             ; 8E1C  f9           Reset Carry flag
-BRANCH_8E1D:
-	rec                             ; 8E1D  f9           Reset Carry flag
-BRANCH_8E1E:
-	ldi a,0x12                      ; 8E1E  b512         X = Program Counter of branch address here up
-	adr x                           ; 8E20  fdca         X = X + A, i.e. X = 8E1E + 12 = 8E30 if jumped to directly
-	lda (x)                         ; 8E22  05           Indexing into TBL_8E29 below
-BRANCH_8E23:
-	sta (ERR_TOP_H)                 ; 8E23  ae78b6
-	jmp JMP_8EEF                    ; 8E26  ba8eef       May jump to new code or parse then jump to new code
-TBL_8E29:
-	.db 0x0A, 0x10, 0x12, 0x20, 0x0C, 0x22, 0x0E, 0x16 ; 8E29               byte from table poked into (ERR_TOP_H)
-BRANCH_8E31:
-	rec                             ; 8E31  f9           Reset Carry flag
-BRANCH_8E32:
-	psh x                           ; 8E32  fd88         X = Program Counter i.e. 8E31, 8E32
+	sjp PORTS_UPDATE                ; 8E02  be8a2a       79FA := RTN, among others
+	ani #(CE150_PRT_B_DIR),0xBF     ; 8E05  fde9b00dbf   CE-150 port B b6 (battery): input again
+	ori #(PC1500_MSK_REG),0x01      ; 8E0A  fdebf00a01   interrupt by the IRQ input on
+	ori #(CE150_MSK_REG),0x03       ; 8E0F  fdebb00a03   CE-150: both interrupts on
+	jmp BTN_SHCL                    ; 8E14  baca55       reset the BASIC pointers, to the editor
+
+
+
+;------------------------------------------------------------------------------
+; $8E17 - Terminal program: menu keys that ask for a setting
+; The REC are fillers: each key has its own address, and the byte 12H behind it is the
+; code of its first item.
+;
+;   Entry parameters: X-Reg = entry address
+; Modified registers: does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+SETUP_ECHO:
+	rec                             ; 8E17  f9           Protocol, Echo
+SETUP_CLEAN_TEXT:
+	rec                             ; 8E18  f9           Output, Dsp: CLEAN TEXT
+SETUP_CL_ETX:
+	rec                             ; 8E19  f9           Output, Etx
+SETUP_AUTO_SIGN:
+	rec                             ; 8E1A  f9           Setup, Aut: sign-on text
+SETUP_TRACE:
+	rec                             ; 8E1B  f9           Output, Trc
+SETUP_F_KEYS:
+	rec                             ; 8E1C  f9           Setup, Fnc: function keys
+SETUP_XONXOFF:
+	rec                             ; 8E1D  f9           Protocol, XO/O
+SETUP_COM:
+	ldi a,0x12                      ; 8E1E  b512         Setup, Com: buffer, then data format
+	adr x                           ; 8E20  fdca
+	lda (x)                         ; 8E22  05           from 8E29-8E30
+SETUP_COM_1:
+	sta (ERR_TOP_H)                 ; 8E23  ae78b6       item code
+	jmp SETUP_ASK                   ; 8E26  ba8eef
+
+
+
+;------------------------------------------------------------------------------
+; $8E29 - First item for the entries 8E17 to 8E1E
+; ECHO, CLEAN TEXT, CL=ETX, AUTO SIGN, TRACE, F1, XON/XOFF, BUFFER LENGTH
+;------------------------------------------------------------------------------
+TBL_MENU_ITEMS:
+	.db 0x0A, 0x10, 0x12, 0x20, 0x0C, 0x22, 0x0E, 0x16 ; 8E29
+
+
+
+;------------------------------------------------------------------------------
+; $8E31 - Terminal program, Ent and Aut: goes into terminal operation
+; Both clear the receive buffer and the display; Aut sends the sign-on text first.
+;
+;   Entry parameters: X-Reg = entry address, 8E31 Ent, 8E32 Aut
+; Modified registers: does not return; goes on at 9687 in the receive loop
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_ENTER:
+	rec                             ; 8E31  f9           Ent
+TERM_ENTER_AUTO:
+	psh x                           ; 8E32  fd88         Aut; X tells which
 	sjp PORTS_UPDATE                ; 8E34  be8a2a
-	sjp SUB_8FC1                    ; 8E37  be8fc1       Copies 20 bytes to or from String Var P$
-	ldi a,0x02                      ; 8E3A  b502
-	sta (PRNT_CSIZE)                ; 8E3C  ae79f4       CSIZE (Printing character size select)
-	ldi a,0x00                      ; 8E3F  b500
-	sta (LINE_TYPE)                 ; 8E41  ae79ea       Printer LINE TYPE
-	sta (PRNT_ROTATE)               ; 8E44  ae79f2       ROTATE (Printing direction select)
-	sjp SUB_9C92                    ; 8E47  be9c92       Something to do with CE-150
-	ldi xh,0xD8                     ; 8E4A  48d8
-	ldi xl,0xB0                     ; 8E4C  4ab0         X = D8B0, inside a program line in main ROM
-	vej 0xCA                        ; 8E4E  ca           Transfers X to 78(B2), 78(B3). ERROR ADDRESS
+	sjp STRVARS_SAVE                ; 8E37  be8fc1       save 7750-776F in the work area
+
+; CE-150 as the external printer
+	ldi a,0x02                      ; 8E3A  b502         CSIZE 2
+	sta (PRNT_CSIZE)                ; 8E3C  ae79f4
+	ldi a,0x00                      ; 8E3F  b500         LINE TYPE 0, ROTATE 0
+	sta (LINE_TYPE)                 ; 8E41  ae79ea
+	sta (PRNT_ROTATE)               ; 8E44  ae79f2
+	sjp TERM_PLOT_LF                ; 8E47  be9c92       CE-150, if there is one: printer call 00
+
+; Send and receive queue, receive buffer
+	ldi xh,0xD8                     ; 8E4A  48d8         78B2 := D8: send queue 7BD8-7BFF empty
+	ldi xl,0xB0                     ; 8E4C  4ab0         78B3 := B0: receive queue 7BB0-7BD7 empty
+	vej 0xCA                        ; 8E4E  ca           both hold the low byte of the queue's end
 	.db 0xB2                        ; 8E4F  b2
-	ldi ul,0x02                     ; 8E50  6a02
-	jmp JMP_8380                    ; 8E52  ba8380       Jumps to 8380, then jumps back immediatly below If Jap. market & SETCOM cfgd as 7 Data Bits A = 0A, else A = UL
-JMP_8E55:
-	vej 0xCC                        ; 8E55  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
+	ldi ul,0x02                     ; 8E50  6a02         78B0 := 02, or 0A for ...
+	jmp TERM_KANA_CODE              ; 8E52  ba8380       ... DTE with 7 bits on a Japanese PC-1500
+TERM_ENTER_AUTO_1:
+	vej 0xCC                        ; 8E55  cc           start of the receive buffer
 	.db 0xA0                        ; 8E56  a0
-	vej 0xCA                        ; 8E57  ca           Transfers X to 78(5D), 78(5E). KEYBOARD derivation
+	vej 0xCA                        ; 8E57  ca           = oldest character (78A6)
 	.db 0xA6                        ; 8E58  a6
-	ori (SRCH_LINE_H),0x80          ; 8E59  eb78a880     SEARCH LINE (H)
-	vej 0xF4                        ; 8E5D  f4           Loads U-Reg with 16-bit value from address of (PREV_LINE_H)
+	ori (SRCH_LINE_H),0x80          ; 8E59  eb78a880     newest character (78A8) b7 := 1: empty
+	vej 0xF4                        ; 8E5D  f4           U := length - 1
 	.dw PREV_LINE_H                 ; 8E5E  78a2
 	dec u                           ; 8E60  66
-	sjp 0xD3C5                      ; 8E61  bed3c5       Deletes U-bytes from where X points
-	sjp SUB_98E8                    ; 8E64  be98e8       Updates LCD?
-	pop x                           ; 8E67  fd0a         X = Program Counter i.e. 8E31, 8E32 entry address
-	cpi xl,0x32                     ; 8E69  4e32         Did we enter at 8E32
-	bzr BRANCH_8EC3                 ; 8E6B  8956         If not branch fwd
-	ldi a,0x08                      ; 8E6D  b508
-	sta (CURVARADD_L)               ; 8E6F  ae7884
-	vmj 0x38                        ; 8E72  cd38         Determines reserve memory start address+8 and sets it in X. Sets C=0 if 2nd reserve memory area is occupied
-	sjp RESKEY_SRCH                 ; 8E74  becec4       Searches for reserve key code in reserve memory
-	bcr BRANCH_8EC3                 ; 8E77  814a         Sub returns carry set if success
-	psh x                           ; 8E79  fd88         XL was altered by sub
-	sjp IRQ_RESET_ALT_E1            ; 8E7B  be8780       #(CE158_PRT_A) Clear Bits 1-0 (ME1), Bit 0 = DTR, Bit 1 = RTS
-	ldi ul,0x40                     ; 8E7E  6a40
-	ldi uh,0x00                     ; 8E80  6800         U = 0040
-	sjp TIMEDELAY                   ; 8E82  bee88c       Time delay 15,625 ms * Number from U-Reg.BREAK is possible
-	pop x                           ; 8E85  fd0a         Maybe X was altered by TIMEDELAY?
-	sjp STRNG_2COM_ALT_E1           ; 8E87  be8745       Sends string to RS232. X is set with source table address?
-	bch BRANCH_8EC3                 ; 8E8A  8e37
-BRANCH_8E8C:
-	sjp SUB_9600                    ; 8E8C  be9600       Something to do with LCD, than jumps to main ROM. How do we get back here?
-	bch BRANCH_8E94                 ; 8E8F  8e03
-BRANCH_8E91:
-	sjp SUB_95C6                    ; 8E91  be95c6       Might display text for terminal program?
-BRANCH_8E94:
-	jmp BRANCH_8D70                 ; 8E94  ba8d70       Jumps to the insane tabel indexing code
-BRANCH_8E97:
-	ldi ul,0x40                     ; 8E97  6a40
-	bch BRANCH_8EAA                 ; 8E99  8e0f         Unconditional fwd branch
-BRANCH_8E9B:
-	ldi ul,0x20                     ; 8E9B  6a20
-	ldi a,0xFE                      ; 8E9D  b5fe
-	sta (BRK_LINE_H)                ; 8E9F  ae78ae       BREAK LINE (L)
-	ani (BRK_LINE_L),0x00           ; 8EA2  e978af00     BREAK LINE (H) set to FE00. Vectro to DCB7 DCB7 - Checks if UL in interval D1-D2 at Token in U-Reg if interval exceeded continue at Error Return Address.
-	bch BRANCH_8EAA                 ; 8EA6  8e02         Unconditional fwd branch
-BRANCH_8EA8:
-	ldi ul,0x10                     ; 8EA8  6a10         UL set to 40, 20, 10 based on branch point from BRANCH_TBL_8DD9
-BRANCH_8EAA:
-	lda ul                          ; 8EAA  24
-	sta (0x764F)                    ; 8EAB  ae764f       Sets LCD indicators DE, G, RAD, etc.
-	bch BRANCH_8E94                 ; 8EAE  9e1c         Unconditional back branch
+	sjp 0xD3C5                      ; 8E61  bed3c5       fill it with 00
+	sjp TERM_CLEAR_LCD              ; 8E64  be98e8       clear the display, set its pointers
+	pop x                           ; 8E67  fd0a         entry address
+	cpi xl,0x32                     ; 8E69  4e32         Aut?
+	bzr TERM_ENTER_AUTO_2           ; 8E6B  8956
 
-; Not sure how this is reached?
-BRANCH_8EAA_1:
-	ldi a,0x80                      ; 8EB0  b580
+; Send the sign-on text
+	ldi a,0x08                      ; 8E6D  b508         reserve key code 08 = AUTO SIGN
+	sta (CURVARADD_L)               ; 8E6F  ae7884
+	vmj 0x38                        ; 8E72  cd38         reserve memory
+	sjp RESKEY_SRCH                 ; 8E74  becec4       X -> its text
+	bcr TERM_ENTER_AUTO_2           ; 8E77  814a         none
+	psh x                           ; 8E79  fd88
+	sjp COM_READY                   ; 8E7B  be8780       DTR and RTS active (port A b0, b1 := 0)
+	ldi ul,0x40                     ; 8E7E  6a40         65 * 15.6 ms = 1 s
+	ldi uh,0x00                     ; 8E80  6800
+	sjp TIME_DELAY                  ; 8E82  bee88c
+	pop x                           ; 8E85  fd0a
+	sjp STRING_2COM                 ; 8E87  be8745       send the text, '@' as CR
+	bch TERM_ENTER_AUTO_2           ; 8E8A  8e37
+
+
+
+;------------------------------------------------------------------------------
+; $8E8C - Menu: reserve level key and RCL
+;------------------------------------------------------------------------------
+TERM_MENU_LEVEL:
+	sjp TERM_NEXT_LEVEL             ; 8E8C  be9600       next reserve level
+	bch TERM_MENU_RCL_1             ; 8E8F  8e03
+TERM_MENU_RCL:
+	sjp TERM_TEMPLATE               ; 8E91  be95c6       reserve template on / off
+TERM_MENU_RCL_1:
+	jmp TERM_MENU_KEY               ; 8E94  ba8d70       wait for the next key
+
+
+
+;------------------------------------------------------------------------------
+; $8E97 - Terminal program, Operate: sets how the received text runs through the display
+; Nrm without a stop, A/P stops after 512 characters, A/L after each line (see 9490).
+; The mode shows as RUN, PRO or RESERVE.
+;
+;   Entry parameters: None
+; Modified registers: 764F = mode, A/P also 78AE, 78AF = FE00; does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+OPER_NORMAL:
+	ldi ul,0x40                     ; 8E97  6a40         b6: RUN
+	bch OPER_AUTO_LINE_1            ; 8E99  8e0f
+OPER_AUTO_PAGE:
+	ldi ul,0x20                     ; 8E9B  6a20         b5: PRO
+	ldi a,0xFE                      ; 8E9D  b5fe         78AE, 78AF := FE00: 512 up to overflow
+	sta (BRK_LINE_H)                ; 8E9F  ae78ae
+	ani (BRK_LINE_L),0x00           ; 8EA2  e978af00
+	bch OPER_AUTO_LINE_1            ; 8EA6  8e02
+OPER_AUTO_LINE:
+	ldi ul,0x10                     ; 8EA8  6a10         b4: RESERVE
+OPER_AUTO_LINE_1:
+	lda ul                          ; 8EAA  24
+	sta (0x764F)                    ; 8EAB  ae764f       annunciators
+	bch TERM_MENU_RCL_1             ; 8EAE  9e1c
+
+
+
+;------------------------------------------------------------------------------
+; $8EB0 - Not reached: switches TRACE, on only with EXT. PRINTER
+;------------------------------------------------------------------------------
+UNUSED_8EB0:
+	ldi a,0x80                      ; 8EB0  b580         b7: TRACE
 	eor (ERR_LINE_H)                ; 8EB2  ad78b4
 	bii a,0x80                      ; 8EB5  bf80
-	bzs BRANCH_8EBD                 ; 8EB7  8b04         If Bit 7 set branch forward
-	bii a,0x40                      ; 8EB9  bf40
-	bzs BRANCH_8E94                 ; 8EBB  9b29         If Bit 2 set branch back
-BRANCH_8EBD:
+	bzs UNUSED_8EB0_1               ; 8EB7  8b04         now off: store
+	bii a,0x40                      ; 8EB9  bf40         on: EXT. PRINTER (b6) on?
+	bzs TERM_MENU_RCL_1             ; 8EBB  9b29         no: no change
+UNUSED_8EB0_1:
 	sta (ERR_LINE_H)                ; 8EBD  ae78b4
-	jmp BRANCH_8D70                 ; 8EC0  ba8d70       Jumps to the insane tabel indexing code
-BRANCH_8EC3:
-	sjp IRQ_RESET                   ; 8EC3  be876c       Resets IRQ masks for CE-150, CE-158
-	ani (BRK_TOP_L),0x00            ; 8EC6  e978b100     Clear register. BREAK TOP (L)
-	sjp SUB_9802                    ; 8ECA  be9802       Resets last pressed key register and repeat speed.
-	ori #(PC1500_MSK_REG),0x01      ; 8ECD  fdebf00a01   PC-1500 - Set interrupt mask for IRQ
-	ldi a,0xBA                      ; 8ED2  b5ba
-	sta (CE158_REG_79FA)            ; 8ED4  ae79fa       Well, it is undefined
-	jmp SUB_INPUT_NUM_ALT_E1        ; 8ED7  ba9687
+	jmp TERM_MENU_KEY               ; 8EC0  ba8d70
+TERM_ENTER_AUTO_2:
+	sjp TERM_IRQ_ON                 ; 8EC3  be876c       interrupts on, DTR and RTS active
+
+; Start of the operation
+	ani (BRK_TOP_L),0x00            ; 8EC6  e978b100
+	sjp TERM_KEY_RESET              ; 8ECA  be9802
+	ori #(PC1500_MSK_REG),0x01      ; 8ECD  fdebf00a01
+	ldi a,0xBA                      ; 8ED2  b5ba         BA = JMP at 79FA, with 99AA behind it:
+	sta (CE158_REG_79FA)            ; 8ED4  ae79fa       the receive interrupt is served
+	jmp TERM_RESUME                 ; 8ED7  ba9687       into the main loop
 
 
 
 ;------------------------------------------------------------------------------
-; $8EDA - JMP_8EEF - Jumped to from 8E26, Branched to from 8F64
-; Maybe terminal related?
-; Arguments:
-; Output:
-; RegMod: A
+; $8EDA - Terminal program: a value has been typed for a menu item
+; Stores it.  A wrong value shows SETTING ERROR and then the menu; after a right one the
+; item is asked again with its new value.
+;
+;   Entry parameters: ERR_TOP_H (78B6) = item code + 1, Y-Reg, X-Reg -> start and end
+;                     of the text, (7884) = reserve key code
+; Modified registers: does not return
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-BRANCH_8EDA:
-	sjp PORTS_UPDATE_ALT_E2         ; 8EDA  be8aad
-	ldi a,0x06                      ; 8EDD  b506
-	bcr BRANCH_8EE4                 ; 8EDF  8103         Carry was set in sub
-BRANCH_8EE1:
-	jmp SUB_8D04_ALT_E1             ; 8EE1  ba8d0b       Resets CE-150, LCD annuncuiators, jumps to new code
-BRANCH_8EE4:
-	ani (ERR_TOP_H),0xFE            ; 8EE4  e978b6fe     Clear Bit 0 (unknown flags)
+SETUP_STORE:
+	sjp SETUP_STORE_ITEM            ; 8EDA  be8aad       C = 1: not accepted
+	ldi a,0x06                      ; 8EDD  b506         message 06: SETTING ERROR
+	bcr SETUP_STORE_2               ; 8EDF  8103
+SETUP_STORE_1:
+	jmp TERM_MENU_MSG               ; 8EE1  ba8d0b       message, then the menu
+SETUP_STORE_2:
+	ani (ERR_TOP_H),0xFE            ; 8EE4  e978b6fe     b0 := 0: no longer typing a value
 	lda (ERR_TOP_H)                 ; 8EE8  a578b6
-	cpi a,0x20                      ; 8EEB  b720
-	bzs BRANCH_8EE1                 ; 8EED  9b0e         If A = 20 branch back
-JMP_8EEF:
-	sjp SUB_8BCE                    ; 8EEF  be8bce       Not sure
-BRANCH_8EF2:
+	cpi a,0x20                      ; 8EEB  b720         CHANGE AUTO SIGN?
+	bzs SETUP_STORE_1               ; 8EED  9b0e         yes: its name as message, then the menu
+
+
+
+;------------------------------------------------------------------------------
+; $8EEF - Terminal program: shows a menu item with "?(Y/N)" and reads the answer
+; The item code in ERR_TOP_H is even for the question and has b0 = 1 while a value is
+; typed.  Answers to the question (ENTER or down ends the input):
+;   ON / OFF items (0A-14):   Y leaves it, N switches it, both go to the menu
+;   16-1E, data format:       Y next item, N type a new value
+;   20-2C, key texts:         Y type a new text, N to the menu
+;   nothing typed:            next item of the group, else to the menu
+;
+;   Entry parameters: ERR_TOP_H (78B6) = item code
+; Modified registers: does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+SETUP_ASK:
+	sjp SETUP_SHOW_ITEM             ; 8EEF  be8bce       name, value, " ?(Y/N)"; Y behind it
+SETUP_ASK_1:
 	lda yl                          ; 8EF2  14
-	sta (INBUFPTR_L)                ; 8EF3  ae788b       INPUT BUFFER POINTER (L)
-	ldi a,0x40                      ; 8EF6  b540
-	sta (DISPARAM)                  ; 8EF8  ae7880       Determines display at READY. Bit 7 = 1 is BREAK.
-	sjp INBUF_CLRRST                ; 8EFB  bed021       Cleaers rest of the Input buffer with "0D"
-BRANCH_8EFE:
-	sjp PRGMDISP                    ; 8EFE  bee8ca       Display content of display buffer
-	sjp SUB_998D                    ; 8F01  be998d       Resets last pressed key register, repeat speed, LCD annunciators
-	ldi s,0x784F                    ; 8F04  aa784f       Load (CPU_STACK + $4F) into SP register (Stack Pointer)
-	cpi a,0x20                      ; 8F07  b720         Where did A come from
-	bcr BRANCH_8F12                 ; 8F09  8107         If A < 20 branch fwd
-BRANCH_8F0B:
-	sta (y)                         ; 8F0B  1e           What is Y here?
-	inc yl                          ; 8F0C  50
-	bcr BRANCH_8EFE                 ; 8F0D  9111         If YL did not overflow, branch back
-	dec yl                          ; 8F0F  52
-	bch BRANCH_8EFE                 ; 8F10  9e14         Unconditional branch back
-BRANCH_8F12:
-	vmj 0x34                        ; 8F12  cd34         03 + 1 = # of two byte arguments following (vectors)
-	.db 0x03                        ; 8F14  03
-	.db 0x0D                        ; 8F15  0d           0D = CR
-	.db BRANCH_8F3D-$-1             ; 8F16  26
-	.db 0x0A                        ; 8F17  0a           0A = LF
-	.db BRANCH_8F32-$-1             ; 8F18  19
-	.db 0x0E                        ; 8F19  0e           0E = Shift Out (SO) / XON
-	.db BRANCH_8F1F-$-1             ; 8F1A  04
-	.db 0x08                        ; 8F1B  08           08 = Back Space
-	.db BRANCH_8F22-$-1             ; 8F1C  05
-	bch BRANCH_8EFE                 ; 8F1D  9e21         Unconditional branch back
-BRANCH_8F1F:
-	jmp SUB_8D04                    ; 8F1F  ba8d04       Resets CE-150, LCD annuncuiators, jumps to new code
-BRANCH_8F22:
-	lda (INBUFPTR_L)                ; 8F22  a5788b       INPUT BUFFER POINTER
-	cpa yl                          ; 8F25  16
-	bzs BRANCH_8EFE                 ; 8F26  9b2a
+
+; Input of a line behind the text
+	sta (INBUFPTR_L)                ; 8EF3  ae788b       INBUFPTR_L := start of the answer
+	ldi a,0x40                      ; 8EF6  b540         DISPARAM b6: input under way
+	sta (DISPARAM)                  ; 8EF8  ae7880
+	sjp INBUF_CLR                   ; 8EFB  bed021       rest of the input buffer := 0DH
+SETUP_ASK_2:
+	sjp PRGM_DISP                   ; 8EFE  bee8ca       show the line
+	sjp TERM_WAIT_KEY               ; 8F01  be998d       A := key
+	ldi s,0x784F                    ; 8F04  aa784f       the stack starts anew
+	cpi a,0x20                      ; 8F07  b720         a character?
+	bcr SETUP_ASK_4                 ; 8F09  8107
+SETUP_ASK_3:
+	sta (y)                         ; 8F0B  1e           store it
+	inc yl                          ; 8F0C  50           past 7BFF?
+	bcr SETUP_ASK_2                 ; 8F0D  9111
+	dec yl                          ; 8F0F  52           yes: stay on the last position
+	bch SETUP_ASK_2                 ; 8F10  9e14
+SETUP_ASK_4:
+	vmj 0x34                        ; 8F12  cd34         control keys: branch by the key code
+	.db 0x03                        ; 8F14  03           4 tests
+	.db 0x0D                        ; 8F15  0d           ENTER
+	.db SETUP_ASK_8-$-1             ; 8F16  26
+	.db 0x0A                        ; 8F17  0a           down
+	.db SETUP_ASK_7-$-1             ; 8F18  19
+	.db 0x0E                        ; 8F19  0e           ON
+	.db SETUP_ASK_5-$-1             ; 8F1A  04
+	.db 0x08                        ; 8F1B  08           left
+	.db SETUP_ASK_6-$-1             ; 8F1C  05
+	bch SETUP_ASK_2                 ; 8F1D  9e21         others are ignored
+SETUP_ASK_5:
+	jmp TERM_MENU                   ; 8F1F  ba8d04       ON: start of the menu
+SETUP_ASK_6:
+	lda (INBUFPTR_L)                ; 8F22  a5788b
+
+; Left: delete the last character
+	cpa yl                          ; 8F25  16           at the start of the answer?
+	bzs SETUP_ASK_2                 ; 8F26  9b2a
 	dec yl                          ; 8F28  52
-	ldi a,0x0D                      ; 8F29  b50d         0D = CR
-	sta (y)                         ; 8F2B  1e           What is Y here?
-	ori (CURS_CTRL),0x40            ; 8F2C  eb7b0e40     Character to blink
-	bch BRANCH_8EFE                 ; 8F30  9e34         Unconditional branch back
-BRANCH_8F32:
-	ldi a,0x21                      ; 8F32  b521
+	ldi a,0x0D                      ; 8F29  b50d         0DH marks the end
+	sta (y)                         ; 8F2B  1e
+	ori (CURS_CTRL),0x40            ; 8F2C  eb7b0e40     b6: a held key repeats
+	bch SETUP_ASK_2                 ; 8F30  9e34
+SETUP_ASK_7:
+	ldi a,0x21                      ; 8F32  b521         21 = typing the text of AUTO SIGN
+
+; Down: '@' in the sign-on text (it is sent as CR), else like ENTER
 	cpa (ERR_TOP_H)                 ; 8F34  a778b6
-	bzr BRANCH_8F3D                 ; 8F37  8904         If A != (ERR_TOP_H)
-	ldi a,0x40                      ; 8F39  b540
-	bch BRANCH_8F0B                 ; 8F3B  9e32         Unconditional branch back
-BRANCH_8F3D:
+	bzr SETUP_ASK_8                 ; 8F37  8904
+	ldi a,0x40                      ; 8F39  b540         '@'
+	bch SETUP_ASK_3                 ; 8F3B  9e32
+SETUP_ASK_8:
 	lda yl                          ; 8F3D  14
-	sta xl                          ; 8F3E  0a
-	lda (INBUFPTR_L)                ; 8F3F  a5788b       INPUT BUFFER POINTER (L)
-	sta yl                          ; 8F42  1a
-	lda (y)                         ; 8F43  15           What are Y and X here?
-	cpi a,0x0D                      ; 8F44  b70d         0D = CR
-	bzr BRANCH_8F66                 ; 8F46  891e         If A != 0D
-BRANCH_8F48:
+
+; ENTER
+	sta xl                          ; 8F3E  0a           XL := end of the answer
+	lda (INBUFPTR_L)                ; 8F3F  a5788b
+	sta yl                          ; 8F42  1a           Y -> start of the answer
+	lda (y)                         ; 8F43  15
+	cpi a,0x0D                      ; 8F44  b70d         nothing typed?
+	bzr SETUP_ASK_11                ; 8F46  891e
+SETUP_ASK_9:
 	lda (ERR_TOP_H)                 ; 8F48  a578b6
-	inc a                           ; 8F4B  dd           A = (ERROR_TOP_L)
-	bii a,0x01                      ; 8F4C  bf01
-	bzs BRANCH_8F51                 ; 8F4E  8b01         If A != 01
+
+; Next item: code + 2, or + 1 from a value, b0 = 0 again
+	inc a                           ; 8F4B  dd
+	bii a,0x01                      ; 8F4C  bf01         even now?
+	bzs SETUP_ASK_10                ; 8F4E  8b01
 	inc a                           ; 8F50  dd
-BRANCH_8F51:
+SETUP_ASK_10:
 	sta (ERR_TOP_H)                 ; 8F51  ae78b6
-	cpi a,0x18                      ; 8F54  b718         18 = Cancel
-	bcr BRANCH_8F86                 ; 8F56  812e         If A < 18 branch
-	cpi a,0x20                      ; 8F58  b720         20 = Space
-	bzs BRANCH_8F86                 ; 8F5A  8b2a         If A != 20
-	cpi a,0x22                      ; 8F5C  b722         22 = #
-	bzs BRANCH_8F86                 ; 8F5E  8b26         If A != 22
-	cpi a,0x2E                      ; 8F60  b72e         2E = .
-	bcs BRANCH_8F86                 ; 8F62  8322         If A >=  2E
-	bch JMP_8EEF                    ; 8F64  9e77         Unconditional back branch
-BRANCH_8F66:
-	bii (ERR_TOP_H),0x01            ; 8F66  ed78b601     Test Bit0
-	bzr BRANCH_8EDA                 ; 8F6A  9992         If Bit0 was set
-	lin y                           ; 8F6C  55           A = (Y) then INC Y
-	cpi a,0x59                      ; 8F6D  b759         59 = Y
-	bzs BRANCH_8F89                 ; 8F6F  8b18         If A = 59 branch fwd
-	cpi a,0x4E                      ; 8F71  b74e         4E = N
-	bzr BRANCH_8F86                 ; 8F73  8911         If != 4E branch fwd
+	cpi a,0x18                      ; 8F54  b718         an ON / OFF item or 16: to the menu
+	bcr SETUP_ASK_12                ; 8F56  812e
+	cpi a,0x20                      ; 8F58  b720         after STOP BITS: to the menu
+	bzs SETUP_ASK_12                ; 8F5A  8b2a
+	cpi a,0x22                      ; 8F5C  b722         after AUTO SIGN: to the menu
+	bzs SETUP_ASK_12                ; 8F5E  8b26
+	cpi a,0x2E                      ; 8F60  b72e         after F6: to the menu
+	bcs SETUP_ASK_12                ; 8F62  8322
+	bch SETUP_ASK                   ; 8F64  9e77         ask for the next one
+SETUP_ASK_11:
+	bii (ERR_TOP_H),0x01            ; 8F66  ed78b601     a value or a text?
+
+; Something was typed
+	bzr SETUP_STORE                 ; 8F6A  9992         yes: store it
+	lin y                           ; 8F6C  55
+	cpi a,0x59                      ; 8F6D  b759         'Y'
+	bzs SETUP_ASK_13                ; 8F6F  8b18
+	cpi a,0x4E                      ; 8F71  b74e         'N'
+	bzr SETUP_ASK_12                ; 8F73  8911         neither: to the menu
 	lda (ERR_TOP_H)                 ; 8F75  a578b6
-	cpi a,0x16                      ; 8F78  b716         16 = SYN, Syncronous Idle?
-	bcs BRANCH_8FB3                 ; 8F7A  8337         If A >= 16 branch fwd
-	sjp SUB_86F0                    ; 8F7C  be86f0       A < 16 Calculates a new address to set P to (Program Counter)
+	cpi a,0x16                      ; 8F78  b716         16 and above?
+	bcs SETUP_ASK_N                 ; 8F7A  8337
+	sjp JUMP_TABLE_CODE             ; 8F7C  be86f0       ON / OFF item: switch it, by the table
 
 
 
 ;------------------------------------------------------------------------------
-; $8F7F - Used by SUB_86F0 for jump calculations
+; $8F7F - Distances for JUMP_TABLE_CODE: count, then one per item
+; The targets return to 8F86 behind the table.
 ;------------------------------------------------------------------------------
-TBL_8F7F:
-	.db 0x06                        ; 8F7F  06           off stack to know where this data table starts.
-	.db BRANCH_8F89_4-$-1           ; 8F80  21
-	.db BRANCH_8F89_5-$-1           ; 8F81  24
-	.db BRANCH_8F89_6-$-1           ; 8F82  27
-	.db BRANCH_8F89_2-$-1           ; 8F83  16
-	.db BRANCH_8F89_3-$-1           ; 8F84  19
-	.db BRANCH_8F89_1-$-1           ; 8F85  10
-BRANCH_8F86:
-	jmp BRANCH_8D4F                 ; 8F86  ba8d4f       Jumps to the crazy lookup table jump code
-BRANCH_8F89:
+TBL_SETUP_SWITCH:
+	.db 0x06                        ; 8F7F  06           6 items
+	.db TOGGLE_ECHO-$-1             ; 8F80  21           0A: ECHO
+	.db TOGGLE_TRACE-$-1            ; 8F81  24           0C: TRACE
+	.db TOGGLE_XONXOFF-$-1          ; 8F82  27           0E: XON/XOFF
+	.db TOGGLE_CLEAN_TEXT-$-1       ; 8F83  16           10: CLEAN TEXT
+	.db TOGGLE_CL_ETX-$-1           ; 8F84  19           12: CL=ETX
+	.db TOGGLE_EXT_PRINTER-$-1      ; 8F85  10           14: EXT. PRINTER
+SETUP_ASK_12:
+	jmp TERM_MENU_PAGE              ; 8F86  ba8d4f       to the menu
+SETUP_ASK_13:
 	lda (ERR_TOP_H)                 ; 8F89  a578b6
-	cpi a,0x16                      ; 8F8C  b716         16 = SYN, Syncronous Idle?
-	bcr BRANCH_8F86                 ; 8F8E  910a         If A < 16 branch back
-	cpi a,0x20                      ; 8F90  b720         20 = Space
-	bcs BRANCH_8FB7                 ; 8F92  8323         If A >= 20 branch fwd
-	bch BRANCH_8F48                 ; 8F94  9e4e         Unconditional branch back A > 16 & A < 20
 
-; Jumped to from 8709 vector calculation
-BRANCH_8F89_1:
-	ldi a,0x40                      ; 8F96  b540         50 = @
-	bch BRANCH_8FAC                 ; 8F98  8e12         Unconditional fwd branch
-
-; Jumped to from 8709 vector calculation
-BRANCH_8F89_2:
-	ldi a,0x08                      ; 8F9A  b508         08 = Back Space
-	bch BRANCH_8FAC                 ; 8F9C  8e0e         Unconditional fwd branch
-
-; Jumped to from 8709 vector calculation
-BRANCH_8F89_3:
-	ldi a,0x01                      ; 8F9E  b501         01 = SOH Start of Heading
-	bch BRANCH_8FAC                 ; 8FA0  8e0a         Unconditional fwd branch
-
-; Jumped to from 8709 vector calculation
-BRANCH_8F89_4:
-	ldi a,0x04                      ; 8FA2  b504         04 = EOT End of Transmission
-	bch BRANCH_8FAC                 ; 8FA4  8e06         Unconditional fwd branch
-
-; Jumped to from 8709 vector calculation
-BRANCH_8F89_5:
-	ldi a,0x80                      ; 8FA6  b580         80 = past printable ASCII
-	bch BRANCH_8FAC                 ; 8FA8  8e02         Unconditional fwd branch
-
-; Jumped to from 8709 vector calculation
-BRANCH_8F89_6:
-	ldi a,0x02                      ; 8FAA  b502         02 = SOT Start of Text
-BRANCH_8FAC:
-	eor (ERR_LINE_H)                ; 8FAC  ad78b4       A = A ^ (ERR_LINE_H)
-	sta (ERR_LINE_H)                ; 8FAF  ae78b4       Setting error type/cause?
-	rtn                             ; 8FB2  9a
-BRANCH_8FB3:
-	cpi a,0x20                      ; 8FB3  b720         20 = Space
-	bcs BRANCH_8F86                 ; 8FB5  9331         If A >= 20 branch back
-BRANCH_8FB7:
-	adi (ERR_TOP_H),0x01            ; 8FB7  ef78b601     Set error type
-	ldi a,0x20                      ; 8FBB  b520
-	sin y                           ; 8FBD  51           (Y) = A. Then Y = Y + 1
-	jmp BRANCH_8EF2                 ; 8FBE  ba8ef2       Keep parsing ?
+; Answer Y
+	cpi a,0x16                      ; 8F8C  b716         an ON / OFF item?
+	bcr SETUP_ASK_12                ; 8F8E  910a         yes: it stays, to the menu
+	cpi a,0x20                      ; 8F90  b720         a key text?
+	bcs SETUP_ASK_VALUE             ; 8F92  8323         yes: type it
+	bch SETUP_ASK_9                 ; 8F94  9e4e         data format: next item
 
 
 
 ;------------------------------------------------------------------------------
-; $8FC1 - ; Called from 8D04:8E37, 8CDA
-; Copies 20 bytes to/from String Var P$. ***what is p& used for?
-; Arguments: X
-; Output:
-; RegMod: X, A, Y, U
+; $8F96 - Terminal program: switch one ON / OFF item in ERR_LINE_H (78B4)
+;
+;   Entry parameters: None (TOGGLE_FLAG: A = bit)
+; Modified registers: ERR_LINE_H, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_8FC1:
-	rec                             ; 8FC1  f9           Reset Carry Flag
-SUB_8FC2:
-	vej 0xCC                        ; 8FC2  cc           Loads X-Reg with address at 78(93) 78(94). BAS_PENOP_STK_L
+TOGGLE_EXT_PRINTER:
+	ldi a,0x40                      ; 8F96  b540         b6: EXT. PRINTER
+	bch TOGGLE_FLAG                 ; 8F98  8e12
+TOGGLE_CLEAN_TEXT:
+	ldi a,0x08                      ; 8F9A  b508         b3: CLEAN TEXT
+	bch TOGGLE_FLAG                 ; 8F9C  8e0e
+TOGGLE_CL_ETX:
+	ldi a,0x01                      ; 8F9E  b501         b0: CL=ETX
+	bch TOGGLE_FLAG                 ; 8FA0  8e0a
+TOGGLE_ECHO:
+	ldi a,0x04                      ; 8FA2  b504         b2: ECHO
+	bch TOGGLE_FLAG                 ; 8FA4  8e06
+TOGGLE_TRACE:
+	ldi a,0x80                      ; 8FA6  b580         b7: TRACE
+	bch TOGGLE_FLAG                 ; 8FA8  8e02
+TOGGLE_XONXOFF:
+	ldi a,0x02                      ; 8FAA  b502         b1: XON/XOFF
+TOGGLE_FLAG:
+	eor (ERR_LINE_H)                ; 8FAC  ad78b4
+	sta (ERR_LINE_H)                ; 8FAF  ae78b4
+	rtn                             ; 8FB2  9a           to 8F86, the menu
+
+
+
+;------------------------------------------------------------------------------
+; $8FB3 - SETUP_ASK, answer N for 16 and above
+;------------------------------------------------------------------------------
+SETUP_ASK_N:
+	cpi a,0x20                      ; 8FB3  b720         a key text?
+	bcs SETUP_ASK_12                ; 8FB5  9331         yes: it stays, to the menu
+
+
+
+;------------------------------------------------------------------------------
+; $8FB7 - Type a new value or text
+;------------------------------------------------------------------------------
+SETUP_ASK_VALUE:
+	adi (ERR_TOP_H),0x01            ; 8FB7  ef78b601     b0 := 1: typing a value
+	ldi a,0x20                      ; 8FBB  b520         a space behind the answer
+	sin y                           ; 8FBD  51
+	jmp SETUP_ASK_1                 ; 8FBE  ba8ef2       input from here on
+
+
+
+;------------------------------------------------------------------------------
+; $8FC1 - Saves or restores the 32 bytes 7750-776F (string variables P$, Q$)
+; The copy is in the 58-byte work area below the variables, at offset 1A.
+;
+;     Entry points: STRVARS_SAVE: 7750 -> work area; STRVARS_RESTORE with C = 1: work
+;                   area -> 7750 (with C = 0 as STRVARS_SAVE)
+;   Entry parameters: (7893) = start of the work area
+; Modified registers: X-Reg, Y-Reg behind the areas, UL = FF, A; C is kept
+;   Error conditions: None
+;------------------------------------------------------------------------------
+STRVARS_SAVE:
+	rec                             ; 8FC1  f9           C = 0: save
+STRVARS_RESTORE:
+	vej 0xCC                        ; 8FC2  cc           X := start of the work area
 	.db 0x93                        ; 8FC3  93
 	ldi a,0x1A                      ; 8FC4  b51a
-	adr x                           ; 8FC6  fdca         X = X + A.
-	bcs BRANCH_8FD2                 ; 8FC8  8308         If X > E5, we carried out
-	stx y                           ; 8FCA  fd5a         Y = X
-	ldi xl,0x50                     ; 8FCC  4a50         STRING_VARS = 7650
-	ldi xh,0x77                     ; 8FCE  4877         X = 7750, String Var P$ Byte 0
-	bch BRANCH_8FD6                 ; 8FD0  8e04         Unconditional fwd branch
-BRANCH_8FD2:
-	ldi yl,0x50                     ; 8FD2  5a50         STRING_VARS = 7650
-	ldi yh,0x77                     ; 8FD4  5877         X = 7750, String Var P$ Byte 0
-BRANCH_8FD6:
-	ldi ul,0x1F                     ; 8FD6  6a1f         Copy 20 bytes?
-BRANCH_8FD8:
-	tin                             ; 8FD8  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_8FD8              ; 8FD9  8803         UL = UL - 1, loop back 'e' if Borrow Flag not set
+	adr x                           ; 8FC6  fdca         C is not changed by ADR
+	bcs STRVARS_RESTORE_1           ; 8FC8  8308         restore
+	stx y                           ; 8FCA  fd5a         to the work area ...
+	ldi xl,0x50                     ; 8FCC  4a50         ... from 7750
+	ldi xh,0x77                     ; 8FCE  4877
+	bch STRVARS_RESTORE_2           ; 8FD0  8e04
+STRVARS_RESTORE_1:
+	ldi yl,0x50                     ; 8FD2  5a50         to 7750
+	ldi yh,0x77                     ; 8FD4  5877
+STRVARS_RESTORE_2:
+	ldi ul,0x1F                     ; 8FD6  6a1f         32 bytes
+STRVARS_RESTORE_3:
+	tin                             ; 8FD8  f5
+	lop ul,STRVARS_RESTORE_3        ; 8FD9  8803
 	rtn                             ; 8FDB  9a
 
-; not sure what this belongs to ***
-BRANCH_8FD8_1:
-	ldi yl,0x50                     ; 8FDC  5a50
-	ldi yh,0xFD                     ; 8FDE  58fd         Y = FD50
+
+
+;------------------------------------------------------------------------------
+; $8FDC - Not reached
+;------------------------------------------------------------------------------
+FILLER_8FDC:
+	ldi yl,0x50                     ; 8FDC  5a50         would run on into TERM_SCAN_KEY (8FE0)
+	ldi yh,0xFD                     ; 8FDE  58fd
 
 
 
 ;------------------------------------------------------------------------------
-; $8FE0 - Jumped to from 911B
-; Seems like it resets some things
-; Arguments: X
-; Output:
-; RegMod:
+; $8FE0 - Terminal program, online: looks for a key and acts on it
+; Second half of the loop that starts in TERM_LOOP (90EC).  State of the online part:
+;   78B2 = low byte of the end of the send queue 7BD8-7BFF (D8 = empty, 00 = full)
+;   78B3 = low byte of the end of the receive queue 7BB0-7BD7 (B0 = empty, D8 = full)
+;   78B4 = options: b7 TRACE, b6 EXT. PRINTER, b5 CE-150, b4 unknown device,
+;          b3 CLEAN TEXT, b2 ECHO, b1 XON/XOFF, b0 CL=ETX
+;   78B0 = line state: b7 the other side may send (XON sent), b6 the other side has
+;          sent XOFF, b5 shifted out (SO) for sending, b4 the same for receiving,
+;          b3 SO/SI in use (7 bits, Japanese model), b1 nothing but CR and
+;          spaces since the last CR, b0 ESC received
+;   7896 = last key code; b0 BUSY in 764E = display stopped with F1 (XO/O)
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_RECEIVE (923E)
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_8FE0:
-	sdp                             ; 8FE0  fdc1         Sets LCD ON/OFF control flip-flop
-	ldi s,0x784F                    ; 8FE2  aa784f       Stack Pointer = (CPU_STACK + $4F)
-	sjp SUB_97BA                    ; 8FE5  be97ba       Changes last pressed key code and repeat speed?
-	bcr BRANCH_9039                 ; 8FE8  814f         SUB_97BA Returns C=0=success. 9039 Calls SUB_8FED below
-	jmp SUB_PRINT_NUM_ALT_E1        ; 8FEA  ba923e
+TERM_SCAN_KEY:
+	sdp                             ; 8FE0  fdc1
+	ldi s,0x784F                    ; 8FE2  aa784f       a jump comes here from any stack depth
+	sjp TERM_POLL_KEY               ; 8FE5  be97ba       also polls the serial port; C = 0: key in UL
+	bcr TERM_SCAN_KEY_1             ; 8FE8  814f         key
+	jmp TERM_RECEIVE                ; 8FEA  ba923e       no key
 
 
 
 ;------------------------------------------------------------------------------
-; $8FED - Called from 9039
-; Seems to set LCD annuncitors, maybe for Terminal mode?
-; Arguments: U
-; Output:
-; RegMod: A, U
+; $8FED - Terminal program: BREAK, and the keys that only change the annunciators
+; SHIFT, SML and DEF, as KEY_DECODE in the system ROM does it, but DEF is never switched
+; on.  SML switches small letters on the export model and kana on the Japanese one; if
+; that has no second character set (saved KATAFLAGS not 0, FF after RESET), SML only
+; switches SHIFT, kana and SML off.
+;
+;   Entry parameters: UL = key code
+; Modified registers: Z = 1: the key was SHIFT, SML or DEF and is done (A = 00, U-Reg);
+;                     Z = 0: other key, UL unchanged, A = 00, UH = 7F;
+;                     DEF off in both cases;
+;                     BREAK (0E) does not return but goes to the menu
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_8FED:
-	cpi ul,0x0E                     ; 8FED  6e0e
-	bzr BRANCH_8FF4                 ; 8FEF  8903         If UL != 0E branch fwd
-	jmp SUB_8D04                    ; 8FF1  ba8d04       Resets CE-150, LCD annuncuiators, jumps to new code
-BRANCH_8FF4:
-	ani (0x764E),0x7F               ; 8FF4  e9764e7f     Clear Bit 7, don't know what this bit is
-	ldi a,0x02                      ; 8FF8  b502
-	ldi uh,0x7F                     ; 8FFA  687f
-	cpi ul,0x01                     ; 8FFC  6e01         What changed UL from 8FED
-	bzs BRANCH_9027                 ; 8FFE  8b27         If UL = 01 branch fwd
-	ldi a,0x00                      ; 9000  b500
-	cpi ul,0x1B                     ; 9002  6e1b
-	bzs BRANCH_9027                 ; 9004  8b21         If UL = 1B branch fwd
-	cpi ul,0x02                     ; 9006  6e02
-	bzr BRANCH_9038                 ; 9008  892e         If UL != 02 branch fwd
-	ani #(PC1500_PRT_B_DIR),0xF7    ; 900A  fde9f00df7   Bit 3 set to read, Region bit: Japanese = 0, Export = 1
-	ldi ul,0x08                     ; 900F  6a08
-	ldi uh,0x79                     ; 9011  6879         U = 7908, NUMERIC VAR B Byte 0
-	bii #(PC1500_PRT_B),0x08        ; 9013  fdedf00f08   region bit: Japanese = 0, Export = 1
-	bzr BRANCH_9028                 ; 9018  890e         If export unit branch fwd
-	lda (DATA_PTR_H)                ; 901A  a578be       DATA POINTER (H)
-	ldi ul,0x04                     ; 901D  6a04
-	ldi uh,0x75                     ; 901F  6875         U = 7504
-	bzs BRANCH_9028                 ; 9021  8b05         If (DATA_PTR_H) was zero branch fwd
-	ldi a,0x00                      ; 9023  b500
-	ldi uh,0x71                     ; 9025  6871         U = 7104
-BRANCH_9027:
-	sta ul                          ; 9027  2a           U = 7F02 or 7F00 or 7100
-BRANCH_9028:
-	lda ul                          ; 9028  24           UL = 0E,01,1B,02,08,04,00
-	eor (0x764E)                    ; 9029  ad764e       A = A ^ (DISP_BUFF+$4E)
-	sta (0x764E)                    ; 902C  ae764e       Toggle some bits BUSY, SHIFT, etc.
-	lda uh                          ; 902F  a4           UH = 7F,79,75,71
+TERM_STATE_KEY:
+	cpi ul,0x0E                     ; 8FED  6e0e         BREAK?
+	bzr TERM_STATE_KEY_1            ; 8FEF  8903
+	jmp TERM_MENU                   ; 8FF1  ba8d04       yes: menu
+TERM_STATE_KEY_1:
+	ani (0x764E),0x7F               ; 8FF4  e9764e7f     DEF off
+	ldi a,0x02                      ; 8FF8  b502         SHIFT: toggles b1 ...
+	ldi uh,0x7F                     ; 8FFA  687f         ... and switches DEF off
+	cpi ul,0x01                     ; 8FFC  6e01         SHIFT?
+	bzs TERM_STATE_KEY_2            ; 8FFE  8b27
+	ldi a,0x00                      ; 9000  b500         DEF: toggles nothing, DEF stays off
+	cpi ul,0x1B                     ; 9002  6e1b         DEF?
+	bzs TERM_STATE_KEY_2            ; 9004  8b21
+	cpi ul,0x02                     ; 9006  6e02         SML?
+	bzr TERM_STATE_KEY_4            ; 9008  892e         no: Z = 0
+	ani #(PC1500_PRT_B_DIR),0xF7    ; 900A  fde9f00df7   port B b3 = input: export model
+	ldi ul,0x08                     ; 900F  6a08         export: toggle SML (b3) ...
+	ldi uh,0x79                     ; 9011  6879         ... DEF, kana and SHIFT off
+	bii #(PC1500_PRT_B),0x08        ; 9013  fdedf00f08   b3 = 0: Japanese model
+	bzr TERM_STATE_KEY_3            ; 9018  890e
+	lda (DATA_PTR_H)                ; 901A  a578be       saved KATAFLAGS, 0 = kana set; Z for 9021
+	ldi ul,0x04                     ; 901D  6a04         Japanese: toggle kana (b2) ...
+	ldi uh,0x75                     ; 901F  6875         ... DEF, SML and SHIFT off
+	bzs TERM_STATE_KEY_3            ; 9021  8b05         there is a kana set: toggle kana
+	ldi a,0x00                      ; 9023  b500         none: toggle nothing ...
+	ldi uh,0x71                     ; 9025  6871         ... and DEF, SML, kana, SHIFT off
+TERM_STATE_KEY_2:
+	sta ul                          ; 9027  2a           UL := bit to toggle
+TERM_STATE_KEY_3:
+	lda ul                          ; 9028  24
+	eor (0x764E)                    ; 9029  ad764e
+	sta (0x764E)                    ; 902C  ae764e
+	lda uh                          ; 902F  a4           mask of the bits that stay
 	and (0x764E)                    ; 9030  a9764e
-	sta (0x764E)                    ; 9033  ae764e       Set some bits
-	ldi a,0x00                      ; 9036  b500
-BRANCH_9038:
+	sta (0x764E)                    ; 9033  ae764e
+	ldi a,0x00                      ; 9036  b500         Z = 1: key is done
+TERM_STATE_KEY_4:
 	rtn                             ; 9038  9a
-BRANCH_9039:
-	sjp SUB_8FED                    ; 9039  be8fed       Seems to set LCD annuncitors, maybe for Terminal mode?
-	bzr BRANCH_9043                 ; 903C  8905
-JMP_903E:
-	sjp SUB_9802                    ; 903E  be9802       Resets last pressed key register and repeat speed.
-	bch UNKNOWN_JMP_9083            ; 9041  8e40         Unconditional fwd branch
-BRANCH_9043:
-	bii (KEY_REPEAT),0x02           ; 9043  ed7b0902     Repeat speed
-	bzs BRANCH_904C                 ; 9047  8b03         If Bit 2 was not set branch fwd
-	jmp JMP_9F25                    ; 9049  ba9f25       No idea what this does
-BRANCH_904C:
-	bii (0x764E),0x0E               ; 904C  ed764e0e     BUSY, SHIFT, etc.
-	bzr BRANCH_913E                 ; 9050  89ec         If all Bits 3-1 not clear branch fwd
-	bii (0x764F),0x07               ; 9052  ed764f07     DE, GRAD, RAD, etc.
-	bzs BRANCH_913E                 ; 9056  8be6         If all Bits 0-2 clear
-	cpi ul,0x5B                     ; 9058  6e5b         Where did UL come from?
-	bcs BRANCH_913E                 ; 905A  83e2         If UL >= 5B branch fwd
-	lda ul                          ; 905C  24           UL < 58
-	sbi a,0x40                      ; 905D  b140         A = A - 40
-	bcr BRANCH_913A                 ; 905F  81d9         If A was > 40 branch fwd
-	inc a                           ; 9061  dd
-BRANCH_9062:
-	bii (0x764F),0x04               ; 9062  ed764f04     DE, GRAD, RAD, etc.
-	bzr BRANCH_906F                 ; 9066  8907         If Bit 2 not set branch fwd
-	ldi uh,hi(TBL_8669)             ; 9068  6886
-	ldi ul,lo(TBL_8669)             ; 906A  6a69         U = 8669, TBL_8669
-	adr u                           ; 906C  fdea         U = U + A. Index into U pointer?
-	lda (u)                         ; 906E  25           A = (U)
-BRANCH_906F:
-	sta (USINGM)                    ; 906F  ae7896       USING M integer part
 
 
 
 ;------------------------------------------------------------------------------
-; $9072 - Branched to from 914B, 914F, Jumped to from 9F22, JUMP_TBL_915F
-; Changes LCD annunciators branches to SUB_PRINT_NUM_ALT_X1
+; $9039 - A key: first the mode keys, then repeat, then the prefixes
 ;------------------------------------------------------------------------------
-UNKNOWN_JMP_9072:
-	sta ul                          ; 9072  2a           Where does A come from, fall thru from above?
-UNKNOWN_JMP_9073:
-	lda (ERR_ADD_H)                 ; 9073  a578b2       ERROR ADDRESS (H)
+TERM_SCAN_KEY_1:
+	sjp TERM_STATE_KEY              ; 9039  be8fed       SHIFT, SML, DEF, BREAK
+	bzr TERM_SCAN_KEY_2             ; 903C  8905         other key
+
+
+
+;------------------------------------------------------------------------------
+; $903E - No (further) action for this key
+;------------------------------------------------------------------------------
+TERM_DROP_KEY:
+	sjp TERM_KEY_RESET              ; 903E  be9802       no repeat: first all keys must be up
+	bch TERM_KEY_DONE               ; 9041  8e40
+
+
+
+;------------------------------------------------------------------------------
+; $9043 - Key with a code
+;------------------------------------------------------------------------------
+TERM_SCAN_KEY_2:
+	bii (KEY_REPEAT),0x02           ; 9043  ed7b0902     KEY_REPEAT b1 = 1: auto-repeat
+	bzs TERM_SCAN_KEY_3             ; 9047  8b03
+	jmp TERM_REPEAT_KEY             ; 9049  ba9f25       yes: the last code in 7896 again
+TERM_SCAN_KEY_3:
+	bii (0x764E),0x0E               ; 904C  ed764e0e     kana, SML or SHIFT on?
+	bzr TERM_SCAN_KEY_7             ; 9050  89ec         yes: decode normally
+	bii (0x764F),0x07               ; 9052  ed764f07     prefix DEG (special) or RAD (control)?
+	bzs TERM_SCAN_KEY_7             ; 9056  8be6         no: decode normally
+	cpi ul,0x5B                     ; 9058  6e5b         above Z?
+	bcs TERM_SCAN_KEY_7             ; 905A  83e2         yes: decode normally
+	lda ul                          ; 905C  24
+	sbi a,0x40                      ; 905D  b140         Carry=0: A = key - 41H
+	bcr TERM_SCAN_KEY_6             ; 905F  81d9         below A: 0?
+	inc a                           ; 9061  dd           1 = A ... 1A = Z, 0 = key 0
+TERM_SCAN_KEY_4:
+	bii (0x764F),0x04               ; 9062  ed764f04     RAD: control character?
+	bzr TERM_SCAN_KEY_5             ; 9066  8907         yes: 00-1A are the codes themselves
+	ldi uh,hi(TBL_DEG_KEYS)         ; 9068  6886         DEG: special character from the table
+	ldi ul,lo(TBL_DEG_KEYS)         ; 906A  6a69
+	adr u                           ; 906C  fdea
+	lda (u)                         ; 906E  25
+TERM_SCAN_KEY_5:
+	sta (USINGM)                    ; 906F  ae7896       7896: for auto-repeat
+
+
+
+;------------------------------------------------------------------------------
+; $9072 - Terminal program: puts a character into the send queue
+; If the queue is full the character is dropped.
+;
+;     Entry points: TERM_QUEUE_CHAR: A = character; TERM_QUEUE_UL: UL = character;
+;                   TERM_QUEUE_END: A = new end of the queue, text already written
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_QUEUE_CHAR:
+	sta ul                          ; 9072  2a
+TERM_QUEUE_UL:
+	lda (ERR_ADD_H)                 ; 9073  a578b2       low byte of the end of the queue
 	sta xl                          ; 9076  0a
-	ldi xh,0x7B                     ; 9077  487b         X = 7B##
-	cpi a,0xD8                      ; 9079  b7d8
-	bcr UNKNOWN_JMP_9083            ; 907B  8106         If A < D8 branch fwd
-	lda ul                          ; 907D  24           X >= 7BD8, INPUT BUFFER Byte 40
-	sin x                           ; 907E  41           (X) = A. Then X = X + 1
-	lda xl                          ; 907F  04
-UNKNOWN_JMP_9080:
-	sta (ERR_ADD_H)                 ; 9080  ae78b2       ERROR ADDRESS (H)
+	ldi xh,0x7B                     ; 9077  487b
+	cpi a,0xD8                      ; 9079  b7d8         D8-FF: room; 00 = full
+	bcr TERM_KEY_DONE               ; 907B  8106         full: character is lost
+	lda ul                          ; 907D  24
+	sin x                           ; 907E  41
+	lda xl                          ; 907F  04           00 after the 40th character
+TERM_QUEUE_END:
+	sta (ERR_ADD_H)                 ; 9080  ae78b2
 
 
 
 ;------------------------------------------------------------------------------
-; $9083 - Unknown JMP 9083 - Jumped to from 9613, 96C5, 974A
+; $9083 - Terminal program: end of a key, then sends the next character if possible
+; One character goes out per pass of the loop.  It waits if the other side has sent
+; XOFF, and with ECHO on also if the receive queue, which takes the echo, is full.
+;
+;     Entry points: TERM_KEY_DONE: SPECIAL and CTL prefix off, DEF off;
+;                   TERM_KEY_DONE_DEF: only DEF off; TERM_SEND_NEXT: only sends
+; Modified registers: does not return; goes on in TERM_LOOP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-UNKNOWN_JMP_9083:
-	ani (0x764F),0xF0               ; 9083  e9764ff0     Clear low nibble. DE, GRAD, RAD, etc.
-UNKNOWN_JMP_9087:
-	ani (0x764E),0x7F               ; 9087  e9764e7f     Clear bit 7. BUSY, SHIFT, etc.
-JMP_908B:
-	lda (ERR_ADD_H)                 ; 908B  a578b2       ERROR ADDRESS (H)
-	cpi a,0xD8                      ; 908E  b7d8
-	bzs SUB_PRINT_NUM_ALT_X1        ; 9090  8b5a         If A = D8 branch fwd
-	bii (ERR_LINE_H),0x02           ; 9092  ed78b402
-	bzs BRANCH_909E                 ; 9096  8b06         If Bit 2 was not set branch fwd
-	bii (BRK_TOP_H),0x40            ; 9098  ed78b040     BREAK TOP (H)
-	bzr SUB_PRINT_NUM_ALT_X1        ; 909C  894e         If Bit 5 not set
-BRANCH_909E:
-	bii (ERR_LINE_H),0x04           ; 909E  ed78b404
-	bzs BRANCH_90AB                 ; 90A2  8b07         If Bit 2 not set
-	lda (ERR_ADD_L)                 ; 90A4  a578b3       ERROR ADDRESS (L)
-	cpi a,0xD8                      ; 90A7  b7d8
-	bcs SUB_PRINT_NUM_ALT_X1        ; 90A9  8341         If A >= D8
-BRANCH_90AB:
-	lda (0x7BD8)                    ; 90AB  a57bd8       inside INPUT BUFFER
-	jmp JMP_9ED0                    ; 90AE  ba9ed0       Not sure
+TERM_KEY_DONE:
+	ani (0x764F),0xF0               ; 9083  e9764ff0     DEG, RAD off: no prefix waiting
+TERM_KEY_DONE_DEF:
+	ani (0x764E),0x7F               ; 9087  e9764e7f     DEF off
+TERM_SEND_NEXT:
+	lda (ERR_ADD_H)                 ; 908B  a578b2
+	cpi a,0xD8                      ; 908E  b7d8         D8: nothing to send?
+	bzs TERM_LOOP                   ; 9090  8b5a
+	bii (ERR_LINE_H),0x02           ; 9092  ed78b402     XON/XOFF option?
+	bzs TERM_SEND_NEXT_1            ; 9096  8b06
+	bii (BRK_TOP_H),0x40            ; 9098  ed78b040     XOFF received?
+	bzr TERM_LOOP                   ; 909C  894e         yes: wait
+TERM_SEND_NEXT_1:
+	bii (ERR_LINE_H),0x04           ; 909E  ed78b404     ECHO option?
+	bzs TERM_SEND_NEXT_2            ; 90A2  8b07
+	lda (ERR_ADD_L)                 ; 90A4  a578b3
+	cpi a,0xD8                      ; 90A7  b7d8         receive queue full?
+	bcs TERM_LOOP                   ; 90A9  8341         yes: wait
+TERM_SEND_NEXT_2:
+	lda (0x7BD8)                    ; 90AB  a57bd8       first character of the queue
+	jmp TERM_SEND_SHIFT             ; 90AE  ba9ed0       SO or SI before it if needed -> 90B1
 
 
 
 ;------------------------------------------------------------------------------
-; $90B1 - SUB_PRINT_NUM
-; JMP_90B1 - Jumped to from JMP_9ED0:9F00
-; Sends A to RS232 and checks/changes things in CE-158?
-; Arguments:
-; Output:
-; RegMod: XL, Y, A
+; $90B1 - Terminal program: sends the first character of the send queue
+; If the line is not ready the character stays in the queue for the next pass.  With
+; ECHO it is also put into the receive queue.  If the display is holding back a word
+; for the word wrap (see 939D), sending a character ends that and shows the word.
+;
+;   Entry parameters: A = (7BD8)
+; Modified registers: does not return; goes on in TERM_LOOP or TERM_WRAP_SHOW
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_90B1:
-	sjp CHAR2COM                    ; 90B1  be81bc       Sends charecter in A to RS232 Port
-	bcs SUB_PRINT_NUM_ALT_X1        ; 90B4  8336         Carry set = failure
-	ldi xl,0xD8                     ; 90B6  4ad8
-	sjp SUB_9845                    ; 90B8  be9845       Shifts display left one charecter
-	adi (ERR_ADD_H),0xFF            ; 90BB  ef78b2ff     Set all bits in ERROR ADDRESS (H)
-	bii (ERR_LINE_H),0x04           ; 90BF  ed78b404
-	bzs BRANCH_90D5                 ; 90C3  8b10         If Bit 2 not set
-	rie                             ; 90C5  fdbe         Disable interrupts
-	lda (ERR_ADD_L)                 ; 90C7  a578b3       ERROR ADDRESS (L)
+TERM_SEND_CHAR:
+	sjp CHAR2COM                    ; 90B1  be81bc
+	bcs TERM_LOOP                   ; 90B4  8336         not sent: try again later
+	ldi xl,0xD8                     ; 90B6  4ad8         send queue 7BD8
+	sjp TERM_QUEUE_SHIFT            ; 90B8  be9845       moves it up by one, UH := character sent
+	adi (ERR_ADD_H),0xFF            ; 90BB  ef78b2ff     queue is one shorter
+	bii (ERR_LINE_H),0x04           ; 90BF  ed78b404     ECHO option?
+	bzs TERM_SEND_CHAR_1            ; 90C3  8b10
+	rie                             ; 90C5  fdbe         the receive routine uses 78B3, too
+	lda (ERR_ADD_L)                 ; 90C7  a578b3       end of the receive queue
 	sta yl                          ; 90CA  1a
-	ldi yh,0x7B                     ; 90CB  587b         Y = 7B##
-	lda uh                          ; 90CD  a4
+	ldi yh,0x7B                     ; 90CB  587b
+	lda uh                          ; 90CD  a4           the character as if received
 	sta (y)                         ; 90CE  1e
-	adi (ERR_ADD_L),0x01            ; 90CF  ef78b301     ERROR ADDRESS (L)
-	sie                             ; 90D3  fd81         Enable interrupts
-BRANCH_90D5:
-	lda (GOSB_STK_PTR_L)            ; 90D5  a57891       GOSUB pointer
-	bzs SUB_PRINT_NUM_ALT_X1        ; 90D8  8b12         If pointer zero branch fwd
-	lda (BAS_DATA_STK_L)            ; 90DA  a57892       Data pointer
+	adi (ERR_ADD_L),0x01            ; 90CF  ef78b301
+	sie                             ; 90D3  fd81
+TERM_SEND_CHAR_1:
+	lda (GOSB_STK_PTR_L)            ; 90D5  a57891       word wrap active?
+	bzs TERM_LOOP                   ; 90D8  8b12
+	lda (BAS_DATA_STK_L)            ; 90DA  a57892       7892 = E6: no character held back yet?
 	cpi a,0xE6                      ; 90DD  b7e6
-	bzs BRANCH_90E8                 ; 90DF  8b07         If A = E6
-JMP_90E1:
-	ori (GOSB_STK_PTR_L),0xFF       ; 90E1  eb7891ff     Set all bits. GOSUB pointer
-	jmp JMP_936E                    ; 90E5  ba936e       Jumps into SUB_PRINT_NUM_ALT_X1
-BRANCH_90E8:
-	ani (GOSB_STK_PTR_L),0x00       ; 90E8  e9789100     Clear all bits. GOSUB pointer
-SUB_PRINT_NUM_ALT_X1:
-	sdp                             ; 90EC  fdc1         Sets LCD ON/OFF control flip-flop
-	bii #(PC1500_IF_REG),0x02       ; 90EE  fdedf00b02   PC-1500 PB7 interrupt flag, Power Button
-	bzs BRANCH_90F8                 ; 90F3  8b03         If Bit 1 was not set
-	jmp SUB_8D04                    ; 90F5  ba8d04       Resets CE-150, LCD annuncuiators, jumps to new code
-BRANCH_90F8:
-	lda #(CE158_PRT_A)              ; 90F8  fda5d00e
-	and #(CE158_PRT_A)              ; 90FC  fda9d00e     2nd reading to catch changes
-	bii a,0x20                      ; 9100  bf20         Bit 5, Low Battery
-	bzs BRANCH_910D                 ; 9102  8b09         If bit 5 was not set
-	adi (OUTSTAT_REG),0x40          ; 9104  ef785040     (OUTSTAT_REG) = (OUTSTAT_REG) + 40
-	bcr BRANCH_9111                 ; 9108  8107         If (OUTSTAT_REG) was < BF so no Carry set
-	jmp JMP_8CFD                    ; 910A  ba8cfd       Jumps on to SUB_8D04_ALT_E1
-BRANCH_910D:
-	ani (OUTSTAT_REG),0x0F          ; 910D  e978500f     Clear high nibble
-BRANCH_9111:
-	sjp SUB_99D6_ALT_E1             ; 9111  be99aa       Not sure?
-	adi (CURS_CTRL),0x10            ; 9114  ef7b0e10     Character to blink. ADI alters C
-	sjp SUB_911E                    ; 9118  be911e       looking for something at PC-1500 - IF Register?
-	jmp JMP_8FE0                    ; 911B  ba8fe0       Seems like it resets some things
+	bzs TERM_SEND_CHAR_2            ; 90DF  8b07
 
 
 
 ;------------------------------------------------------------------------------
-; $911E - SUB_911E  Called from 9118, 9994
-; Exit if Carry clear, else wait until PC-1500 IF_REG IRQ and PB7 (Power Button) are clear before exit
-; Arguments:
-; Output:
-; RegMod: UL
+; $90E1 - Show the word that was held back
 ;------------------------------------------------------------------------------
-SUB_911E:
-	bcr BRANCH_9139                 ; 911E  8119         If the ADI preceeding this call did not set carry
-	adi (USING_CHR),0x01            ; 9120  ef789701     USING & using of character string
-	bcr BRANCH_9135                 ; 9124  810f         If (USING_CHR) was < FF exit
-	ldi ul,0x3C                     ; 9126  6a3c
-	rie                             ; 9128  fdbe         Disable interrupts
-	rdp                             ; 912A  fdc0         Sets LCD ON/OFF control flip-flop
-BRANCH_912C:
-	bii #(PC1500_IF_REG),0x03       ; 912C  fdedf00b03   PC-1500 Bit 0 = IRQ, Bit 1 = PB7 = Power Button (ME1)
-	bzr BRANCH_9135                 ; 9131  8902         If  Bits 0-1 were not both reset
-	lop ul,BRANCH_912C              ; 9133  8809         UL = UL - 1, loop back 'e' if Borrow Flag not set
-BRANCH_9135:
-	sie                             ; 9135  fd81         Enable interrupts
-	sdp                             ; 9137  fdc1         Sets LCD ON/OFF control flip-flop
-BRANCH_9139:
+TERM_WRAP_FLUSH:
+	ori (GOSB_STK_PTR_L),0xFF       ; 90E1  eb7891ff     FF: sent, not received; tested at 946D
+	jmp TERM_WRAP_SHOW              ; 90E5  ba936e
+TERM_SEND_CHAR_2:
+	ani (GOSB_STK_PTR_L),0x00       ; 90E8  e9789100     word wrap off
+
+
+
+;------------------------------------------------------------------------------
+; $90EC - Terminal program, online: the main loop
+; One pass: ON key, battery, serial port, key (TERM_SCAN_KEY), one received character
+; to the display (TERM_RECEIVE), one character sent (TERM_SEND_NEXT).
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_SCAN_KEY
+;   Error conditions: low battery: message and menu
+;------------------------------------------------------------------------------
+TERM_LOOP:
+	sdp                             ; 90EC  fdc1         display on
+	bii #(PC1500_IF_REG),0x02       ; 90EE  fdedf00b02   IF b1: ON key pressed
+	bzs TERM_LOOP_1                 ; 90F3  8b03
+	jmp TERM_MENU                   ; 90F5  ba8d04       yes: menu
+TERM_LOOP_1:
+	lda #(CE158_PRT_A)              ; 90F8  fda5d00e     port A b5: CE-158 battery low ...
+	and #(CE158_PRT_A)              ; 90FC  fda9d00e     ... in both reads?
+	bii a,0x20                      ; 9100  bf20
+	bzs TERM_LOOP_2                 ; 9102  8b09
+	adi (OUTSTAT_REG),0x40          ; 9104  ef785040     count in b7 b6
+	bcr TERM_LOOP_3                 ; 9108  8107         not yet the 4th pass in a row
+	jmp TERM_LOW_BATTERY            ; 910A  ba8cfd       LOW BATTERY, then the menu
+TERM_LOOP_2:
+	ani (OUTSTAT_REG),0x0F          ; 910D  e978500f     battery is good: count := 0
+TERM_LOOP_3:
+	sjp TERM_RX_POLL                ; 9111  be99aa       a received character into the queue
+	adi (CURS_CTRL),0x10            ; 9114  ef7b0e10     C = 1 every 16th pass
+	sjp TERM_BLANK                  ; 9118  be911e
+	jmp TERM_SCAN_KEY               ; 911B  ba8fe0       second half of the loop
+
+
+
+;------------------------------------------------------------------------------
+; $911E - Terminal program: switches the display off for a moment, every 256th counted call
+; Only calls with C = 1 count; TERM_LOOP gives C = 1 every 16th pass.  The display is off
+; for about 2 ms, less if the ON key or an IRQ comes.  What it is good for is not clear.
+;
+;   Entry parameters: C = 1: count this call
+; Modified registers: USING_CHR (7897) = counter, UL; if counted: display on,
+;                     interrupts enabled
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_BLANK:
+	bcr TERM_BLANK_3                ; 911E  8119         nothing to count
+	adi (USING_CHR),0x01            ; 9120  ef789701     count in 7897
+	bcr TERM_BLANK_2                ; 9124  810f         not yet 256
+	ldi ul,0x3C                     ; 9126  6a3c         61 rounds at most
+	rie                             ; 9128  fdbe
+	rdp                             ; 912A  fdc0         display off
+TERM_BLANK_1:
+	bii #(PC1500_IF_REG),0x03       ; 912C  fdedf00b03   IF b0 IRQ, b1 ON key
+	bzr TERM_BLANK_2                ; 9131  8902
+	lop ul,TERM_BLANK_1             ; 9133  8809
+TERM_BLANK_2:
+	sie                             ; 9135  fd81
+	sdp                             ; 9137  fdc1         display on
+TERM_BLANK_3:
 	rtn                             ; 9139  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $913A - A bit of code added to SUB_8FED
-; Arguments A, U
+; $913A - Key below A after the SPECIAL or CTL prefix: only 0 counts
 ;------------------------------------------------------------------------------
-BRANCH_913A:
-	sbi a,0xEE                      ; 913A  b1ee         A = A - EE
-	bzs BRANCH_9062                 ; 913C  9bdc         If A was = EE branch back
-BRANCH_913E:
-	lda ul                          ; 913E  24
-	sjp 0xE366                      ; 913F  bee366       Auto Power Off routine, beginning of power back on
-BRANCH_9142:
-	sta (USINGM)                    ; 9142  ae7896       USING M integer part
-	cpi a,0x20                      ; 9145  b720         20 = space
-	bcr JUMP_91BC                   ; 9147  8173         If A < 20 branch, else A >= 20
-	cpi a,0x61                      ; 9149  b761         61 = A
-	bcs UNKNOWN_JMP_9072            ; 914B  93db         If A >= 61 branch, else A >=20 A < 61
-	cpi a,0x5B                      ; 914D  b75b         5B = [
-	bcr UNKNOWN_JMP_9072            ; 914F  91df         If A < 5B branch, else A >= 5B A < 61
-	bzs BRANCH_9158                 ; 9151  8b05         If A = 5B branch, else A > 5B A < 61
-	cpi a,0x5D                      ; 9153  b75d         5D = ]
-	bzr BRANCH_915C                 ; 9155  8905         If A != 5D branch, else A = 5D
-	inc a                           ; 9157  dd           A = 5E = ^
-BRANCH_9158:
-	ani a,0x1F                      ; 9158  b91f         A = 5B or A = 5E -> A = 1B or A = 1E
-	bch BRANCH_9142                 ; 915A  9e1a         Unconditional back branch
-BRANCH_915C:
-	jmp JMP_903E                    ; 915C  ba903e
+TERM_SCAN_KEY_6:
+	sbi a,0xEE                      ; 913A  b1ee         0 key (30H)? Carry=0: - EFH
+	bzs TERM_SCAN_KEY_4             ; 913C  9bdc         yes: A = 00
 
 
 
 ;------------------------------------------------------------------------------
-; $915F - Function address and value of A to pass to function
-; Used by 91DE
+; $913E - Normal decoding; X -> key in the layout table
 ;------------------------------------------------------------------------------
-JUMP_TBL_915F:
-	.db 0x92, 0x3E, 0x40            ; 915F  923e40       A1  - 923E    SUB_PRINT_NUM_ALT_E1
-	.db 0x92, 0x3E, 0x80            ; 9162  923e80       - 923E    SUB_PRINT_NUM_ALT_E1
-	.db 0x96, 0x47, 0x80            ; 9165  964780       A2  - 9647    JMP_9647
-	.db 0x96, 0x42, 0x40            ; 9168  964240       A3  - 9642    BRANCH_9642
-	.db 0x96, 0x30, 0x20            ; 916B  963020       A4  - 9630    JMP_9630
-	.db 0x96, 0x42, 0x10            ; 916E  964210       - 9642    BRANCH_9642
-	.db 0x92, 0x3E, 0x00            ; 9171  923e00       - 923E    SUB_PRINT_NUM_ALT_E1
-	.db 0x96, 0xC8, 0x01            ; 9174  96c801       A5  - 96C8    JMP_96C8
-	.db 0x96, 0x16, 0x00            ; 9177  961600       A6  - 9616    JMP_9616
-	.db 0x96, 0xC8, 0x01            ; 917A  96c801       - 96C8    JMP_96C8
-	.db 0x96, 0xC8, 0x01            ; 917D  96c801       - 96C8    JMP_96C8
-	.db 0x96, 0xC8, 0x01            ; 9180  96c801       - 96C8    JMP_96C8
-	.db 0x90, 0x72, 0x0D            ; 9183  90720d       A7  - 9072    UNKNOWN_JMP_9072
-	.db 0x8D, 0x04, 0x00            ; 9186  8d0400       A8  - 8D04    SUB_8D04
-	.db 0x92, 0x3E, 0x00            ; 9189  923e00       - 923E    SUB_PRINT_NUM_ALT_E1
-	.db 0x92, 0x3E, 0x00            ; 918C  923e00       - 923E    SUB_PRINT_NUM_ALT_E1
-	.db 0x96, 0x7B, 0x01            ; 918F  967b01       A9  - 967B    JMP_967B
-	.db 0x90, 0x72, 0x08            ; 9192  907208       - 9072    UNKNOWN_JMP_9072
-	.db 0x96, 0x57, 0x01            ; 9195  965701       - 9657    JMP_9657
-	.db 0x96, 0x1B, 0x03            ; 9198  961b03       - 961B    JMP_961B
-	.db 0x90, 0x72, 0x1B            ; 919B  90721b       - 9072    UNKNOWN_JMP_9072
-	.db 0x96, 0x1B, 0x04            ; 919E  961b04       A10 - 961B    JMP_961B
-	.db 0x92, 0x3E, 0x00            ; 91A1  923e00       - 923E    SUB_PRINT_NUM_ALT_E1
-	.db 0x9F, 0x1B, 0x01            ; 91A4  9f1b01       A11 - 9F1B    JMP_9F1B
-	.db 0x96, 0x10, 0x01            ; 91A7  961001       A12 - 9610    JMP_9610
-	.db 0x9F, 0x06, 0x01            ; 91AA  9f0601       A13 - 9F06    JMP_9F06
-	.db 0x96, 0xC8, 0x01            ; 91AD  96c801       - 96C8    JMP_96C8
-	.db 0x92, 0x3E, 0x00            ; 91B0  923e00       - 923E    SUB_PRINT_NUM_ALT_E1
-	.db 0x92, 0x3E, 0x00            ; 91B3  923e00       - 923E    SUB_PRINT_NUM_ALT_E1
-	.db 0x96, 0xC8, 0x01            ; 91B6  96c801       - 96C8    JMP_96C8
-	.db 0x92, 0x3E, 0x00            ; 91B9  923e00       - 923E    SUB_PRINT_NUM_ALT_E1
+TERM_SCAN_KEY_7:
+	lda ul                          ; 913E  24           no purpose: KEY_DECODE reads A from (X)
+	sjp KEY_DECODE                  ; 913F  bee366       KEY_DECODE for this key: SHIFT, SML, kana
+TERM_SCAN_KEY_8:
+	sta (USINGM)                    ; 9142  ae7896       7896: for auto-repeat
+	cpi a,0x20                      ; 9145  b720         control or function key?
+	bcr TERM_KEY_FUNC               ; 9147  8173
+	cpi a,0x61                      ; 9149  b761         small letter?
+	bcs TERM_QUEUE_CHAR             ; 914B  93db
+	cpi a,0x5B                      ; 914D  b75b         up to Z: send as it is
+	bcr TERM_QUEUE_CHAR             ; 914F  91df
+	bzs TERM_SCAN_KEY_9             ; 9151  8b05         SHIFT up (square root sign)?
+	cpi a,0x5D                      ; 9153  b75d         SHIFT down (pi)?
+	bzr TERM_SCAN_KEY_10            ; 9155  8905         no: 5C, 5E-60 have no function
+	inc a                           ; 9157  dd           5E, so that the code becomes 1E
+TERM_SCAN_KEY_9:
+	ani a,0x1F                      ; 9158  b91f         1B SHIFT up, 1E SHIFT down
+	bch TERM_SCAN_KEY_8             ; 915A  9e1a
+TERM_SCAN_KEY_10:
+	jmp TERM_DROP_KEY               ; 915C  ba903e       as if no key were held
 
 
 
 ;------------------------------------------------------------------------------
-; $91BC - Branched to from 9147, Jumped to from 9F32 ***JMP
-; If A = 0 it points to a line of code. Guessing A must be > 0.
-; May use JUMP_TBL_915F to jump to new code
-; Arguments: A <= 19 from 9147, A=80~1F 9F32
-; Output:
-; RegMod: U, A
+; $915F - Functions of the keys 01H to 1FH online: address and value for A
+; 11-16 are F1-F6 in level III, 01-06 F1-F6 in level II.  Entry n is at 915C + 3n.
+; 923E = TERM_RECEIVE: no function.
 ;------------------------------------------------------------------------------
-JUMP_91BC:
-	ldi ul,0x5C                     ; 91BC  6a5c
-	ori (USINGM),0x80               ; 91BE  eb789680     Set Bit 7. USING M integer part
-	ldi uh,0x91                     ; 91C2  6891         U = 915C
-	bii a,0x08                      ; 91C4  bf08         Check bit 3 of A that was passed in
-	bzr BRANCH_91D6                 ; 91C6  890e         If Bit 3 set skip. 00~07 or 10~17 Z=0, 08~0F or 18~1F Z=1
-	bii (0x764E),0x10               ; 91C8  ed764e10     Bit 4, (DEFIII) annunciator on LCD
-	bzr BRANCH_91D0                 ; 91CC  8902         If Bit 4 was set branch fwd
-	ani a,0xEF                      ; 91CE  b9ef         A = 00~07 Clear Bit 4
-BRANCH_91D0:
-	bii (0x764E),0x40               ; 91D0  ed764e40     (RUN) annunciator on LCD
-	bzr BRANCH_91F6                 ; 91D4  8920         If Bit 6 set skip jump calculation and jump below
+TBL_TERM_KEYS:
+	.db 0x92, 0x3E, 0x40            ; 915F  923e40       01 F1 in level II: none
+	.db 0x92, 0x3E, 0x80            ; 9162  923e80       02 F2: none
+	.db 0x96, 0x47, 0x80            ; 9165  964780       03 F3: TRACE on / off
+	.db 0x96, 0x42, 0x40            ; 9168  964240       04 F4, Nrm: no stop
+	.db 0x96, 0x30, 0x20            ; 916B  963020       05 F5, A/P: stop after 512 characters
+	.db 0x96, 0x42, 0x10            ; 916E  964210       06 F6, A/L: stop after each line
+	.db 0x92, 0x3E, 0x00            ; 9171  923e00       07 none
+	.db 0x96, 0xC8, 0x01            ; 9174  96c801       08 left: move the display window
+	.db 0x96, 0x16, 0x00            ; 9177  961600       09 reserve level key: next level
+	.db 0x96, 0xC8, 0x01            ; 917A  96c801       0A down: window
+	.db 0x96, 0xC8, 0x01            ; 917D  96c801       0B up: window
+	.db 0x96, 0xC8, 0x01            ; 9180  96c801       0C right: window
+	.db 0x90, 0x72, 0x0D            ; 9183  90720d       0D ENTER: send CR
+	.db 0x8D, 0x04, 0x00            ; 9186  8d0400       0E BREAK: menu
+	.db 0x92, 0x3E, 0x00            ; 9189  923e00       0F OFF: none
+	.db 0x92, 0x3E, 0x00            ; 918C  923e00       10 none
+	.db 0x96, 0x7B, 0x01            ; 918F  967b01       11 F1, XO/O: stop or go on
+	.db 0x90, 0x72, 0x08            ; 9192  907208       12 F2, Bks: send backspace
+	.db 0x96, 0x57, 0x01            ; 9195  965701       13 F3, Prt: print
+	.db 0x96, 0x1B, 0x03            ; 9198  961b03       14 F4, Spcl: special character prefix
+	.db 0x90, 0x72, 0x1B            ; 919B  90721b       15 F5, Esc: send ESC
+	.db 0x96, 0x1B, 0x04            ; 919E  961b04       16 F6, Ctl: control character prefix
+	.db 0x92, 0x3E, 0x00            ; 91A1  923e00       17 none
+	.db 0x9F, 0x1B, 0x01            ; 91A4  9f1b01       18 CL: ETX (03) if CL=ETX is on
+	.db 0x96, 0x10, 0x01            ; 91A7  961001       19 RCL: template of the level, if stopped
+	.db 0x9F, 0x06, 0x01            ; 91AA  9f0601       1A SHIFT CL: BREAK if CL=ETX is on
+	.db 0x96, 0xC8, 0x01            ; 91AD  96c801       1B SHIFT up: window
+	.db 0x92, 0x3E, 0x00            ; 91B0  923e00       1C INS: none
+	.db 0x92, 0x3E, 0x00            ; 91B3  923e00       1D DEL: none
+	.db 0x96, 0xC8, 0x01            ; 91B6  96c801       1E SHIFT down, SHIFT MODE: window
+	.db 0x92, 0x3E, 0x00            ; 91B9  923e00       1F MODE: none
 
 
 
 ;------------------------------------------------------------------------------
-; $91D6 - A = 08~0F, 18~1F from 91C6
-; A = 00~07, 10~17 from 91CC
+; $91BC - Terminal program: runs the function of a control or function key
+; The level (I, II, III, changed with the reserve level key) decides what F1-F6 do: in
+; level I they send the reserve texts, in II and III they have the functions in
+; TBL_TERM_KEYS (shown by RCL while the display is stopped).
+;
+;   Entry parameters: A = key code 01-1F
+; Modified registers: 7896 b7 := 1 (function for auto-repeat); does not return
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-BRANCH_91D6:
-	adr u                           ; 91D6  fdea         U = U + A, U = 915C, A = 00~1F.
-	shl                             ; 91D8  d9           A = A * 2
-	adr u                           ; 91D9  fdea         U = U + 3A is result of all of this range is 915C to 91B9
-	lin u                           ; 91DB  65           A = (U) then INC U
+TERM_KEY_FUNC:
+	ldi ul,0x5C                     ; 91BC  6a5c         U := 915C: entry 00
+	ori (USINGM),0x80               ; 91BE  eb789680     the repeat tells it from a character
+	ldi uh,0x91                     ; 91C2  6891
+	bii a,0x08                      ; 91C4  bf08         08-0F, 18-1F?
+	bzr TERM_KEY_FUNC_2             ; 91C6  890e         yes: the same in every level
+	bii (0x764E),0x10               ; 91C8  ed764e10     level III?
+	bzr TERM_KEY_FUNC_1             ; 91CC  8902         yes: 11-16 for F1-F6
+	ani a,0xEF                      ; 91CE  b9ef         levels I and II: 01-06 for F1-F6
+TERM_KEY_FUNC_1:
+	bii (0x764E),0x40               ; 91D0  ed764e40     level I?
+	bzr TERM_KEY_FUNC_5             ; 91D4  8920         yes: reserve text
+
+
+
+;------------------------------------------------------------------------------
+; $91D6 - Entry from the table; first decide about auto-repeat
+;------------------------------------------------------------------------------
+TERM_KEY_FUNC_2:
+	adr u                           ; 91D6  fdea         + 3 * code
+	shl                             ; 91D8  d9
+	adr u                           ; 91D9  fdea
+	lin u                           ; 91DB  65           X := address of the function
 	sta xh                          ; 91DC  08
-	lin u                           ; 91DD  65           A = (U) then INC U,
-	sta xl                          ; 91DE  0a           X is now the address from JUMP_TBL_915F
-	lda (KEY_LAST)                  ; 91DF  a57b0f       Last pressed key code.
-	cpi a,0x08                      ; 91E2  b708         Left Cursor Key
-	bcr BRANCH_91F0                 ; 91E4  810a         If A < 08 branch fwd (< 08 is only SHFT and SML)
-	cpi a,0x0D                      ; 91E6  b70d         Enter Key
-	bzs BRANCH_91F3                 ; 91E8  8b09         If A = 0D/Enter branch fwd
-	bcs BRANCH_91F0                 ; 91EA  8304         If A > 0D branch fwd
-	cpi a,0x09                      ; 91EC  b709         Up/Down Cursor. A > 08 & A < 0D
-	bzr BRANCH_91F3                 ; 91EE  8903         If A != 09 branch fwd
-BRANCH_91F0:
-	sjp SUB_9802                    ; 91F0  be9802       When A < 8 or A > 0D
-BRANCH_91F3:
-	lda (u)                         ; 91F3  25           Argument from JUMP_TBL_915F
-	stx p                           ; 91F4  fd5e         P = X. Set Program Counter to X ***JMP
-BRANCH_91F6:
-	cpi a,0x06                      ; 91F6  b706         A = 00~07, 10~17 from 91CC, A = 00-07 from 91CE
-	bcr BRANCH_91FC                 ; 91F8  8102         If A < 6 branch fwd
-	ldi a,0x07                      ; 91FA  b507         else set A = 07
-BRANCH_91FC:
-	sta (CURVARADD_L)               ; 91FC  ae7884
-	vmj 0x38                        ; 91FF  cd38         Determines reserve memory type adress + 8 and stores it in X-Reg. Sets C=0 if 2nd reserve memory area is occupied
-	sjp RESKEY_SRCH                 ; 9201  becec4       Searches for reserve key code in reserve memory
-	bcr BRANCH_9225                 ; 9204  811f         Carry from sub. 9225 -> JMP UNKNOWN_JMP_9083
-	jmp JMP_9F35                    ; 9206  ba9f35       This is jumping back after 9F32 which jumped here
+	lin u                           ; 91DD  65
+	sta xl                          ; 91DE  0a
+	lda (KEY_LAST)                  ; 91DF  a57b0f       the key as pressed
+	cpi a,0x08                      ; 91E2  b708
+	bcr TERM_KEY_FUNC_3             ; 91E4  810a         not a repeating key
+	cpi a,0x0D                      ; 91E6  b70d
+	bzs TERM_KEY_FUNC_4             ; 91E8  8b09         ENTER repeats
+	bcs TERM_KEY_FUNC_3             ; 91EA  8304
+	cpi a,0x09                      ; 91EC  b709         reserve level key?
+	bzr TERM_KEY_FUNC_4             ; 91EE  8903         left, down, up, right repeat
+TERM_KEY_FUNC_3:
+	sjp TERM_KEY_RESET              ; 91F0  be9802       KEY_LAST := 0: no repeat until released
+TERM_KEY_FUNC_4:
+	lda (u)                         ; 91F3  25           value for the function
+	stx p                           ; 91F4  fd5e
 
 
 
 ;------------------------------------------------------------------------------
-; $9209 - Jumped to from  JMP_9ED0:9F6B
-; Reads something from 7BAA (in OUTPUT BUFFER) and then jumps out. Purpose?
-; Arguments: A = ERROR ADDRESS (H), X = (CURVARADD_L)
-; Output:
-; RegMod: UL, X, A
+; $91F6 - Level I: the text of F1-F6 from the reserve memory
 ;------------------------------------------------------------------------------
-JMP_9209:
-	sta ul                          ; 9209  2a
-	ldi uh,0x7B                     ; 920A  687b         String buffer?
-	lin x                           ; 920C  45           A = (X) then INC X
-	cpi a,0x26                      ; 920D  b726
-	bzr BRANCH_922C                 ; 920F  891b         If A != 26 branch fwd
-	ldi ul,0x00                     ; 9211  6a00         U = 7B00 - RND Byte 0
-	sjp SUB_9E3B                    ; 9213  be9e3b       Reads value from (X) into A and manipulates A
-	bcs BRANCH_9222                 ; 9216  830a         Carry = failure
-	sta ul                          ; 9218  2a
-	sjp SUB_9E3B                    ; 9219  be9e3b       Reads value from (X) into A and manipulates A
-	bcs BRANCH_9222                 ; 921C  8304         Carry = failure
-	aex                             ; 921E  f1           Swap high and low bytes of A
-	adc ul                          ; 921F  22           A = A + UL
-	aex                             ; 9220  f1           Swap high and low bytes of A
-	sta ul                          ; 9221  2a           Why?
-BRANCH_9222:
-	jmp UNKNOWN_JMP_9073            ; 9222  ba9073       Changes LCD annunciators branches to SUB_PRINT_NUM_ALT_X1
-BRANCH_9225:
-	jmp UNKNOWN_JMP_9083            ; 9225  ba9083       Changes LCD annunciators branches to SUB_PRINT_NUM_ALT_X1
-BRANCH_9228:
-	lda ul                          ; 9228  24
-	jmp UNKNOWN_JMP_9080            ; 9229  ba9080       Changes LCD annunciators branches to SUB_PRINT_NUM_ALT_X1
-BRANCH_922C:
-	bii a,0xE0                      ; 922C  bfe0
-	bzs BRANCH_9228                 ; 922E  9b08         If A = E0 branch
-	cpi ul,0xD8                     ; 9230  6ed8
-	bcr BRANCH_9222                 ; 9232  9112         If A < D8 branch
-	cpi a,0x40                      ; 9234  b740
-	bzr BRANCH_923A                 ; 9236  8902         If A != 40 branch
-	ldi a,0x0D                      ; 9238  b50d
-BRANCH_923A:
-	sin u                           ; 923A  61           (U) = A then INC U
-	lin x                           ; 923B  45           A = (X) then INC X
-	bch BRANCH_922C                 ; 923C  9e12         Uncondtional back branch
+TERM_KEY_FUNC_5:
+	cpi a,0x06                      ; 91F6  b706
+	bcr TERM_KEY_FUNC_6             ; 91F8  8102
+	ldi a,0x07                      ; 91FA  b507         F6 has the code 07
+TERM_KEY_FUNC_6:
+	sta (CURVARADD_L)               ; 91FC  ae7884       7884 := reserve key code
+	vmj 0x38                        ; 91FF  cd38         X -> reserve memory
+	sjp RESKEY_SRCH                 ; 9201  becec4       X -> text of the key
+	bcr TERM_KEY_FUNC_7             ; 9204  811f         none
+	jmp TERM_RESERVE_KEY            ; 9206  ba9f35       F6 text with ECHO: '!' is shown instead
 
 
 
 ;------------------------------------------------------------------------------
-; $923E - SUB_PRINT_NUM - Entry at 93D0
-; SUB_PRINT_NUM_ALT_E1  - Jumped to from JMP_9ED0:9F18
-; Not sure seems to do some parsing, but all over the place
-; Arguments:
-; Output:
-; RegMod: A, UL, X
+; $9209 - Terminal program: puts a reserve text into the send queue
+; '@' becomes CR.  A text "&hh" stands for the one character with the hex code hh; with
+; a wrong first digit it is 00, with a wrong second one 0h.
+; *** If the text is longer than the room in the queue, a 00 is sent instead of it: the
+; exit at 9232 is the one of "&hh" and queues UL, which is 00 then.
+;
+;   Entry parameters: X-Reg -> text, ends with a code below 20; A = (78B2)
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None; no text under the key: nothing is sent
 ;------------------------------------------------------------------------------
-SUB_PRINT_NUM_ALT_E1:
-	lda (ERR_ADD_L)                 ; 923E  a578b3       ERROR ADDRESS (L)
-	cpi a,0xB1                      ; 9241  b7b1
-	bcs BRANCH_9248                 ; 9243  8303         If A >= B1 branch fwd
-	sjp SUB_99E6                    ; 9245  be99e6       Not sure?
-BRANCH_9248:
-	bii (0x764E),0x01               ; 9248  ed764e01     LCD (Busy) Annunciator
-	bzr BRANCH_9255                 ; 924C  8907         If Bit 0 was not set
-	lda (ERR_ADD_L)                 ; 924E  a578b3       ERROR ADDRESS (L)
-	cpi a,0xB1                      ; 9251  b7b1
-	bcs BRANCH_925E                 ; 9253  8309         If A >= B1 branch
-BRANCH_9255:
-	jmp JMP_908B                    ; 9255  ba908b       Not sure?
-TBL_9258:
-	.db 0x23, 0x50, 0x43, 0x32, 0x40, 0x0D ; 9258               Used in 927C
-BRANCH_925E:
-	lda (IN_BUF)                    ; 925E  a57bb0       INPUT BUFFER Byte 0 START
-	sta ul                          ; 9261  2a
-	cpi a,0x20                      ; 9262  b720         20 = Space
-	bcr BRANCH_9293                 ; 9264  812d         If A < 20 branch fwd
-	bzs BRANCH_9283                 ; 9266  8b1b         If A = 20 branch fwd, A > 20 drop below
-	bii (BRK_TOP_H),0x01            ; 9268  ed78b001     BREAK TOP (H)
-	bzs BRANCH_928D                 ; 926C  8b1f         If Bit 0 was set branch fwd. A > 20
-	cpi a,0x41                      ; 926E  b741         41 = A
-	bcr BRANCH_928D                 ; 9270  811b         If A < 41 branch fwd
-	cpi a,0x5B                      ; 9272  b75b         5B = [
-	bcs BRANCH_928D                 ; 9274  8317         If A >= 5B branch fwd
-	cpi a,0x49                      ; 9276  b749         49 = I
-	bzr BRANCH_92CA                 ; 9278  8950         If A != 49 branch fwd (A >=41 & A < 5B)
-	ldi xl,lo(TBL_9258)             ; 927A  4a58         A = 49
-	ldi xh,hi(TBL_9258)             ; 927C  4892         X = 9258 = TBL_9258
-	sjp STRNG_2COM_ALT_E1           ; 927E  be8745       Sends string  from TBL_9258 to RS232. Alters A?
-	bch BRANCH_92CA                 ; 9281  8e47         Unconditional fwd branch
-BRANCH_9283:
-	bii (BRK_TOP_H),0x02            ; 9283  ed78b002     BREAK TOP (H)
-	bzs BRANCH_92E2                 ; 9287  8b59         If Bit 1 was not set
-	ldi ul,0x0C                     ; 9289  6a0c
-	bch BRANCH_92E2                 ; 928B  8e55         Unconditional fwd branch
-BRANCH_928D:
-	ani (BRK_TOP_H),0xFD            ; 928D  e978b0fd     Clear Bit 1. BREAK TOP (H)
-	bch BRANCH_92E2                 ; 9291  8e4f         Unconditional fwd branch
-BRANCH_9293:
-	sbi a,0x0C                      ; 9293  b10c         0C - 0C = 0. 0C = Form Feed
-	bzs BRANCH_92BB                 ; 9295  8b24         If A was = to 0C branch fwd
-	inc a                           ; 9297  dd           A = F5 to A = 0F
-	bzs BRANCH_92CE                 ; 9298  8b34         If A was = 0B branch. 0B = Vert Tab
-	adi a,0x04                      ; 929A  b304         A = A + 04. A = F9 to 13
-	bzr BRANCH_92A7                 ; 929C  8909         If A was != 7
-	bii (BRK_TOP_H),0x01            ; 929E  ed78b001     BREAK TOP (H). A = 7
-	bzr BRANCH_92CE                 ; 92A2  892a
-	jmp JMP_94F4                    ; 92A4  ba94f4       Not sure?
-BRANCH_92A7:
-	inc a                           ; 92A7  dd           A = FA to 14
-	bzr BRANCH_92AD                 ; 92A8  8903         If A was != FF
-	jmp JMP_94BA                    ; 92AA  ba94ba       A = 0. Looks like it resets some PC-1500 stuff
-BRANCH_92AD:
-	cpi a,0x14                      ; 92AD  b714         A = FA to 14 except 0
-	bzr BRANCH_92CE                 ; 92AF  891d         If A != 14 branch fwd
-	lda (BRK_TOP_H)                 ; 92B1  a578b0       BREAK TOP (H) (A was = 14 above)
-	eai a,0x01                      ; 92B4  bd01         A = A ^ 01, toggle bit 0
-	sta (BRK_TOP_H)                 ; 92B6  ae78b0       BREAK TOP (H)
-	bch BRANCH_92D2                 ; 92B9  8e17         Unconditional fwd branch
-BRANCH_92BB:
-	bii (BRK_TOP_H),0x02            ; 92BB  ed78b002     BREAK TOP (H)
-	bzr BRANCH_92CE                 ; 92BF  890d
-	ori (BRK_TOP_H),0x02            ; 92C1  eb78b002     BREAK TOP (H)
-	bch BRANCH_92E2                 ; 92C5  8e1b         Unconditional fwd branch
-BRANCH_92BB_1:
-	sjp SUB_98E8                    ; 92C7  be98e8
-BRANCH_92CA:
-	ani (BRK_TOP_H),0xFD            ; 92CA  e978b0fd     Clear Bit 1. BREAK TOP (H)
-BRANCH_92CE:
-	ani (BRK_TOP_H),0xFE            ; 92CE  e978b0fe     Clear Bit 0. BREAK TOP (H)
-BRANCH_92D2:
-	rie                             ; 92D2  fdbe         Disable interrupts
-	ldi xl,0xB0                     ; 92D4  4ab0         X = 92B0
-	sjp SUB_9845                    ; 92D6  be9845       Shifts display left one charecter
-	adi (ERR_ADD_L),0xFF            ; 92D9  ef78b3ff     (ERR_ADD_L) = (ERR_ADD_L) + FF. ERROR ADDRESS (L)
-	sie                             ; 92DD  fd81         Enable interrupts
-BRANCH_92DF:
-	jmp SUB_PRINT_NUM_ALT_X1        ; 92DF  ba90ec
-BRANCH_92E2:
-	ani (BRK_TOP_H),0xFE            ; 92E2  e978b0fe     Clear Bit 0, BREAK TOP (H)
-	lda (ERR_LINE_H)                ; 92E6  a578b4       HB of line where error occured
-	sta (ERR_LINE_L)                ; 92E9  ae78b5       LB of line where error occured
-	shl                             ; 92EC  d9           A = A << 1. Thru Carry, 0 carried in to LSB
-	bcr BRANCH_930E                 ; 92ED  811f         If Bit 7 was not set
-	shl                             ; 92EF  d9           A = A << 1. Thru Carry, 0 carried in to LSB
-	bcr BRANCH_930E                 ; 92F0  811c         If Bit 6 was not set
-	cpi ul,0x20                     ; 92F2  6e20         20 = Space. UL = INPUT BUFFER Byte 0 from 9261
-	bcs BRANCH_9306                 ; 92F4  8310         Branch fwd if UL >= 20
-	cpi ul,0x0D                     ; 92F6  6e0d         0D = CR
-	ldi ul,0x20                     ; 92F8  6a20         LDI UL changes no flags
-	bzr BRANCH_9306                 ; 92FA  890a         If UL != 0D branch. 0D = CR
+TERM_QUEUE_TEXT:
+	sta ul                          ; 9209  2a           U -> end of the queue
+	ldi uh,0x7B                     ; 920A  687b
+	lin x                           ; 920C  45
+	cpi a,0x26                      ; 920D  b726         '&' as the first character?
+	bzr TERM_QUEUE_TEXT_3           ; 920F  891b
+
+; "&hh"
+	ldi ul,0x00                     ; 9211  6a00         code if the first digit is wrong
+	sjp HEX_DIGIT                   ; 9213  be9e3b       first digit, C = 1: not a hex digit
+	bcs TERM_QUEUE_TEXT_1           ; 9216  830a
+	sta ul                          ; 9218  2a           high digit, for now in b3-b0
+	sjp HEX_DIGIT                   ; 9219  be9e3b       second digit
+	bcs TERM_QUEUE_TEXT_1           ; 921C  8304
+	aex                             ; 921E  f1           second digit to b7-b4
+	adc ul                          ; 921F  22           both digits in the wrong order ...
+	aex                             ; 9220  f1           ... and swapped: the code
+	sta ul                          ; 9221  2a
+TERM_QUEUE_TEXT_1:
+	jmp TERM_QUEUE_UL               ; 9222  ba9073       UL into the queue
+TERM_KEY_FUNC_7:
+	jmp TERM_KEY_DONE               ; 9225  ba9083       no text: end of the key
+
+
+
+;------------------------------------------------------------------------------
+; $9228 - The whole text is in the queue
+;------------------------------------------------------------------------------
+TERM_QUEUE_TEXT_2:
+	lda ul                          ; 9228  24           new end of the queue
+	jmp TERM_QUEUE_END              ; 9229  ba9080
+
+
+
+;------------------------------------------------------------------------------
+; $922C - Plain text
+;------------------------------------------------------------------------------
+TERM_QUEUE_TEXT_3:
+	bii a,0xE0                      ; 922C  bfe0         below 20: end of the text?
+	bzs TERM_QUEUE_TEXT_2           ; 922E  9b08
+	cpi ul,0xD8                     ; 9230  6ed8         D8-FF: room
+	bcr TERM_QUEUE_TEXT_1           ; 9232  9112         queue is full: *** UL = 00 is queued
+	cpi a,0x40                      ; 9234  b740         '@'?
+	bzr TERM_QUEUE_TEXT_4           ; 9236  8902
+	ldi a,0x0D                      ; 9238  b50d         yes: CR
+TERM_QUEUE_TEXT_4:
+	sin u                           ; 923A  61
+	lin x                           ; 923B  45
+	bch TERM_QUEUE_TEXT_3           ; 923C  9e12
+
+
+
+;------------------------------------------------------------------------------
+; $923E - Terminal program, online: takes one received character from the queue
+; Nothing is taken while the display is stopped (BUSY, key XO/O).  Control codes:
+; BEL sounds, BS deletes, CR counts once in a row, ESC starts a command of the other
+; side, the rest is dropped.  ESC and a letter A-Z is dropped, too; ESC I is the
+; request for identification and is answered with "#PC2" CR.
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_LOOP or TERM_SEND_NEXT
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_RECEIVE:
+	lda (ERR_ADD_L)                 ; 923E  a578b3       end of the receive queue
+	cpi a,0xB1                      ; 9241  b7b1         B0: empty?
+	bcs TERM_RECEIVE_1              ; 9243  8303
+	sjp TERM_XON_IF_RUN             ; 9245  be99e6       yes: XON if it is needed and not BUSY
+TERM_RECEIVE_1:
+	bii (0x764E),0x01               ; 9248  ed764e01     display stopped?
+	bzr TERM_RECEIVE_2              ; 924C  8907
+	lda (ERR_ADD_L)                 ; 924E  a578b3
+	cpi a,0xB1                      ; 9251  b7b1         queue still empty (interrupt)?
+	bcs TERM_RECEIVE_3              ; 9253  8309         no: take a character
+TERM_RECEIVE_2:
+	jmp TERM_SEND_NEXT              ; 9255  ba908b       nothing to do: send
+
+
+
+;------------------------------------------------------------------------------
+; $9258 - Answer to ESC I: "#PC2@", '@' stands for CR; 0D is the end
+;------------------------------------------------------------------------------
+TXT_IDENT:
+	.db 0x23, 0x50, 0x43, 0x32, 0x40, 0x0D ; 9258
+TERM_RECEIVE_3:
+	lda (IN_BUF)                    ; 925E  a57bb0       first character of the queue
+	sta ul                          ; 9261  2a           UL := character
+	cpi a,0x20                      ; 9262  b720
+	bcr TERM_RECEIVE_6              ; 9264  812d         control code
+	bzs TERM_RECEIVE_4              ; 9266  8b1b
+	bii (BRK_TOP_H),0x01            ; 9268  ed78b001     ESC before it?
+	bzs TERM_RECEIVE_5              ; 926C  8b1f
+	cpi a,0x41                      ; 926E  b741
+	bcr TERM_RECEIVE_5              ; 9270  811b
+	cpi a,0x5B                      ; 9272  b75b
+	bcs TERM_RECEIVE_5              ; 9274  8317         no capital letter: shown
+	cpi a,0x49                      ; 9276  b749         ESC I?
+	bzr TERM_RX_DROP_TEXT           ; 9278  8950         other letter: ignored
+	ldi xl,lo(TXT_IDENT)            ; 927A  4a58
+	ldi xh,hi(TXT_IDENT)            ; 927C  4892
+	sjp STRING_2COM                 ; 927E  be8745       send "#PC2" CR
+	bch TERM_RX_DROP_TEXT           ; 9281  8e47
+
+
+
+;------------------------------------------------------------------------------
+; $9283 - A space
+;------------------------------------------------------------------------------
+TERM_RECEIVE_4:
+	bii (BRK_TOP_H),0x02            ; 9283  ed78b002     only CR and spaces so far in this line?
+	bzs TERM_SHOW_CHAR              ; 9287  8b59
+	ldi ul,0x0C                     ; 9289  6a0c         yes: 0C = space that is not displayed
+	bch TERM_SHOW_CHAR              ; 928B  8e55
+
+
+
+;------------------------------------------------------------------------------
+; $928D - A printable character
+;------------------------------------------------------------------------------
+TERM_RECEIVE_5:
+	ani (BRK_TOP_H),0xFD            ; 928D  e978b0fd     no longer at the start of the line
+	bch TERM_SHOW_CHAR              ; 9291  8e4f
+
+
+
+;------------------------------------------------------------------------------
+; $9293 - Control codes; A - 0D, as Carry=0
+;------------------------------------------------------------------------------
+TERM_RECEIVE_6:
+	sbi a,0x0C                      ; 9293  b10c
+	bzs TERM_RECEIVE_9              ; 9295  8b24         0D: CR
+	inc a                           ; 9297  dd
+	bzs TERM_RX_DROP                ; 9298  8b34         0C: dropped
+	adi a,0x04                      ; 929A  b304         A := code - 8
+	bzr TERM_RECEIVE_7              ; 929C  8909
+	bii (BRK_TOP_H),0x01            ; 929E  ed78b001     08 BS; behind ESC?
+	bzr TERM_RX_DROP                ; 92A2  892a         yes: dropped
+	jmp TERM_BACKSPACE              ; 92A4  ba94f4       BS
+TERM_RECEIVE_7:
+	inc a                           ; 92A7  dd
+	bzr TERM_RECEIVE_8              ; 92A8  8903         07: BEL?
+	jmp TERM_BELL                   ; 92AA  ba94ba
+TERM_RECEIVE_8:
+	cpi a,0x14                      ; 92AD  b714         1B: ESC?
+	bzr TERM_RX_DROP                ; 92AF  891d         any other code: dropped
+	lda (BRK_TOP_H)                 ; 92B1  a578b0
+	eai a,0x01                      ; 92B4  bd01         ESC flag on; a second ESC switches it off
+	sta (BRK_TOP_H)                 ; 92B6  ae78b0
+	bch TERM_RX_DROP_1              ; 92B9  8e17
+
+
+
+;------------------------------------------------------------------------------
+; $92BB - CR
+;------------------------------------------------------------------------------
+TERM_RECEIVE_9:
+	bii (BRK_TOP_H),0x02            ; 92BB  ed78b002     no text since the last CR?
+	bzr TERM_RX_DROP                ; 92BF  890d         yes: dropped, no empty lines
+	ori (BRK_TOP_H),0x02            ; 92C1  eb78b002     now at the start of a line
+	bch TERM_SHOW_CHAR              ; 92C5  8e1b
+
+
+
+;------------------------------------------------------------------------------
+; $92C7 - Not reached: clears the display (form feed, probably)
+;------------------------------------------------------------------------------
+UNUSED_92C7:
+	sjp TERM_CLEAR_LCD              ; 92C7  be98e8       clears the display
+TERM_RX_DROP_TEXT:
+	ani (BRK_TOP_H),0xFD            ; 92CA  e978b0fd     line has text
+
+
+
+;------------------------------------------------------------------------------
+; $92CE - Terminal program: removes the first character of the receive queue
+;
+;     Entry points: TERM_RX_DROP_TEXT: also ends the start-of-line state;
+;                   TERM_RX_DROP: ends the ESC state
+; Modified registers: does not return; goes on in TERM_LOOP
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_RX_DROP:
+	ani (BRK_TOP_H),0xFE            ; 92CE  e978b0fe     no ESC waiting
+TERM_RX_DROP_1:
+	rie                             ; 92D2  fdbe         the receive routine uses the queue, too
+	ldi xl,0xB0                     ; 92D4  4ab0         receive queue 7BB0
+	sjp TERM_QUEUE_SHIFT            ; 92D6  be9845       moves it up by one
+	adi (ERR_ADD_L),0xFF            ; 92D9  ef78b3ff     queue is one shorter
+	sie                             ; 92DD  fd81
+TERM_RX_DROP_2:
+	jmp TERM_LOOP                   ; 92DF  ba90ec
+
+
+
+;------------------------------------------------------------------------------
+; $92E2 - Terminal program: prints or displays the first character of the receive queue
+; With TRACE and EXT. PRINTER on it goes to the parallel printer, otherwise to the display.
+; If the text reaches the right edge the display moves left by whole characters.
+;
+; Word wrap: with CLEAN TEXT a space or CR shown in column 120 or above starts it.  From
+; then on characters are held back in the work area until the word is complete (space, CR
+; or 26 characters); then the display is cleared and the word shown at its left edge.  If
+; a character is sent before that, the word is shown at the cursor (TERM_WRAP_SHOW).
+;  7891 = 00 no word wrap, E6 word wrap, FF word is shown because a character was sent
+;  7892 = E6 + number of characters held back, 7893/7894 = start of the work area
+;  7890 = characters of the word that are still to be shown, 00 = normal character
+; 787E/787F = matrix address of the cursor, XH = 74-77 for the four quarters as (88) counts
+; them; 78AA = first character in the display; 7A08 = character, 7A00-7A05 = its columns.
+;
+;   Entry parameters: UL = character, 0D = CR, 0C = space that is not displayed
+; Modified registers: does not return; goes on in TERM_LOOP or TERM_HOLD_KEY
+;   Error conditions: printer not ready: the character stays in the queue
+;------------------------------------------------------------------------------
+TERM_SHOW_CHAR:
+	ani (BRK_TOP_H),0xFE            ; 92E2  e978b0fe     no ESC waiting
+	lda (ERR_LINE_H)                ; 92E6  a578b4
+	sta (ERR_LINE_L)                ; 92E9  ae78b5       b7, b6 tell 9A9E the device
+	shl                             ; 92EC  d9           TRACE on?
+	bcr TERM_SHOW_CHAR_2            ; 92ED  811f         no: to the display
+	shl                             ; 92EF  d9           EXT. PRINTER on?
+	bcr TERM_SHOW_CHAR_2            ; 92F0  811c         no: to the display
+	cpi ul,0x20                     ; 92F2  6e20
+	bcs TERM_SHOW_CHAR_1            ; 92F4  8310
+	cpi ul,0x0D                     ; 92F6  6e0d         CR?
+	ldi ul,0x20                     ; 92F8  6a20         the flags stay
+	bzr TERM_SHOW_CHAR_1            ; 92FA  890a         no: a space for every other code
 	ldi ul,0x0D                     ; 92FC  6a0d
-	bii (CRLF_REG),0x10             ; 92FE  ed785510
-	bzs BRANCH_9306                 ; 9302  8b02         If Bit 4 was not set branch
-	ldi ul,0x0A                     ; 9304  6a0a         A = Line Feed
-BRANCH_9306:
+	bii (CRLF_REG),0x10             ; 92FE  ed785510     CONSOLE: LF instead of CR as line end?
+	bzs TERM_SHOW_CHAR_1            ; 9302  8b02
+	ldi ul,0x0A                     ; 9304  6a0a
+TERM_SHOW_CHAR_1:
 	lda ul                          ; 9306  24
-	sjp CHAR2LPT                    ; 9307  be8169       Sends charecter in A to LPT
-	bcs BRANCH_92DF                 ; 930A  932d         If sub failure JMP SUB_PRINT_NUM_ALT_X1
-	bch BRANCH_9331                 ; 930C  8e23         Unconditional fwd branch
-BRANCH_930E:
-	ani (FORNXT_STK_PTR),0x00       ; 930E  e9789000     clear FOR, NEXT stack pointer
-BRANCH_9312:
-	sdp                             ; 9312  fdc1         Sets LCD ON/OFF control flip-flop
-	lda ul                          ; 9314  24           UL >=20 or UL = 20 or UL = 0D or UL = 0A
-	sta (ARZ)                       ; 9315  ae7a08       Math reg Z
-	sjp SUB_9A9E                    ; 9318  be9a9e       jump code, A indexs into unknown table at X = 92B0?, sets PC probably does not return
+	sjp CHAR2LPT                    ; 9307  be8169
+	bcs TERM_RX_DROP_2              ; 930A  932d         busy or low battery: try again later
+	bch TERM_SHOW_CHAR_7            ; 930C  8e23         printed: into the text buffer
 
 
 
 ;------------------------------------------------------------------------------
-; $931B - Nonsense
+; $930E - To the display
 ;------------------------------------------------------------------------------
-DATA_931B:
-	.db BRANCH_9331_1-$-1           ; 931B  18
-	.db DATA_931B_3-$-1             ; 931C  12
-	.db DATA_931B_3-$-1             ; 931D  11
-	.db BRANCH_9331_2-$-1           ; 931E  1a
-	.db DATA_931B_2-$-1             ; 931F  08
-	.db BRANCH_9331_2-$-1           ; 9320  18
-	.db DATA_931B_1-$-1             ; 9321  01
-	.db BRANCH_9331_2-$-1           ; 9322  16
+TERM_SHOW_CHAR_2:
+	ani (FORNXT_STK_PTR),0x00       ; 930E  e9789000     no held word is being shown
+TERM_SHOW_CHAR_3:
+	sdp                             ; 9312  fdc1         display on
+	lda ul                          ; 9314  24
+	sta (ARZ)                       ; 9315  ae7a08       7A08 := character
+	sjp TERM_CHAR_CLASS             ; 9318  be9a9e       type of the character -> table, A = UL
 
-; 9323
-DATA_931B_1:
-	sjp SUB_9B2C                    ; 9323  be9b2c       Copies something from TBL_8475 into system RAM
-	bch BRANCH_9342                 ; 9326  8e1a         Unconditional branch fwd
-DATA_931B_2:
+
+
+;------------------------------------------------------------------------------
+; $931B - Displays a character by its type: distances from the byte behind the entry
+;------------------------------------------------------------------------------
+TBL_SHOW_CHAR:
+	.db TERM_SHOW_CHAR_8-$-1        ; 931B  18           CR: shown as a space
+	.db TERM_SHOW_CHAR_6-$-1        ; 931C  12           0C: not displayed
+	.db TERM_SHOW_CHAR_6-$-1        ; 931D  11           other code below 20: not displayed
+	.db TERM_SHOW_CHAR_9-$-1        ; 931E  1a           ASCII: from the character set
+	.db TERM_SHOW_CHAR_5-$-1        ; 931F  08           80-FF, no kana set: one dot column
+	.db TERM_SHOW_CHAR_9-$-1        ; 9320  18           A1-DF: kana
+	.db TERM_SHOW_CHAR_4-$-1        ; 9321  01           national character
+	.db TERM_SHOW_CHAR_9-$-1        ; 9322  16           space, also for other codes from 80
+TERM_SHOW_CHAR_4:
+	sjp TERM_LCD_SHAPE              ; 9323  be9b2c       5 columns to 7A00, X := 7A05
+	bch TERM_SHOW_CHAR_10           ; 9326  8e1a
+TERM_SHOW_CHAR_5:
 	ldi xl,lo(ARX)                  ; 9328  4a00
-	ldi xh,hi(ARX)                  ; 932A  487a         X=7A00
-	sin x                           ; 932C  41           (X) = A. Then X = X + 1. A = UH * 4 frm SUB_9B2C
-	bch BRANCH_9342                 ; 932D  8e13         Unconditional branch fwd
-DATA_931B_3:
-	ldi uh,0x01                     ; 932F  6801
-BRANCH_9331:
-	jmp BRANCH_9472                 ; 9331  ba9472
-BRANCH_9331_1:
+
+; A code from 80 is itself the dot pattern of one column (b6-b0)
+	ldi xh,hi(ARX)                  ; 932A  487a
+	sin x                           ; 932C  41           X := 7A01
+	bch TERM_SHOW_CHAR_10           ; 932D  8e13
+TERM_SHOW_CHAR_6:
+	ldi uh,0x01                     ; 932F  6801         no purpose: UH is loaded again at 9476
+TERM_SHOW_CHAR_7:
+	jmp TERM_TEXT_STORE             ; 9331  ba9472
+TERM_SHOW_CHAR_8:
 	ldi a,0x20                      ; 9334  b520
+
+; Space, ASCII and kana
 	sta (ARZ)                       ; 9336  ae7a08
-BRANCH_9331_2:
-	sta uh                          ; 9339  28           UH = 20
-	ldi a,0x00                      ; 933A  b500         A = 00
-	sjp SUB_9976                    ; 933C  be9976       Copies code from 8684 + A to System RAM 7A50
-	sjp 0x7A50                      ; 933F  be7a50       Call the code just poked in
-BRANCH_9342:
-	inc x                           ; 9342  44           INC X here for BRANCH_9390
-	lda (FORNXT_STK_PTR)            ; 9343  a57890       FOR, NEXT stack pointer
-	bzr BRANCH_9390                 ; 9346  8948
-	lda (GOSB_STK_PTR_L)            ; 9348  a57891       GOSUB pointer
-	bzs BRANCH_9390                 ; 934B  8b43
-	lda (BAS_PENOP_STK_L)           ; 934D  a57893       Pointer operations
+TERM_SHOW_CHAR_9:
+	sta uh                          ; 9339  28           character for the RAM routine
+	ldi a,0x00                      ; 933A  b500
+	sjp RAMCODE_COPY                ; 933C  be9976       copies the routine 8688 to 7A50
+	sjp 0x7A50                      ; 933F  be7a50       5 columns to 7A00, 7A05 := 0, X := 7A05
+TERM_SHOW_CHAR_10:
+	inc x                           ; 9342  44           X := 7A06, or 7A02 for one column
+
+; Is the character to be held back?
+	lda (FORNXT_STK_PTR)            ; 9343  a57890
+	bzr TERM_SHOW_CHAR_13           ; 9346  8948         part of a held word: show it
+	lda (GOSB_STK_PTR_L)            ; 9348  a57891       word wrap?
+	bzs TERM_SHOW_CHAR_13           ; 934B  8b43         no: show the character
+	lda (BAS_PENOP_STK_L)           ; 934D  a57893
 	sta xh                          ; 9350  08
-	lda (STR_BUF_PTR_L)             ; 9351  a57894       String buffer pointer
+	lda (STR_BUF_PTR_L)             ; 9351  a57894
 	sta xl                          ; 9354  0a
-	lda (BAS_DATA_STK_L)            ; 9355  a57892       Data pointer
-	sec                             ; 9358  fb           Set Carry
-	sbi a,0xE6                      ; 9359  b1e6         A = A - E6
-	adr x                           ; 935B  fdca         X = X + A
-	lda (ARZ)                       ; 935D  a57a08       Math_REG_Za_B1
-	sta (x)                         ; 9360  0e
-	adi (BAS_DATA_STK_L),0x01       ; 9361  ef789201     (BAS_DATA_STK_L) = (BAS_DATA_STK_L) + 1. Data pointer
-	bcs BRANCH_936B                 ; 9365  8304         If (BAS_DATA_STK_L) was FF
-	cpi a,0x20                      ; 9367  b720
-	bzr BRANCH_9331                 ; 9369  993a
-BRANCH_936B:
-	sjp SUB_98E8                    ; 936B  be98e8       Blinks cursor and displays something on LCD?
-JMP_936E:
-	lda (BAS_DATA_STK_L)            ; 936E  a57892       Data pointer
-	sec                             ; 9371  fb           Set carry
-	sbi a,0xE6                      ; 9372  b1e6         A = A - E6
-	sta (FORNXT_STK_PTR)            ; 9374  ae7890       FOR, NEXT stack pointer
-	ani (BAS_DATA_STK_L),0x00       ; 9377  e9789200     Data pointer
-BRANCH_937B:
-	lda (BAS_PENOP_STK_L)           ; 937B  a57893       Pointer operations
+	lda (BAS_DATA_STK_L)            ; 9355  a57892
+	sec                             ; 9358  fb
+	sbi a,0xE6                      ; 9359  b1e6         number of characters held so far
+	adr x                           ; 935B  fdca
+	lda (ARZ)                       ; 935D  a57a08       the character ...
+	sta (x)                         ; 9360  0e           ... to the end of the held word
+	adi (BAS_DATA_STK_L),0x01       ; 9361  ef789201
+	bcs TERM_SHOW_CHAR_11           ; 9365  8304         26 characters: show the word
+	cpi a,0x20                      ; 9367  b720         space or CR: the word is complete
+	bzr TERM_SHOW_CHAR_7            ; 9369  993a         no: only into the text buffer
+TERM_SHOW_CHAR_11:
+	sjp TERM_CLEAR_LCD              ; 936B  be98e8       clear the display; 78AA := next place
+
+
+
+;------------------------------------------------------------------------------
+; $936E - Terminal program: displays the word that was held back
+; It goes to the cursor position; 936B clears the display before, the entry from 90E5
+; does not.
+;
+;   Entry parameters: 7892 = E6 + number of characters (at least 1); 7891 = FF: return to
+;                     TERM_LOOP afterwards, otherwise the first character of the receive
+;                     queue is moved to the text buffer, too
+; Modified registers: does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_WRAP_SHOW:
+	lda (BAS_DATA_STK_L)            ; 936E  a57892
+	sec                             ; 9371  fb
+	sbi a,0xE6                      ; 9372  b1e6
+	sta (FORNXT_STK_PTR)            ; 9374  ae7890       7890 := number of characters to show
+	ani (BAS_DATA_STK_L),0x00       ; 9377  e9789200     index := 0
+TERM_SHOW_CHAR_12:
+	lda (BAS_PENOP_STK_L)           ; 937B  a57893
 	sta xh                          ; 937E  08
-	lda (STR_BUF_PTR_L)             ; 937F  a57894       String buffer pointer
+	lda (STR_BUF_PTR_L)             ; 937F  a57894
 	sta xl                          ; 9382  0a
-	lda (BAS_DATA_STK_L)            ; 9383  a57892       Data pointer
-	adi (BAS_DATA_STK_L),0x01       ; 9386  ef789201     (BAS_DATA_STK_L) = (BAS_DATA_STK_L) + 1. Data pointer
-	adr x                           ; 938A  fdca         X = X + A
-	lda (x)                         ; 938C  05           A = (X)
-	sta ul                          ; 938D  2a
-	bch BRANCH_9312                 ; 938E  9e7e         Unconditional branch back
-BRANCH_9390:
-	lda (CURS_POS_NBUF_H)           ; 9390  a5787e       Blink cursor position (H)
+	lda (BAS_DATA_STK_L)            ; 9383  a57892
+	adi (BAS_DATA_STK_L),0x01       ; 9386  ef789201     index for the next character
+	adr x                           ; 938A  fdca
+	lda (x)                         ; 938C  05
+	sta ul                          ; 938D  2a           UL := character
+	bch TERM_SHOW_CHAR_3            ; 938E  9e7e
+TERM_SHOW_CHAR_13:
+	lda (CURS_POS_NBUF_H)           ; 9390  a5787e
+
+; Display a character: does it start the word wrap?
 	cpi a,0x77                      ; 9393  b777
-	bcr BRANCH_943C                 ; 9395  81a5         If A < 77
-	bii (ERR_LINE_H),0x08           ; 9397  ed78b408
-	bzs BRANCH_93B8                 ; 939B  8b1b         If Bit 7 not set
-	lda (GOSB_STK_PTR_L)            ; 939D  a57891       GOSUB pointer
-	bzr BRANCH_93B8                 ; 93A0  8916         If (GOSB_STK_PTR_L) != 0
-	lda (CURS_POS_NBUF_L)           ; 93A2  a5787f       Blink cursor position (L)
+	bcr TERM_SHOW_CHAR_23           ; 9395  81a5         not the last quarter: there is room
+	bii (ERR_LINE_H),0x08           ; 9397  ed78b408     CLEAN TEXT?
+	bzs TERM_SHOW_CHAR_14           ; 939B  8b1b
+	lda (GOSB_STK_PTR_L)            ; 939D  a57891       word wrap already on?
+	bzr TERM_SHOW_CHAR_14           ; 93A0  8916
+	lda (CURS_POS_NBUF_L)           ; 93A2  a5787f
 	cpi a,0x06                      ; 93A5  b706
-	bcr BRANCH_93B8                 ; 93A7  810f         If A < 06
-	lda (ARZ)                       ; 93A9  a57a08
+	bcr TERM_SHOW_CHAR_14           ; 93A7  810f         below column 120: not yet
+	lda (ARZ)                       ; 93A9  a57a08       space or CR?
 	cpi a,0x20                      ; 93AC  b720
-	bzr BRANCH_93B8                 ; 93AE  8908         If A != 20
-	ldi a,0xE6                      ; 93B0  b5e6
-	sta (BAS_DATA_STK_L)            ; 93B2  ae7892       Data pointer
-	sta (GOSB_STK_PTR_L)            ; 93B5  ae7891       GOSUB pointer
-BRANCH_93B8:
-	ldi a,0x42                      ; 93B8  b542
-	sec                             ; 93BA  fb           Set carry for subtrction below
-	sbc xl                          ; 93BB  00           A = A - XL
-	sbc xl                          ; 93BC  00           A = A - XL
-	sbc (CURS_POS_NBUF_L)           ; 93BD  a1787f       A = A - (CURS_POS_NBUF_L). Blink cursor position (L)
-	bcs BRANCH_943C                 ; 93C0  837a         If A < 0
-	sta uh                          ; 93C2  28
-	ldi ul,0xFF                     ; 93C3  6aff
-	lda (SRCH_TOP_L)                ; 93C5  a578ab       SEARCH TOP (L)
+	bzr TERM_SHOW_CHAR_14           ; 93AE  8908
+	ldi a,0xE6                      ; 93B0  b5e6         yes: hold back what follows
+	sta (BAS_DATA_STK_L)            ; 93B2  ae7892
+	sta (GOSB_STK_PTR_L)            ; 93B5  ae7891
+TERM_SHOW_CHAR_14:
+	ldi a,0x42                      ; 93B8  b542         787F up to 36 (column 144) for a character
+
+; Is there room for the character and the cursor behind it?
+	sec                             ; 93BA  fb
+	sbc xl                          ; 93BB  00
+	sbc xl                          ; 93BC  00
+	sbc (CURS_POS_NBUF_L)           ; 93BD  a1787f
+	bcs TERM_SHOW_CHAR_23           ; 93C0  837a         enough room
+	sta uh                          ; 93C2  28           UH := -(missing addresses), 2 per column
+	ldi ul,0xFF                     ; 93C3  6aff         UL := addresses to free - 1
+	lda (SRCH_TOP_L)                ; 93C5  a578ab       X := first character in the display
 	sta xl                          ; 93C8  0a
-	lda (SRCH_TOP_H)                ; 93C9  a578aa       SEARCH TOP (H)
+	lda (SRCH_TOP_H)                ; 93C9  a578aa
 	sta xh                          ; 93CC  08
-BRANCH_93CD:
-	lin x                           ; 93CD  45           A = (X) then INC X
+TERM_SHOW_CHAR_15:
+	lin x                           ; 93CD  45           this character leaves the display
 	psh a                           ; 93CE  fdc8
-
-
-
-;------------------------------------------------------------------------------
-; $93D0 - SUB_PRINT_NUM -
-; Updates the LCD
-; Arguments:
-; Output:
-; RegMod: U, A, X
-;------------------------------------------------------------------------------
-SUB_PRINT_NUM:
-	sjp SUB_9912_ALT2               ; 93D0  be991e       Loads PREVIOUS ADDRESS into X
+TERM_SHOW_CHAR_16:
+	sjp TERM_BUF_WRAP               ; 93D0  be991e       next one, from the end to the start
 	pop a                           ; 93D3  fd8a
-	shl                             ; 93D5  d9           A = A << 1. Through Carry, 0 into LSB
-	bcr BRANCH_93E9                 ; 93D6  8111         If bit 7 was not set fwd
-	lda (DATA_PTR_H)                ; 93D8  a578be       DATA POINTER (H)
-	bzs BRANCH_93E9                 ; 93DB  8b0c         If DATA_POINTER_H zero branch fwd
-	adi (CURS_POS_NBUF_L),0xFE      ; 93DD  ef787ffe     Blink cursor position (L)
-	inc ul                          ; 93E1  60           What is U?
+	shl                             ; 93D5  d9           code from 80 ...
+	bcr TERM_SHOW_CHAR_17           ; 93D6  8111
+	lda (DATA_PTR_H)                ; 93D8  a578be       ... and no kana set: one dot column
+	bzs TERM_SHOW_CHAR_17           ; 93DB  8b0c
+	adi (CURS_POS_NBUF_L),0xFE      ; 93DD  ef787ffe     cursor one column to the left
+	inc ul                          ; 93E1  60           2 addresses more to free
 	inc ul                          ; 93E2  60
 	inc uh                          ; 93E3  fd60
-	bcr BRANCH_93CD                 ; 93E5  911a         If Carry not set branch back, i.e. did not overflow
-	bch BRANCH_93F1                 ; 93E7  8e08         Branch FWD unconditional
-BRANCH_93E9:
-	adi (CURS_POS_NBUF_L),0xF4      ; 93E9  ef787ff4     (CURS_POS_NBUF_L) = (CURS_POS_NBUF_L) + F4. Blink cursor position (L)
-	ldi a,0x0B                      ; 93ED  b50b         A = 0B
-	adc ul                          ; 93EF  22           A = A + UL
-	sta ul                          ; 93F0  2a           UL = A
-BRANCH_93F1:
-	lda xl                          ; 93F1  04           Transfers X from SUB_991E
-	sta (SRCH_TOP_L)                ; 93F2  ae78ab       SEARCH TOP (L)
+	bcr TERM_SHOW_CHAR_15           ; 93E5  911a         not yet enough
+	bch TERM_SHOW_CHAR_18           ; 93E7  8e08
+TERM_SHOW_CHAR_17:
+	adi (CURS_POS_NBUF_L),0xF4      ; 93E9  ef787ff4     a character: cursor 6 columns to the left
+	ldi a,0x0B                      ; 93ED  b50b         0B + Carry (1): 12 addresses more
+	adc ul                          ; 93EF  22
+	sta ul                          ; 93F0  2a
+TERM_SHOW_CHAR_18:
+	lda xl                          ; 93F1  04           78AA := new first character
+	sta (SRCH_TOP_L)                ; 93F2  ae78ab
 	lda xh                          ; 93F5  84
-	sta (SRCH_TOP_H)                ; 93F6  ae78aa       SEARCH TOP (H)
+	sta (SRCH_TOP_H)                ; 93F6  ae78aa
 	lda ul                          ; 93F9  24
-	psh a                           ; 93FA  fdc8
+	psh a                           ; 93FA  fdc8         addresses to free - 1
 	ldi uh,0x76                     ; 93FC  6876
 	ldi xl,0x4E                     ; 93FE  4a4e
-	ldi xh,0x77                     ; 9400  4877         X = 774E
-	adr x                           ; 9402  fdca         X = X + A
 
-
-
-;------------------------------------------------------------------------------
-; $9404 - I think this section is updating the LCD
-;------------------------------------------------------------------------------
-BRANCH_9404:
-	lda (u)                         ; 9404  25           A = (U). U > 760B, X = 774E
-	ani a,0xF0                      ; 9405  b9f0         Mask off low nibble
-	aex                             ; 9407  f1           Swap high and low bytes of accumulator
-	sde x                           ; 9408  43           (X) = A. X = X - 1
-	lop ul,BRANCH_9404              ; 9409  8807         UL=UL-1, if borrow flag not set loop back to 9404
+; Columns 78 on (high nibbles of 7600) behind column 77, as low nibbles.  This uses
+; 7750 and above, which STRVARS_SAVE has saved.
+	ldi xh,0x77                     ; 9400  4877
+	adr x                           ; 9402  fdca
+TERM_SHOW_CHAR_19:
+	lda (u)                         ; 9404  25
+	ani a,0xF0                      ; 9405  b9f0
+	aex                             ; 9407  f1           to the low nibble
+	sde x                           ; 9408  43
+	lop ul,TERM_SHOW_CHAR_19        ; 9409  8807
 	pop a                           ; 940B  fd8a
+
+; Move 7600-764D to the left (columns 0-38 and 78-116)
 	sta uh                          ; 940D  28
 	sta xl                          ; 940E  0a
 	ldi xh,0x76                     ; 940F  4876
-	inc xl                          ; 9411  40
+	inc xl                          ; 9411  40           X := 7600 + addresses to free
 	ldi a,0x4E                      ; 9412  b54e
-	sbc xl                          ; 9414  00           A = A - XL
+	sbc xl                          ; 9414  00           Carry=0: - 1; bytes to move - 1
 	sta ul                          ; 9415  2a
 	ldi yl,lo(DISP_BUFF)            ; 9416  5a00
-	ldi yh,hi(DISP_BUFF)            ; 9418  5876         Y = 7600, display block
-BRANCH_941A:
-	tin                             ; 941A  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_941A              ; 941B  8803         UL = UL - 1, if Carry not set loop back to 941A
+	ldi yh,hi(DISP_BUFF)            ; 9418  5876
+TERM_SHOW_CHAR_20:
+	tin                             ; 941A  f5
+	lop ul,TERM_SHOW_CHAR_20        ; 941B  8803
 	lda uh                          ; 941D  a4
+
+; Fill its right end with the start of 7700-774D
 	sta ul                          ; 941E  2a
 	psh a                           ; 941F  fdc8
 	ldi uh,0x77                     ; 9421  6877
 	ldi xl,0x4D                     ; 9423  4a4d
-	ldi xh,0x76                     ; 9425  4876         X = 764D
-BRANCH_9427:
-	lda (u)                         ; 9427  25           A = (U)
-	sde x                           ; 9428  43           (X) = A. X = X - 1
-	lop ul,BRANCH_9427              ; 9429  8804         UL = UL - 1, if Carry not set loop back to 9427
+	ldi xh,0x76                     ; 9425  4876
+TERM_SHOW_CHAR_21:
+	lda (u)                         ; 9427  25           both nibbles: columns 39 on and 117 on
+	sde x                           ; 9428  43
+	lop ul,TERM_SHOW_CHAR_21        ; 9429  8804
 	pop a                           ; 942B  fd8a
-	sta xl                          ; 942D  0a           XL = A
+
+; Move 7700-774D to the left (columns 39-77 and 117-155)
+	sta xl                          ; 942D  0a
 	inc xl                          ; 942E  40
 	ldi xh,0x77                     ; 942F  4877
 	ldi ul,0x4D                     ; 9431  6a4d
 	ldi yl,0x00                     ; 9433  5a00
-	ldi yh,0x77                     ; 9435  5877         Y = 7700 Writing to screen?
-BRANCH_9437:
-	tin                             ; 9437  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_9437              ; 9438  8803         UL = UL - 1, if Carry not set loop back to 9437
+	ldi yh,0x77                     ; 9435  5877
+TERM_SHOW_CHAR_22:
+	tin                             ; 9437  f5
+	lop ul,TERM_SHOW_CHAR_22        ; 9438  8803
 	ldi uh,0x00                     ; 943A  6800
-BRANCH_943C:
-	ldi ul,0x05                     ; 943C  6a05         U = 0005
-	bii (ARZ),0x80                  ; 943E  ed7a0880     Keep Bit 7
-	bzs BRANCH_944B                 ; 9442  8b07         If Bit 7 was not set
-	lda (DATA_PTR_H)                ; 9444  a578be       DATA POINTER (H)
-	bzs BRANCH_944B                 ; 9447  8b02         If (DATA_PTR_H) = 0
-	ldi ul,0x00                     ; 9449  6a00
-BRANCH_944B:
-	sjp SUB_98C3                    ; 944B  be98c3       Something related to the display
-	lda xl                          ; 944E  04
-	sta (CURS_POS_NBUF_L)           ; 944F  ae787f       (CURS_POS_NBUF_L) = A. Blink cursor position (L)
+TERM_SHOW_CHAR_23:
+	ldi ul,0x05                     ; 943C  6a05         6 columns
+
+; Draw the character and the cursor
+	bii (ARZ),0x80                  ; 943E  ed7a0880     code from 80 ...
+	bzs TERM_SHOW_CHAR_24           ; 9442  8b07
+	lda (DATA_PTR_H)                ; 9444  a578be       ... and no kana set?
+	bzs TERM_SHOW_CHAR_24           ; 9447  8b02
+	ldi ul,0x00                     ; 9449  6a00         yes: 1 column
+TERM_SHOW_CHAR_24:
+	sjp TERM_PUT_GLYPH              ; 944B  be98c3       draws UL + 1 columns from 7A00
+	lda xl                          ; 944E  04           new position of the cursor
+	sta (CURS_POS_NBUF_L)           ; 944F  ae787f
 	lda xh                          ; 9452  84
-	sta (CURS_POS_NBUF_H)           ; 9453  ae787e       (CURS_POS_NBUF_H) = A. Blink cursor position (H)
-	sjp SUB_9900                    ; 9456  be9900       Something related to the display
-	lda (FORNXT_STK_PTR)            ; 9459  a57890       FOR, NEXT stack pointer
-	bzs BRANCH_9472                 ; 945C  8b14         If (FORNXT_STK_PTR) = 0
-	adi (FORNXT_STK_PTR),0xFF       ; 945E  ef7890ff     (FORNXT_STK_PTR) = (FORNXT_STK_PTR) + FF. FOR, NEXT stack pointer
-	bzs BRANCH_9466                 ; 9462  8b02         If (FORNXT_STK_PTR) was = 1
-	bch BRANCH_937B                 ; 9464  9eeb         Unconditional branch back
-BRANCH_9466:
-	lda (GOSB_STK_PTR_L)            ; 9466  a57891       GOSUB pointer
-	ani (GOSB_STK_PTR_L),0x00       ; 9469  e9789100     Clear GOSUB pointer
-	inc a                           ; 946D  dd
-	bzr BRANCH_9472                 ; 946E  8902         If (GOSB_STK_PTR_L) was != 0
-	bch BRANCH_94A8                 ; 9470  8e36         Unconditional branch fwd
-BRANCH_9472:
-	rie                             ; 9472  fdbe         Disable interrupts
-	ldi xl,0xB0                     ; 9474  4ab0
-	sjp SUB_9845                    ; 9476  be9845       Shifts display left one charecter
-	adi (ERR_ADD_L),0xFF            ; 9479  ef78b3ff     ERROR ADDRESS (L)
-	sie                             ; 947D  fd81         Enable interrupts
-	sjp SUB_9933                    ; 947F  be9933       Not sure what this does
+	sta (CURS_POS_NBUF_H)           ; 9453  ae787e
+	sjp TERM_PUT_CURSOR             ; 9456  be9900       cursor '_' there
+
+; More of a held word?
+	lda (FORNXT_STK_PTR)            ; 9459  a57890
+	bzs TERM_TEXT_STORE             ; 945C  8b14         no: a normal character
+	adi (FORNXT_STK_PTR),0xFF       ; 945E  ef7890ff
+	bzs TERM_SHOW_CHAR_25           ; 9462  8b02         that was the last one
+	bch TERM_SHOW_CHAR_12           ; 9464  9eeb         next character
+TERM_SHOW_CHAR_25:
+	lda (GOSB_STK_PTR_L)            ; 9466  a57891
+	ani (GOSB_STK_PTR_L),0x00       ; 9469  e9789100     word wrap off
+	inc a                           ; 946D  dd           FF: shown because a character was sent?
+	bzr TERM_TEXT_STORE             ; 946E  8902
+	bch TERM_TEXT_STORE_2           ; 9470  8e36         yes: the receive queue is not touched
+
+
+
+;------------------------------------------------------------------------------
+; $9472 - Terminal program: moves the first character of the receive queue to the text buffer
+; Spaces at the start of a line are stored as 0C.  In the mode A/L reception stops after a
+; CR, in the mode A/P after 512 characters.
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_LOOP or TERM_HOLD_KEY
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_TEXT_STORE:
+	rie                             ; 9472  fdbe         the receive routine uses the queue, too
+	ldi xl,0xB0                     ; 9474  4ab0         receive queue 7BB0
+	sjp TERM_QUEUE_SHIFT            ; 9476  be9845       moves it up by one, UH := character
+	adi (ERR_ADD_L),0xFF            ; 9479  ef78b3ff     queue is one shorter
+	sie                             ; 947D  fd81
+	sjp TERM_BUF_ADD                ; 947F  be9933       X := next place in the buffer, 78A8, too
 	lda uh                          ; 9482  a4
 	cpi a,0x20                      ; 9483  b720
-	bcr BRANCH_948F                 ; 9485  8108         If A < 20
-	bii (BRK_TOP_H),0x02            ; 9487  ed78b002     BREAK TOP (H)
-	bzs BRANCH_948F                 ; 948B  8b02         If Bit 1 was not set
-	ldi a,0x0C                      ; 948D  b50c
-BRANCH_948F:
+	bcr TERM_TEXT_STORE_1           ; 9485  8108
+	bii (BRK_TOP_H),0x02            ; 9487  ed78b002     only spaces since the last CR?
+	bzs TERM_TEXT_STORE_1           ; 948B  8b02
+	ldi a,0x0C                      ; 948D  b50c         yes: a space that is not displayed
+TERM_TEXT_STORE_1:
 	sta (x)                         ; 948F  0e
-	bii (0x764F),0x10               ; 9490  ed764f10
-	bzr BRANCH_94AB                 ; 9494  8915         If Bit 4 was set
-	bii (0x764F),0x20               ; 9496  ed764f20
-	bzs BRANCH_94A8                 ; 949A  8b0c         If Bit 5 was set
-	adi (BRK_LINE_L),0x01           ; 949C  ef78af01     (BRK_LINE_L) = (BRK_LINE_L) + 1. BREAK LINE (L)
-	bcr BRANCH_94A8                 ; 94A0  8106         If (BRK_LINE_L) was = FF
-	adi (BRK_LINE_H),0x01           ; 94A2  ef78ae01     (BRK_LINE_H) = (BRK_LINE_H) + 1.BREAK LINE (H)
-	bcs BRANCH_94B4                 ; 94A6  830c         If (BRK_LINE_H) was = FF
-BRANCH_94A8:
-	jmp SUB_PRINT_NUM_ALT_X1        ; 94A8  ba90ec       An exit?
-BRANCH_94AB:
-	cpi a,0x0D                      ; 94AB  b70d
-	bzr BRANCH_94A8                 ; 94AD  9907         If A != 0D
-BRANCH_94AF:
+	bii (0x764F),0x10               ; 9490  ed764f10     mode A/L (annunciator RESERVE)?
+	bzr TERM_TEXT_STORE_3           ; 9494  8915
+	bii (0x764F),0x20               ; 9496  ed764f20     mode A/P (PRO)?
+	bzs TERM_TEXT_STORE_2           ; 949A  8b0c
+	adi (BRK_LINE_L),0x01           ; 949C  ef78af01     counter 78AE/78AF, FE00 up to overflow
+	bcr TERM_TEXT_STORE_2           ; 94A0  8106
+	adi (BRK_LINE_H),0x01           ; 94A2  ef78ae01
+	bcs TERM_TEXT_STORE_5           ; 94A6  830c         512 characters: stop
+TERM_TEXT_STORE_2:
+	jmp TERM_LOOP                   ; 94A8  ba90ec
+TERM_TEXT_STORE_3:
+	cpi a,0x0D                      ; 94AB  b70d         A/L: CR?
+	bzr TERM_TEXT_STORE_2           ; 94AD  9907
+TERM_TEXT_STORE_4:
 	ldi a,0x01                      ; 94AF  b501
-	jmp JMP_967B                    ; 94B1  ba967b       Twiddles LCD annunciators and other stuff.
-BRANCH_94B4:
-	ori (BRK_LINE_H),0xFE           ; 94B4  eb78aefe     Set all but Bit 0. BREAK LINE (H)
-	bch BRANCH_94AF                 ; 94B8  9e0b         Unconditional branch back
-JMP_94BA:
-	ldi ul,0x11                     ; 94BA  6a11
-	ldi a,0x5B                      ; 94BC  b55b
-	rie                             ; 94BE  fdbe         Disable Interrupts
-	sta #(PC1500_F_REG)             ; 94C0  fdaef007     PC-1500 - Loader Divider to F Register
-BRANCH_94C4:
-	bii #(PC1500_PRT_B),0x20        ; 94C4  fdedf00f20   Pin 5 - Timer control
-	bzs BRANCH_94D4                 ; 94C9  8b09         If Pin 5 was not set
-	bii #(PC1500_IF_REG),0x03       ; 94CB  fdedf00b03   PC-1500 - IRQ and PB7 (power button) flags
-	bzr BRANCH_94E5                 ; 94D0  8913         If Bits 0 or 1 set
-	bch BRANCH_94C4                 ; 94D2  9e10         Unconditional branch back
-BRANCH_94D4:
-	dec ul                          ; 94D4  62
-	bcr BRANCH_94E5                 ; 94D5  810e         If UL was = 0
-BRANCH_94D7:
-	bii #(PC1500_PRT_B),0x20        ; 94D7  fdedf00f20   Pin 5 - Timer control
-	bzr BRANCH_94F0                 ; 94DC  8912         If Bit 5 was set
-	bii #(PC1500_IF_REG),0x03       ; 94DE  fdedf00b03   PC-1500 - IRQ and PB7 (power button) flags
-	bzs BRANCH_94D7                 ; 94E3  9b0e         If Bits 0 or 1 not set
-BRANCH_94E5:
-	ldi a,0x00                      ; 94E5  b500
-	sta #(PC1500_F_REG)             ; 94E7  fdaef007     PC-1500 - Loader Divider to F Register
-	sie                             ; 94EB  fd81         Enable interrupts
-BRANCH_94ED:
-	jmp BRANCH_92CE                 ; 94ED  ba92ce       SUB_PRINT_NUM_ALT_E1
-BRANCH_94F0:
-	lop ul,BRANCH_94C4              ; 94F0  882e
-	bch BRANCH_94E5                 ; 94F2  9e0f
+
+; Stop: as with the key XO/O
+	jmp TERM_HOLD_KEY               ; 94B1  ba967b
+TERM_TEXT_STORE_5:
+	ori (BRK_LINE_H),0xFE           ; 94B4  eb78aefe     counter 78AE := FE again
+	bch TERM_TEXT_STORE_4           ; 94B8  9e0b
 
 
 
 ;------------------------------------------------------------------------------
-; $94F4 - Jumped to from SUB_PRINT_NUM_ALT_E1:92A4
-; Note sure what it does
-; Arguments:
-; Output:
-; RegMod: A, X, Y
+; $94BA - Terminal program: BEL received, a tone of 2.5 kHz for 0.14 s
+; The tone is the modulated output of the LH5811.  The time is counted with the 64 Hz signal
+; TP (PB5): 9 periods.  The ON key or an interrupt request ends it early.
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_RX_DROP
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_94F4:
-	lda (GOSB_STK_PTR_L)            ; 94F4  a57891       GOSUB pointer
-	bzs BRANCH_950A                 ; 94F7  8b11         If (GOSB_STK_PTR_L) = 0 branch fwd
+TERM_BELL:
+	ldi ul,0x11                     ; 94BA  6a11         18 half periods
+	ldi a,0x5B                      ; 94BC  b55b         F b6 modulation on, FX = FY = /512
+	rie                             ; 94BE  fdbe
+	sta #(PC1500_F_REG)             ; 94C0  fdaef007
+TERM_BELL_1:
+	bii #(PC1500_PRT_B),0x20        ; 94C4  fdedf00f20   TP high?
+	bzs TERM_BELL_2                 ; 94C9  8b09
+	bii #(PC1500_IF_REG),0x03       ; 94CB  fdedf00b03   IF b0 IRQ, b1 ON key?
+	bzr TERM_BELL_4                 ; 94D0  8913         yes: end
+	bch TERM_BELL_1                 ; 94D2  9e10
+TERM_BELL_2:
+	dec ul                          ; 94D4  62           TP has gone low
+	bcr TERM_BELL_4                 ; 94D5  810e
+TERM_BELL_3:
+	bii #(PC1500_PRT_B),0x20        ; 94D7  fdedf00f20   TP low?
+	bzr TERM_BELL_6                 ; 94DC  8912
+	bii #(PC1500_IF_REG),0x03       ; 94DE  fdedf00b03   IRQ, ON key?
+	bzs TERM_BELL_3                 ; 94E3  9b0e
+TERM_BELL_4:
+	ldi a,0x00                      ; 94E5  b500         tone off
+	sta #(PC1500_F_REG)             ; 94E7  fdaef007
+	sie                             ; 94EB  fd81
+TERM_BELL_5:
+	jmp TERM_RX_DROP                ; 94ED  ba92ce
+TERM_BELL_6:
+	lop ul,TERM_BELL_1              ; 94F0  882e         TP has gone high
+	bch TERM_BELL_4                 ; 94F2  9e0f
+
+
+
+;------------------------------------------------------------------------------
+; $94F4 - Terminal program: BS received, deletes the last character
+; It is removed from the text buffer and from the display; with TRACE on a backslash is
+; printed instead.  Places in the buffer that are not in use hold 00.
+;  78A0 / 78A4 = start / end of the buffer, 78A6 = oldest character, 78A8 = newest one
+;  (78A8 b7 = 1: buffer empty), 78BA = start of the text since the last resume
+; *** A character that is in the buffer but not in the display (held back for the word
+; wrap, or a space stored as 0C) still moves the cursor back by 6 columns.
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_RX_DROP_TEXT or TERM_RX_DROP
+;   Error conditions: battery of the CE-158 low while printing: message and menu
+;------------------------------------------------------------------------------
+TERM_BACKSPACE:
+	lda (GOSB_STK_PTR_L)            ; 94F4  a57891       word wrap on?
+	bzs TERM_BACKSPACE_2            ; 94F7  8b11
 	ldi a,0xE6                      ; 94F9  b5e6
-	cpa (BAS_DATA_STK_L)            ; 94FB  a77892       Data pointer
-	bcs BRANCH_9506                 ; 94FE  8306         If A >= (BAS_DATA_STK_L)
-	adi (BAS_DATA_STK_L),0xFF       ; 9500  ef7892ff     Set to FF and set carry?
-	bch BRANCH_950A                 ; 9504  8e04         Unconditional branch fwd
-BRANCH_9506:
-	ani (GOSB_STK_PTR_L),0x00       ; 9506  e9789100     clear GOSUB pointer
-BRANCH_950A:
-	lda (SRCH_LINE_H)               ; 950A  a578a8       SEARCH LINE (H)
+	cpa (BAS_DATA_STK_L)            ; 94FB  a77892       any character held back?
+	bcs TERM_BACKSPACE_1            ; 94FE  8306
+	adi (BAS_DATA_STK_L),0xFF       ; 9500  ef7892ff     yes: one less in the held word
+	bch TERM_BACKSPACE_2            ; 9504  8e04
+TERM_BACKSPACE_1:
+	ani (GOSB_STK_PTR_L),0x00       ; 9506  e9789100     no: word wrap off
+TERM_BACKSPACE_2:
+	lda (SRCH_LINE_H)               ; 950A  a578a8
 	sta xh                          ; 950D  08
-	shl                             ; 950E  d9           A = A << 1. Thru carry
-	bcs BRANCH_94ED                 ; 950F  9324         If Bit 7 was set
-	lda (SRCH_LINE_L)               ; 9511  a578a9       SEARCH LINE (L)
+	shl                             ; 950E  d9
+	bcs TERM_BELL_5                 ; 950F  9324         buffer empty: nothing to delete
+	lda (SRCH_LINE_L)               ; 9511  a578a9
 	sta xl                          ; 9514  0a
-	stx y                           ; 9515  fd5a         Transfered SRCH_LINE_H, SRCH_LINE_L to Y
-	lde x                           ; 9517  47           A = (X) then X = X - 1
-	bzs BRANCH_94ED                 ; 9518  9b2d         If A = Zero
-	sec                             ; 951A  fb           Set Carry Flag
+	stx y                           ; 9515  fd5a         Y -> newest character
+	lde x                           ; 9517  47           X -> the one before it
+	bzs TERM_BELL_5                 ; 9518  9b2d         00: nothing to delete
+	sec                             ; 951A  fb
 	lda xl                          ; 951B  04
-	sbc (PREV_ADD_L)                ; 951C  a178a1       A = A - (PREV_ADD_L). PREVIOUS ADDRESS (L)
+	sbc (PREV_ADD_L)                ; 951C  a178a1
 	lda xh                          ; 951F  84
-	sbc (PREV_ADD_H)                ; 9520  a178a0       A = A - (PREV_ADD_H). PREVIOUS ADDRESS (H)
-	bcs BRANCH_952D                 ; 9523  8308         Carry from subtraction
-	lda (PREV_TOP_L)                ; 9525  a578a5       PREVIOUS TOP (L)
+	sbc (PREV_ADD_H)                ; 9520  a178a0
+	bcs TERM_BACKSPACE_3            ; 9523  8308         not before the start of the buffer
+	lda (PREV_TOP_L)                ; 9525  a578a5       X := end of the buffer
 	sta xl                          ; 9528  0a
-	lda (PREV_TOP_H)                ; 9529  a578a4       PREVIOUS TOP (H)
+	lda (PREV_TOP_H)                ; 9529  a578a4
 	sta xh                          ; 952C  08
-BRANCH_952D:
-	lda (x)                         ; 952D  05
-	bzr BRANCH_9544                 ; 952E  8914         If A not zero branch fwd
-	ori (SRCH_LINE_H),0x80          ; 9530  eb78a880     Set Bit 7. SEARCH LINE (H)
+TERM_BACKSPACE_3:
+	lda (x)                         ; 952D  05           is there a character before it?
+	bzr TERM_BACKSPACE_4            ; 952E  8914
+
+; No: the buffer is empty now
+	ori (SRCH_LINE_H),0x80          ; 9530  eb78a880     *** next one goes to 78A0, not to Y
 	lda yl                          ; 9534  14
-	sta (ON_ERR_LINE_L)             ; 9535  ae78bb       ON ERROR LINE (L)
-	sta (SRCH_ADD_L)                ; 9538  ae78a7       SEARCH ADDRESS (L)
+	sta (ON_ERR_LINE_L)             ; 9535  ae78bb       start of the new text
+	sta (SRCH_ADD_L)                ; 9538  ae78a7       oldest character
 	lda yh                          ; 953B  94
-	sta (ON_ERR_LINE_H)             ; 953C  ae78ba       ON ERROR LINE (H)
-	sta (SRCH_ADD_H)                ; 953F  ae78a6       SEARCH ADDRESS (H)
-	bch BRANCH_9560                 ; 9542  8e1c         Unconditional branch fwd
-BRANCH_9544:
-	lda yl                          ; 9544  14
-	cpa (ON_ERR_LINE_L)             ; 9545  a778bb       ON ERROR LINE (L)
-	bzr BRANCH_9558                 ; 9548  890e         If YL != (ON_ERR_LINE_L)
+	sta (ON_ERR_LINE_H)             ; 953C  ae78ba
+	sta (SRCH_ADD_H)                ; 953F  ae78a6
+	bch TERM_BACKSPACE_6            ; 9542  8e1c
+TERM_BACKSPACE_4:
+	lda yl                          ; 9544  14           was it the first one of the new text?
+
+; Y still points to the character to delete
+	cpa (ON_ERR_LINE_L)             ; 9545  a778bb
+	bzr TERM_BACKSPACE_5            ; 9548  890e
 	lda yh                          ; 954A  94
-	cpa (ON_ERR_LINE_H)             ; 954B  a778ba       ON ERROR LINE (H)
-	bzr BRANCH_9558                 ; 954E  8908         If YH != (ON_ERR_LINE_H)
-	lda xl                          ; 9550  04
-	sta (ON_ERR_LINE_L)             ; 9551  ae78bb       ON ERROR LINE (L)
+	cpa (ON_ERR_LINE_H)             ; 954B  a778ba
+	bzr TERM_BACKSPACE_5            ; 954E  8908
+	lda xl                          ; 9550  04           yes: that starts one place earlier now
+	sta (ON_ERR_LINE_L)             ; 9551  ae78bb
 	lda xh                          ; 9554  84
-	sta (ON_ERR_LINE_H)             ; 9555  ae78ba       ON ERROR LINE (H)
-BRANCH_9558:
-	lda xl                          ; 9558  04
-	sta (SRCH_LINE_L)               ; 9559  ae78a9       SEARCH LINE (L)
+	sta (ON_ERR_LINE_H)             ; 9555  ae78ba
+TERM_BACKSPACE_5:
+	lda xl                          ; 9558  04           78A8 := new newest character
+	sta (SRCH_LINE_L)               ; 9559  ae78a9
 	lda xh                          ; 955C  84
-	sta (SRCH_LINE_H)               ; 955D  ae78a8       SEARCH LINE (H)
-BRANCH_9560:
-	lda (y)                         ; 9560  15
-	ani (y),0x00                    ; 9561  5900         Clear (Y)
+	sta (SRCH_LINE_H)               ; 955D  ae78a8
+TERM_BACKSPACE_6:
+	lda (y)                         ; 9560  15           UL := deleted character
+	ani (y),0x00                    ; 9561  5900         its place is free
 	sta ul                          ; 9563  2a
 	lda (ERR_LINE_H)                ; 9564  a578b4
-	shl                             ; 9567  d9           A  = A << 1. Thru carry
-	bcr BRANCH_9584                 ; 9568  811a         If Bit 7 was not set
-	ldi ul,0x5C                     ; 956A  6a5c
-BRANCH_956C:
+	shl                             ; 9567  d9           TRACE on?
+	bcr TERM_BACKSPACE_10           ; 9568  811a         *** EXT. PRINTER is not tested, see 92EF
+	ldi ul,0x5C                     ; 956A  6a5c         '\' on the parallel printer
+TERM_BACKSPACE_7:
 	lda ul                          ; 956C  24
-	sjp CHAR2LPT                    ; 956D  be8169       Sends charecter in A to LPT
-	bcr BRANCH_95BD                 ; 9570  814b         If sub success
-	bzr BRANCH_957B                 ; 9572  8907         If sub fail with A != 0?
-	sjp SUB_9B47                    ; 9574  be9b47       May return or poke new address into Stack Pointer
-	bch BRANCH_956C                 ; 9577  9e0d         Unconditional branch back
-BRANCH_956C_1:
-	bch BRANCH_95BD                 ; 9579  8e42         Unconditional branch fwd, why both here?
-BRANCH_957B:
-	adi (OUTSTAT_REG),0x10          ; 957B  ef785010     (OUTSTAT_REG) = (OUTSTAT_REG) + 10
-	bcr BRANCH_956C                 ; 957F  9115         If we did not carry out
-	jmp JMP_8CFD                    ; 9581  ba8cfd       Jumps on to SUB_8D04_ALT_E1
-BRANCH_9584:
-	ldi a,0xF4                      ; 9584  b5f4
+	sjp CHAR2LPT                    ; 956D  be8169
+	bcr TERM_BACKSPACE_13           ; 9570  814b         printed
+	bzr TERM_BACKSPACE_9            ; 9572  8907         Z = 0: low battery, Z = 1: busy
+	sjp TERM_POLL_STOP              ; 9574  be9b47       looks at the keys, BREAK: menu
+	bch TERM_BACKSPACE_7            ; 9577  9e0d         try again
+TERM_BACKSPACE_8:
+	bch TERM_BACKSPACE_13           ; 9579  8e42         9B47 returns here: key XO/O or Prt
+TERM_BACKSPACE_9:
+	adi (OUTSTAT_REG),0x10          ; 957B  ef785010     counts in b7-b4, 16 tries at most
+	bcr TERM_BACKSPACE_7            ; 957F  9115
+	jmp TERM_LOW_BATTERY            ; 9581  ba8cfd       LOW BATTERY, then the menu
+TERM_BACKSPACE_10:
+	ldi a,0xF4                      ; 9584  b5f4         -12 addresses: 6 columns
+
+; Delete it in the display
 	cpi ul,0x80                     ; 9586  6e80
-	bcr BRANCH_9593                 ; 9588  8109         If UL < 80
-	rec                             ; 958A  f9           Reset Carry Flag
-	bii (DATA_PTR_H),0xFF           ; 958B  ed78beff     Used to set flags. DATA POINTER (H)
-	bzs BRANCH_9593                 ; 958F  8b02         If (DATA_PTR_H) = 00 branch fwd
-	ldi a,0xFE                      ; 9591  b5fe
-BRANCH_9593:
-	adc (CURS_POS_NBUF_L)           ; 9593  a3787f       A = A + (CURS_POS_NBUF_L). Blink cursor position (L)
+	bcr TERM_BACKSPACE_11           ; 9588  8109         character
+	rec                             ; 958A  f9
+	bii (DATA_PTR_H),0xFF           ; 958B  ed78beff     saved KATAFLAGS 0: kana set?
+	bzs TERM_BACKSPACE_11           ; 958F  8b02         yes: kana
+	ldi a,0xFE                      ; 9591  b5fe         no: one dot column, -2 addresses
+TERM_BACKSPACE_11:
+	adc (CURS_POS_NBUF_L)           ; 9593  a3787f       X := address of the deleted character
 	sta xl                          ; 9596  0a
-	lda (CURS_POS_NBUF_H)           ; 9597  a5787e       Blink cursor position (H)
+	lda (CURS_POS_NBUF_H)           ; 9597  a5787e
 	sta xh                          ; 959A  08
-	bcs BRANCH_95A7                 ; 959B  830a         Carry set by ADC?
-	ldi a,0x4E                      ; 959D  b54e
-	adc xl                          ; 959F  02           A = A + XL
+	bcs TERM_BACKSPACE_12           ; 959B  830a         in the same quarter of the display
+	ldi a,0x4E                      ; 959D  b54e         end of the quarter to the left
+	adc xl                          ; 959F  02
 	sta xl                          ; 95A0  0a
 	dec xh                          ; 95A1  fd42
-	cpi xh,0x74                     ; 95A3  4c74
-	bcr BRANCH_95C0                 ; 95A5  8119         If XH < 74
-BRANCH_95A7:
+	cpi xh,0x74                     ; 95A3  4c74         left of column 0?
+	bcr TERM_BACKSPACE_14           ; 95A5  8119         yes: clear the display
+TERM_BACKSPACE_12:
 	psh x                           ; 95A7  fd88
-	sjp SUB_990C                    ; 95A9  be990c       Converts AR-X to BCD (absolute) for display?
-	ldi a,0x00                      ; 95AC  b500
-	vmj 0x88                        ; 95AE  cd88         Converts AR-X to BCD (absolute) form
-	sjp SUB_990C                    ; 95B0  be990c       Converts AR-X to BCD (absolute) for display?
+	sjp TERM_PUT_SPACE              ; 95A9  be990c       5 empty columns
+	ldi a,0x00                      ; 95AC  b500         the 6th
+	vmj 0x88                        ; 95AE  cd88
+	sjp TERM_PUT_SPACE              ; 95B0  be990c       5 more: the old cursor
 	pop x                           ; 95B3  fd0a
-	lda xl                          ; 95B5  04
-	sta (CURS_POS_NBUF_L)           ; 95B6  ae787f       Blink cursor position (L)
+	lda xl                          ; 95B5  04           new cursor position
+	sta (CURS_POS_NBUF_L)           ; 95B6  ae787f
 	lda xh                          ; 95B9  84
-	sjp SUB_98FD                    ; 95BA  be98fd       Converts AR-X to BCD (absolute) for display?
-BRANCH_95BD:
-	jmp BRANCH_92CA                 ; 95BD  ba92ca       in SUB_PRINT_NUM_ALT_E1
-BRANCH_95C0:
-	sjp SUB_98E8                    ; 95C0  be98e8       Converts AR-X to BCD (absolute) for display?
-	bch BRANCH_95BD                 ; 95C3  9e08         Unconditional back branch
-UNKNOWN_95C5:
-	.db 0x9E                        ; 95C5  9e
+	sjp TERM_PUT_CURSOR_AT          ; 95BA  be98fd       cursor '_' there
+TERM_BACKSPACE_13:
+	jmp TERM_RX_DROP_TEXT           ; 95BD  ba92ca       and remove BS from the receive queue
+TERM_BACKSPACE_14:
+	sjp TERM_CLEAR_LCD              ; 95C0  be98e8       clears the display
+	bch TERM_BACKSPACE_13           ; 95C3  9e08
+FILLER_95C5:
+	.db 0x9E                        ; 95C5  9e           never reached
 
 
 
 ;------------------------------------------------------------------------------
-; $95C6 - SUB_9600 - Entry at 9600
-; SUB_95C6 - Called from 8E91
-; Might display text for terminal program?
-; Arguments:
-; Output:
-; RegMod: A, X, Y, UL
+; $95C6 - Terminal program: switches the key template in the display on or off
+; Only while reception is stopped.  Level III: "XO/O Bks Prt Spcl Esc Ctl", level II:
+; "Nrm A/P A/L" above F4-F6 (F3, TRACE, is not named), level I: the template text of the
+; reserve memory.  The text in the display comes back when the template is switched off.
+;
+;   Entry parameters: None
+; Modified registers: DISPARAM b0 = 1: template shown; A, X-Reg, Y-Reg, U-Reg,
+;                     7A10-7A2A, 7B10-7BAB (saved display)
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_95C6:
-	bii (0x764E),0x01               ; 95C6  ed764e01     LCD (Busy) Annunciator
-	bzs BRANCH_960F                 ; 95CA  8b43         Bit 0 not set
-	ldi a,0x01                      ; 95CC  b501
-	eor (DISPARAM)                  ; 95CE  ad7880       Toggle Bit 0. Display parameter. Bit 7 = 1 is BREAK.
-	sta (DISPARAM)                  ; 95D1  ae7880       Display parameter. Bit 7 = 1 is BREAK.
-	shr                             ; 95D4  d5           A = A >> 1.
-	bcr BRANCH_95FD                 ; 95D5  8126         If we did not shift Bit 0 out
-	sjp SAVELCD2BUF                 ; 95D7  beee80       Cache LCD in buffer
-BRANCH_95DA:
-	lda (0x764E)                    ; 95DA  a5764e       LCD annunciators
-	shr                             ; 95DD  d5           A = A >> 1, x 7 6 5 4 3 2 1
-	ldi xh,hi(TEXT_8635)            ; 95DE  4886
-	ldi xl,lo(TEXT_8635)            ; 95E0  4a35         X = 8635 = TEXT_8635 Text for terminal program?
-	bhs BRANCH_95ED                 ; 95E2  8709         Branch if half carry, original Bit 4 (DEFIII), set
-	shr                             ; 95E4  d5           A = A >> 1, x x 7 6 5 4 3 2. Might set carry from (Shift)
-	ldi a,0x1A                      ; 95E5  b51a         Only changes Z flag
-	adr x                           ; 95E7  fdca         X = X + A + C (if SHIFT). X = 8635 + 1A + C (if SHIFT) = 864F
-	bhs BRANCH_95ED                 ; 95E9  8702         Branch if half carry
-	vmj 0x38                        ; 95EB  cd38         Determines reserve memory type adress + 8 and stores in X. Sets C=0 if 2nd reserve memory area is occupied
-BRANCH_95ED:
-	ldi ul,0x19                     ; 95ED  6a19
+TERM_TEMPLATE:
+	bii (0x764E),0x01               ; 95C6  ed764e01     BUSY: reception stopped?
+	bzs TERM_NEXT_LEVEL_1           ; 95CA  8b43         no: no template
+	ldi a,0x01                      ; 95CC  b501         7880 b0 = 1: template shown
+	eor (DISPARAM)                  ; 95CE  ad7880
+	sta (DISPARAM)                  ; 95D1  ae7880
+	shr                             ; 95D4  d5
+	bcr TERM_TEMPLATE_4             ; 95D5  8126         switched off: the text again
+	sjp SAVE_LCD_CURS               ; 95D7  beee80       save the display
+TERM_TEMPLATE_1:
+	lda (0x764E)                    ; 95DA  a5764e
+
+; Template of the level into the display
+	shr                             ; 95DD  d5
+	ldi xh,hi(TXT_F_KEYS_III)       ; 95DE  4886         X -> template of level III
+	ldi xl,lo(TXT_F_KEYS_III)       ; 95E0  4a35
+	bhs TERM_TEMPLATE_2             ; 95E2  8709         H = b4: level III
+	shr                             ; 95E4  d5           H := b5
+	ldi a,0x1A                      ; 95E5  b51a         + 26: template of level II
+	adr x                           ; 95E7  fdca
+	bhs TERM_TEMPLATE_2             ; 95E9  8702         level II
+	vmj 0x38                        ; 95EB  cd38         level I: X -> reserve memory
+TERM_TEMPLATE_2:
+	ldi ul,0x19                     ; 95ED  6a19         26 characters to 7A10
 	ldi yl,lo(ARY)                  ; 95EF  5a10
-	ldi yh,hi(ARY)                  ; 95F1  587a         Y = 7A10 ARY
-BRANCH_95F3:
-	tin                             ; 95F3  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_95F3              ; 95F4  8803
+	ldi yh,hi(ARY)                  ; 95F1  587a
+TERM_TEMPLATE_3:
+	tin                             ; 95F3  f5
+	lop ul,TERM_TEMPLATE_3          ; 95F4  8803
 	ldx y                           ; 95F6  fd18
-	ani (x),0x00                    ; 95F8  4900         zero (X)
-	jmp TXT2LCD_ARY                 ; 95FA  baef5b       Text output on LCD from (AR-Y) to 7AXL
-BRANCH_95FD:
-	jmp BUF2LCD                     ; 95FD  baee99       Retransmit display from cache
+	ani (x),0x00                    ; 95F8  4900         00 ends the text
+	jmp TXT_7A10_2_LCD              ; 95FA  baef5b       clear the display, show the text
+TERM_TEMPLATE_4:
+	jmp RESTORE_LCD_CURS            ; 95FD  baee99       display as it was
 
 
 
 ;------------------------------------------------------------------------------
-; $9600 - Called from to from 8E8C, 9616
-; Updates LCD?
-; Arguments:
-; Output:
-; RegMod:
+; $9600 - Terminal program: next reserve level I -> II -> III -> I
+; If the key template is shown, it changes, too.
+;
+;   Entry parameters: None
+; Modified registers: A, UL; with a template also X-Reg, Y-Reg, UH, 7A10-7A2A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9600:
-	sjp SUB_9E20                    ; 9600  be9e20       Returns UL = 40 or 20 or 10 based on status of LCD annuniators
-	bii (0x764E),0x01               ; 9603  ed764e01     LCD (Busy) Annunciator
-	bzs BRANCH_960F                 ; 9607  8b06         If Bit 0 not set
-	bii (DISPARAM),0x01             ; 9609  ed788001     Display parameter. Bit 7 = 1 is BREAK.
-	bzr BRANCH_95DA                 ; 960D  9935         If Bit 0 was set
-BRANCH_960F:
+TERM_NEXT_LEVEL:
+	sjp TERM_LEVEL_UP               ; 9600  be9e20       next level, annunciators I, II, III
+	bii (0x764E),0x01               ; 9603  ed764e01     BUSY: reception stopped?
+	bzs TERM_NEXT_LEVEL_1           ; 9607  8b06
+	bii (DISPARAM),0x01             ; 9609  ed788001     template shown?
+	bzr TERM_TEMPLATE_1             ; 960D  9935         yes: the one of the new level
+TERM_NEXT_LEVEL_1:
 	rtn                             ; 960F  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9610 - SUB_INPUT_NUM - Main entry at 9660
-; Alt entry at 9687 Called from SUB_8D04:8ED7, 9634
-; 9610, 9616, 961B, 9630, 9642, 9647, 967B, 96C8 jumped to from JUMP_TBL_915F
-; Arguments:
-; Output:
-; RegMod: A, UL
+; $9610 - Terminal program: key RCL, shows or removes the key template
+; The functions from here to 9678 end at TERM_KEY_EXIT, except the prefix keys (961B).
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_9610:
-	sjp SUB_95C6                    ; 9610  be95c6       Might display text for terminal program?
-BRANCH_9613:
-	jmp UNKNOWN_JMP_9083            ; 9613  ba9083       Changes LCD annunciators branches to SUB_PRINT_NUM_ALT_X1
-
-
-
-;------------------------------------------------------------------------------
-; $9616 - Jumped to from JUMP_TBL_915F
-; Arguments:
-; Output:
-; RegMod:
-;------------------------------------------------------------------------------
-JMP_9616:
-	sjp SUB_9600                    ; 9616  be9600       Updates LCD?
-	bch BRANCH_9613                 ; 9619  9e08         Unconditional branch back to exit
+TERM_RCL_KEY:
+	sjp TERM_TEMPLATE               ; 9610  be95c6
+TERM_KEY_EXIT:
+	jmp TERM_KEY_DONE               ; 9613  ba9083
 
 
 
 ;------------------------------------------------------------------------------
-; $961B - Jumped to from JUMP_TBL_915F
-; Arguments:
-; Output:
-; RegMod: UL, A
+; $9616 - Terminal program: reserve level key
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_961B:
-	sta ul                          ; 961B  2a           What is A here?
+TERM_LEVEL_KEY:
+	sjp TERM_NEXT_LEVEL             ; 9616  be9600
+	bch TERM_KEY_EXIT               ; 9619  9e08
+
+
+
+;------------------------------------------------------------------------------
+; $961B - Terminal program: keys Spcl and Ctl, prefix for the next key on / off
+; The annunciators show it: DEG = special character, RAD = control character.  Switching
+; one on switches the other off.
+;
+;   Entry parameters: A = 03 Spcl (DE and G), 04 Ctl (RAD)
+; Modified registers: does not return; goes on in TERM_KEY_DONE_DEF
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_PREFIX_KEY:
+	sta ul                          ; 961B  2a
 	ani a,0x0F                      ; 961C  b90f
-	eor (0x764F)                    ; 961E  ad764f       Toggle - 0 (DE) 1 (G) 2 (RAD) 3 (vide)
+	eor (0x764F)                    ; 961E  ad764f       toggle this prefix
 	sta (0x764F)                    ; 9621  ae764f
-	lda ul                          ; 9624  24           Get our A back
-	ori a,0x70                      ; 9625  bb70         Set 4 (RESERVE) 5 (PRO) 6 (RUN)
-	and (0x764F)                    ; 9627  a9764f       Clear any settings not in A
+	lda ul                          ; 9624  24
+	ori a,0x70                      ; 9625  bb70         keep it and the mode (b6-b4) ...
+	and (0x764F)                    ; 9627  a9764f       ... and clear the other prefix
 	sta (0x764F)                    ; 962A  ae764f
-	jmp UNKNOWN_JMP_9087            ; 962D  ba9087       Not sure?
+	jmp TERM_KEY_DONE_DEF           ; 962D  ba9087       leaves the prefix on
 
 
 
 ;------------------------------------------------------------------------------
-; $9630 - Jumped to from JUMP_TBL_915F
-; Arguments:
-; Output:
-; RegMod:
+; $9630 - Terminal program: key A/P, stops reception after every 512 characters
+; The annunciator is the mode: RUN = Nrm, PRO = A/P, RESERVE = A/L.
+;
+;     Entry points: TERM_PAGE_KEY: A/P; TERM_MODE_KEY: Nrm and A/L
+;   Entry parameters: A = 40 Nrm, 20 A/P, 10 A/L
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_9630:
-	bii (0x764F),0x20               ; 9630  ed764f20     Bit 5 = 2 (PRO)
-	bzr BRANCH_9642                 ; 9634  890c         IF Bit 5 was set
-	ani (BRK_LINE_L),0x00           ; 9636  e978af00     Clear BREAK LINE (L)
-	ani (BRK_LINE_H),0x00           ; 963A  e978ae00     Clear BREAK LINE (H)
-	ori (BRK_LINE_H),0xFE           ; 963E  eb78aefe     Bit 0 clear BREAK LINE (H)
-BRANCH_9642:
-	sta (0x764F)                    ; 9642  ae764f       0 (DE) 1 (G) 2 (RAD) 3 (vide) 4 (RESERVE) 5 (PRO) 6 (RUN) 7 (DEF)
-	bch BRANCH_9613                 ; 9645  9e34         Exit
+TERM_PAGE_KEY:
+	bii (0x764F),0x20               ; 9630  ed764f20     already A/P?
+	bzr TERM_MODE_KEY               ; 9634  890c         yes: the counter goes on
+	ani (BRK_LINE_L),0x00           ; 9636  e978af00     counter 78AE/78AF := FE00 ...
+	ani (BRK_LINE_H),0x00           ; 963A  e978ae00
+	ori (BRK_LINE_H),0xFE           ; 963E  eb78aefe     ... 512 up to the overflow
+TERM_MODE_KEY:
+	sta (0x764F)                    ; 9642  ae764f       new mode, prefix off
+	bch TERM_KEY_EXIT               ; 9645  9e34
 
 
 
 ;------------------------------------------------------------------------------
-; $9647 - Jumped to from JUMP_TBL_915F
-; Arguments:
-; Output:
-; RegMod: A
+; $9647 - Terminal program: F3 in level II, switches TRACE on or off
+; TRACE (received text to the parallel printer) goes on only with EXT. PRINTER on.
+;
+;   Entry parameters: A = 80
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_9647:
-	eor (ERR_LINE_H)                ; 9647  ad78b4       Flip 10110100
-	shl                             ; 964A  d9           A = A << 1.
-	bcr BRANCH_9651                 ; 964B  8104         If Bit 7 was not set
-	bii a,0x80                      ; 964D  bf80
-	bzs BRANCH_9613                 ; 964F  9b3e         If Bit 6, before shift, was set
-BRANCH_9651:
-	ror                             ; 9651  d1           A = A >> 1. Rotated right through Carry
-	sta (ERR_LINE_H)                ; 9652  ae78b4       ERROR LINE (H)
-	bch BRANCH_9613                 ; 9655  9e44         Unconditional branch back
-JMP_9657:
-	and (0x764E)                    ; 9657  a9764e       A = A & (HIGHLCDFGLAG). 0 (Busy), 1 (Shift), 2 (Katana), 3 (Small), 4 (DEFIII), 5 (DEFII), 6 (DEFI)
-	bzs BRANCH_9613                 ; 965A  9b49
+TERM_TRACE_KEY:
+	eor (ERR_LINE_H)                ; 9647  ad78b4       toggle TRACE (b7)
+	shl                             ; 964A  d9           C = new state
+	bcr TERM_TRACE_KEY_1            ; 964B  8104         off: store it
+	bii a,0x80                      ; 964D  bf80         EXT. PRINTER (b6) on?
+	bzs TERM_KEY_EXIT               ; 964F  9b3e         no: ignore the key
+TERM_TRACE_KEY_1:
+	ror                             ; 9651  d1           back with C in b7
+	sta (ERR_LINE_H)                ; 9652  ae78b4
+	bch TERM_KEY_EXIT               ; 9655  9e44
+
+
+
+;------------------------------------------------------------------------------
+; $9657 - Terminal program: key Prt, prints the received text
+; Only while reception is stopped.  If a window is shown (7880 b7 = 1) the text from its
+; first character on is printed, otherwise the whole text.
+;
+;   Entry parameters: A = 01
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_PRINT_KEY:
+	and (0x764E)                    ; 9657  a9764e       BUSY: reception stopped?
+	bzs TERM_KEY_EXIT               ; 965A  9b49         no: ignore the key
 	lda (ERR_LINE_H)                ; 965C  a578b4
-	bii a,0x70                      ; 965F  bf70
-
-
-
-;------------------------------------------------------------------------------
-; $9661 - Jumped to from 831C from Command Vector Table @ 8331
-; Adjusts LCD annunciators, may parse or manipulate BASIC lines
-; Arguments:
-; Output:
-; RegMod: A
-;------------------------------------------------------------------------------
-SUB_INPUT_NUM:
-	bzs BRANCH_9613                 ; 9661  9b50         If A = 70
-	ori a,0x80                      ; 9663  bb80         Set Bit 7
-	sta (ERR_LINE_L)                ; 9665  ae78b5       ERROR LINE (L)
-	vej 0xF4                        ; 9668  f4           Loads U-Reg with 16-bit value from address of (SRCH_LINE_H). SEARCH LINE
+	bii a,0x70                      ; 965F  bf70         b6 EXT. PRINTER, b5 CE-150, b4 unknown?
+	bzs TERM_KEY_EXIT               ; 9661  9b50         no printer at all: ignore the key
+	ori a,0x80                      ; 9663  bb80         b7: print this text, see 9BD0
+	sta (ERR_LINE_L)                ; 9665  ae78b5
+	vej 0xF4                        ; 9668  f4           U := newest character
 	.dw SRCH_LINE_H                 ; 9669  78a8
-	vej 0xCC                        ; 966B  cc           Loads X-Reg with address at 78(AA) 78(AB). SEARCH TOP
+	vej 0xCC                        ; 966B  cc           X := first character in the display
 	.db 0xAA                        ; 966C  aa
-	bii (DISPARAM),0x80             ; 966D  ed788080     Display parameter. Bit 7 = 1 is BREAK.
-	bzr BRANCH_9675                 ; 9671  8902         If Bit 7 set
-	vej 0xCC                        ; 9673  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
+	bii (DISPARAM),0x80             ; 966D  ed788080     window shown?
+	bzr TERM_PRINT_KEY_1            ; 9671  8902         yes: print from there on
+	vej 0xCC                        ; 9673  cc           no: the whole text from its start
 	.db 0xA0                        ; 9674  a0
-BRANCH_9675:
-	sjp SUB_9B95_ALT_E1             ; 9675  be9bd0
-	bch BRANCH_9613                 ; 9678  9e67         Uncondional branch back
+TERM_PRINT_KEY_1:
+	sjp TERM_PRINT_TEXT             ; 9675  be9bd0       prints X to U
+	bch TERM_KEY_EXIT               ; 9678  9e67
+FILLER_967A:
+	sbc xl                          ; 967A  00           never reached
 
-; 967A - not reached ?
-BRANCH_9675_1:
-	sbc xl                          ; 967A  00           A = A = XL
-JMP_967B:
-	eor (0x764E)                    ; 967B  ad764e       A = A ^ (DISP_BUFF+$4E). 0 (Busy), 1 (Shift), 2 (Katana), 3 (Small), 4 (DEFIII), 5 (DEFII), 6 (DEFI)
-	sta (0x764E)                    ; 967E  ae764e       0 (Busy), 1 (Shift), 2 (Katana), 3 (Small), 4 (DEFIII), 5 (DEFII), 6 (DEFI)
-	shr                             ; 9681  d5           A = A >> 1
-	bcs BRANCH_96B1                 ; 9682  832d         If Bit 0 was set
-	sjp SUB_9D39                    ; 9684  be9d39       Not sure?
-SUB_INPUT_NUM_ALT_E1:
-	vmj 0x8C                        ; 9687  cd8c         Calculated in X-Reg matrix column address from matrix pointer
-	vej 0xCA                        ; 9689  ca           Transfers X to 78(7E), 78(7F). Blink cursor position
+
+
+;------------------------------------------------------------------------------
+; $967B - Terminal program: key XO/O, stops reception or goes on with it
+; The annunciator BUSY (764E b0) is the state: on = held.  Also jumped to from the
+; receive part (94B1) when the A/P or A/L mode stops after 512 characters or a CR.
+;
+;   Entry parameters: A = 01
+; Modified registers: does not return; goes on in TERM_KEY_DONE or TERM_RECEIVE
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_HOLD_KEY:
+	eor (0x764E)                    ; 967B  ad764e       toggle BUSY
+	sta (0x764E)                    ; 967E  ae764e
+	shr                             ; 9681  d5
+	bcs TERM_HOLD                   ; 9682  832d         now on: hold
+	sjp TERM_SHOW_END               ; 9684  be9d39       off: show the end of the text, then go on
+
+
+
+;------------------------------------------------------------------------------
+; $9687 - Terminal program: receives from here on, BUSY off
+; Also jumped to when the terminal program goes on line (TERM_ENTER).
+;
+;   Entry parameters: CURSOR_PTR = next display column
+; Modified registers: does not return; goes on in TERM_RECEIVE (923E)
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_RESUME:
+	vmj 0x8C                        ; 9687  cd8c         X := matrix address of the cursor column
+	vej 0xCA                        ; 9689  ca           787E: where the next character goes
 	.db 0x7E                        ; 968A  7e
-	ani #(CE150_MSK_REG),0xFD       ; 968B  fde9b00afd   Clear bits 1. PB7 (Paper feed switch) interrupt mask.
-	sjp SUB_9900                    ; 9690  be9900       Converts AR-X to BCD (absolute) form?
-	sjp SUB_9912                    ; 9693  be9912       Manipulates PREVIOUS TOP and SEARCH LINE
-	vej 0xCA                        ; 9696  ca           Transfers X to 78(CA), 78(CB)
+	ani #(CE150_MSK_REG),0xFD       ; 968B  fde9b00afd   CE-150: no interrupt by the paper feed key
+	sjp TERM_PUT_CURSOR             ; 9690  be9900       cursor '_'
+	sjp TERM_BUF_NEXT               ; 9693  be9912       X := where the next character will be stored
+	vej 0xCA                        ; 9696  ca           78BA := start of the new text
 	.db 0xBA                        ; 9697  ba
-	lda (ERR_ADD_L)                 ; 9698  a578b3       ERROR ADDRESS (L)
-	cpi a,0xB1                      ; 969B  b7b1
-	bcs BRANCH_96A2                 ; 969D  8303         If A >= B1 Branch fwd
-	sjp SUB_99EC                    ; 969F  be99ec       Sends charecter to RS232 Port?
-BRANCH_96A2:
-	ani (0x764E),0xFE               ; 96A2  e9764efe     Clear Bit 0 (Busy)
-	ani (DISPARAM),0x00             ; 96A6  e9788000     Clear Display parameter. Bit 7 = 1 is BREAK.
-	ani (GOSB_STK_PTR_L),0x00       ; 96AA  e9789100     Clear GOSUB pointer
-	jmp SUB_PRINT_NUM_ALT_E1        ; 96AE  ba923e
-BRANCH_96B1:
-	sjp SUB_9B95                    ; 96B1  be9b95       Not sure
-	sjp SUB_9852                    ; 96B4  be9852       Not sure
-	sjp SUB_9FEF                    ; 96B7  be9fef       CE-150 - Clears Pen Descending signal, and applies it again if safe.
-	ani (DISPARAM),0x00             ; 96BA  e9788000     Clear Display parameter. Bit 7 = 1 is BREAK.
-	ori (0x764E),0x01               ; 96BE  eb764e01     Set Bit 1 (Busy)
-BRANCH_96C2:
-	sjp SUB_9D39                    ; 96C2  be9d39       Not sure?
-BRANCH_96C5:
-	jmp UNKNOWN_JMP_9083            ; 96C5  ba9083       Changes LCD annunciators branches to SUB_PRINT_NUM_ALT_X1
-JMP_96C8:
-	and (0x764E)                    ; 96C8  a9764e       0 (Busy), 1 (Shift), 2 (Katana), 3 (Small), 4 (DEFIII), 5 (DEFII), 6 (DEFI)
-	bzr BRANCH_96FC                 ; 96CB  892f
-	ani (DISPARAM),0x00             ; 96CD  e9788000     Clear Display parameter. Bit 7 = 1 is BREAK.
-	lda (ERR_LINE_H)                ; 96D1  a578b4
+	lda (ERR_ADD_L)                 ; 9698  a578b3       end of the receive queue
+	cpi a,0xB1                      ; 969B  b7b1         anything left in it?
+	bcs TERM_RESUME_1               ; 969D  8303         yes: it has to be shown first
+	sjp TERM_SEND_XON               ; 969F  be99ec       empty: send XON
+TERM_RESUME_1:
+	ani (0x764E),0xFE               ; 96A2  e9764efe     BUSY off
+	ani (DISPARAM),0x00             ; 96A6  e9788000     neither window nor key template shown
+	ani (GOSB_STK_PTR_L),0x00       ; 96AA  e9789100     word wrap off, see 93B5
+	jmp TERM_RECEIVE                ; 96AE  ba923e
+
+
+
+;------------------------------------------------------------------------------
+; $96B1 - Terminal program: stops reception, BUSY on
+; The text buffer is put in order and its last characters are shown.
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_HOLD:
+	sjp TERM_STOP_RX                ; 96B1  be9b95       send XOFF, take in what still comes
+	sjp TERM_BUF_ROTATE             ; 96B4  be9852       rotate the buffer: oldest character first
+	sjp FEED_KEY_IRQ                ; 96B7  be9fef       paper feed key interrupt as PRNT_DISABLE says
+	ani (DISPARAM),0x00             ; 96BA  e9788000     no window yet
+	ori (0x764E),0x01               ; 96BE  eb764e01     BUSY on
+TERM_HOLD_1:
+	sjp TERM_SHOW_END               ; 96C2  be9d39       show the end of the text
+TERM_HOLD_2:
+	jmp TERM_KEY_DONE               ; 96C5  ba9083
+
+
+
+;------------------------------------------------------------------------------
+; $96C8 - Terminal program: the six window keys (left, right, up, down, SHIFT up, SHIFT down)
+; They move the display over the text buffer.  While data is being received the first
+; key stops reception and shows the start of the text; with TRACE on or in the A/L mode
+; it is ignored.  78AA = first, 78AC = last character shown, 7880 b7 = 1: window shown.
+;
+;   Entry parameters: A = 01, 7896 = key code with b7 set, KEY_LAST = code of the key
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_WINDOW_KEY:
+	and (0x764E)                    ; 96C8  a9764e       BUSY: already held?
+	bzr TERM_WINDOW_KEY_1           ; 96CB  892f         yes
+	ani (DISPARAM),0x00             ; 96CD  e9788000
+	lda (ERR_LINE_H)                ; 96D1  a578b4       b7 TRACE and b6 EXT. PRINTER ...
 	cpi a,0xC0                      ; 96D4  b7c0
-	bcs BRANCH_96C5                 ; 96D6  9313         If A >= C0 branch back
-	bii (0x764F),0x10               ; 96D8  ed764f10     Bit 4 (RESERVE)
-	bzr BRANCH_96C5                 ; 96DC  9919         If Bit 4 was set branch back
-	sjp SUB_9B95                    ; 96DE  be9b95       Not sure?
-	sjp SUB_9852                    ; 96E1  be9852       Not sure?
-	ori (0x764E),0x01               ; 96E4  eb764e01     Set Bit 0 (BUSY)
-BRANCH_96E8:
-	vej 0xCC                        ; 96E8  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
+	bcs TERM_HOLD_2                 ; 96D6  9313         ... both on: ignore the key
+	bii (0x764F),0x10               ; 96D8  ed764f10     A/L mode (RESERVE)?
+	bzr TERM_HOLD_2                 ; 96DC  9919         yes: ignore the key
+	sjp TERM_STOP_RX                ; 96DE  be9b95       send XOFF, take in what still comes
+	sjp TERM_BUF_ROTATE             ; 96E1  be9852       rotate the buffer: oldest character first
+	ori (0x764E),0x01               ; 96E4  eb764e01     BUSY on
+
+
+
+;------------------------------------------------------------------------------
+; $96E8 - Terminal program: shows the text from its start
+;
+;   Entry parameters: None
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_WINDOW_TOP:
+	vej 0xCC                        ; 96E8  cc           X := start of the buffer
 	.db 0xA0                        ; 96E9  a0
-	vej 0xF4                        ; 96EA  f4           Loads U-Reg with 16-bit value from address of (SRCH_LINE_H)
+	vej 0xF4                        ; 96EA  f4           U := newest character
 	.dw SRCH_LINE_H                 ; 96EB  78a8
-	sjp SUB_9FEF                    ; 96ED  be9fef       CE-150 - Clears Pen Descending signal, and applies it again if safe.
-	sjp U_MINUS_X                   ; 96F0  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
-	bcr BRANCH_96C5                 ; 96F3  9130         Carry returned from sub
+	sjp FEED_KEY_IRQ                ; 96ED  be9fef       paper feed key interrupt as PRNT_DISABLE says
+	sjp U_MINUS_X                   ; 96F0  bedfe2       U := number of characters - 1
+	bcr TERM_HOLD_2                 ; 96F3  9130         nothing to show
 	ldi a,0x80                      ; 96F5  b580
-	sta (DISPARAM)                  ; 96F7  ae7880       Display parameter. Bit 7 = 1 is BREAK.
-	bch BRANCH_9793                 ; 96FA  8e97         Unconditional brach fwd
-BRANCH_96FC:
-	lda (DISPARAM)                  ; 96FC  a57880       Display parameter. Bit 7 = 1 is BREAK.
-	bzs BRANCH_96E8                 ; 96FF  9b19         If A = 0 branch back
-	shr                             ; 9701  d5           A = A >> 1
-	bcr BRANCH_970B                 ; 9702  8107         If Bit 0 was not set
-	sjp BUF2LCD                     ; 9704  beee99       Retransmit display from cache
-	ani (DISPARAM),0xFE             ; 9707  e97880fe     Display parameter. Bit 7 = 1 is BREAK.
-BRANCH_970B:
-	bzs BRANCH_96E8                 ; 970B  9b25
-	lda (USINGM)                    ; 970D  a57896       USING M integer part
-	cpi a,0x9B                      ; 9710  b79b
-	bcr BRANCH_971D                 ; 9712  8109         If A < 9B branch fwd
-	bzs BRANCH_96E8                 ; 9714  9b2e         If A > 9B branch back
-	ldi a,0x80                      ; 9716  b580         If A = 9B poke 80 into DISPARAM
-	sta (DISPARAM)                  ; 9718  ae7880       Display parameter. Bit 7 = 1 is BREAK.
-	bch BRANCH_96C2                 ; 971B  9e5b         Unconditional branch fwd
-BRANCH_971D:
-	shr                             ; 971D  d5           A = A >> 1. A = (USINGM) = USING M integer part
-	bcs BRANCH_9726                 ; 971E  8306         If Bit 0 was set
-	shr                             ; 9720  d5           A = A >> 1.
-	bcs BRANCH_976E                 ; 9721  834b         If Bit 1 was set
-	shr                             ; 9723  d5           A = A >> 1.
-	bcs BRANCH_976E                 ; 9724  8348         If Bit 2 was set
-BRANCH_9726:
-	vej 0xF4                        ; 9726  f4           Loads U-Reg with 16-bit value from address of (SRCH_TOP_H)
+	sta (DISPARAM)                  ; 96F7  ae7880       7880 b7: window shown
+	bch TERM_WINDOW_SHOW            ; 96FA  8e97
+
+
+
+;------------------------------------------------------------------------------
+; $96FC - Held already: which key?
+;------------------------------------------------------------------------------
+TERM_WINDOW_KEY_1:
+	lda (DISPARAM)                  ; 96FC  a57880       7880: what is in the display?
+	bzs TERM_WINDOW_TOP             ; 96FF  9b19         end of the text: go to the start
+	shr                             ; 9701  d5
+	bcr TERM_WINDOW_KEY_2           ; 9702  8107         b0: key template shown?
+	sjp RESTORE_LCD_CURS            ; 9704  beee99       yes: take it away first
+	ani (DISPARAM),0xFE             ; 9707  e97880fe
+TERM_WINDOW_KEY_2:
+	bzs TERM_WINDOW_TOP             ; 970B  9b25         no window under it: go to the start
+	lda (USINGM)                    ; 970D  a57896       key code with b7 set
+	cpi a,0x9B                      ; 9710  b79b         9B = SHIFT up, 9E = SHIFT down
+	bcr TERM_WINDOW_KEY_3           ; 9712  8109
+	bzs TERM_WINDOW_TOP             ; 9714  9b2e         SHIFT up: start of the text
+	ldi a,0x80                      ; 9716  b580
+	sta (DISPARAM)                  ; 9718  ae7880       SHIFT down: end of the text
+	bch TERM_HOLD_1                 ; 971B  9e5b
+TERM_WINDOW_KEY_3:
+	shr                             ; 971D  d5           88 left, 8A down, 8B up, 8C right
+	bcs TERM_WINDOW_BACK            ; 971E  8306         8B: back
+	shr                             ; 9720  d5
+	bcs TERM_WINDOW_FWD             ; 9721  834b         8A: forward
+	shr                             ; 9723  d5
+	bcs TERM_WINDOW_FWD             ; 9724  8348         8C: forward; else 88: back
+
+
+
+;------------------------------------------------------------------------------
+; $9726 - Terminal program: window back by a word (left) or a line (up)
+; If the word at the left edge is cut off, "left" shows the text that ends just before
+; the window.  Otherwise the window starts at the previous word or line.
+;
+;   Entry parameters: KEY_LAST = 08 left, 0B up
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_WINDOW_BACK:
+	vej 0xF4                        ; 9726  f4           U := first character shown
 	.dw SRCH_TOP_H                  ; 9727  78aa
-	vej 0xCC                        ; 9729  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
+	vej 0xCC                        ; 9729  cc           X := start of the buffer
 	.db 0xA0                        ; 972A  a0
-	sjp 0xDFE1                      ; 972B  bedfe1       U = U - X - 1. When upper limit occurs: C=0 and UH=16
-	bcr BRANCH_974A                 ; 972E  811a
-	vej 0xCC                        ; 9730  cc           Loads X-Reg with address at 78(AA) 78(AB). SEARCH TOP
+	sjp U_DEC_MINUS_X               ; 972B  bedfe1       U := characters before the window - 1
+	bcr TERM_WINDOW_BACK_1          ; 972E  811a         none: stay
+	vej 0xCC                        ; 9730  cc           X -> character before the window
 	.db 0xAA                        ; 9731  aa
 	dec x                           ; 9732  46
-	bii (KEY_LAST),0x01             ; 9733  ed7b0f01     Last pressed key code
-	bzr BRANCH_975D                 ; 9737  8924         If last key > 0
+	bii (KEY_LAST),0x01             ; 9733  ed7b0f01     KEY_LAST b0 = 1: up
+	bzr TERM_WINDOW_BACK_3          ; 9737  8924
 	lda (x)                         ; 9739  05
-	cpi a,0x0D                      ; 973A  b70d         0D = CR
-	bzs BRANCH_975D                 ; 973C  8b1f         If A = 0D branch fwd
-	cpi a,0x20                      ; 973E  b720         20 = Space
-	bzs BRANCH_975D                 ; 9740  8b1b         If A = 20 branch fwd
-	ani (BRK_TOP_L),0x00            ; 9742  e978b100     BREAK TOP (L)
-	sec                             ; 9746  fb           Set Carry Flag
-	sjp SUB_9D4B                    ; 9747  be9d4b       Not sure
-BRANCH_974A:
-	jmp UNKNOWN_JMP_9083            ; 974A  ba9083       Changes LCD annunciators branches to SUB_PRINT_NUM_ALT_X1
-BRANCH_974D:
-	dec x                           ; 974D  46
+	cpi a,0x0D                      ; 973A  b70d
+	bzs TERM_WINDOW_BACK_3          ; 973C  8b1f         CR: a word starts at the window
+	cpi a,0x20                      ; 973E  b720
+	bzs TERM_WINDOW_BACK_3          ; 9740  8b1b         space: the same
+	ani (BRK_TOP_L),0x00            ; 9742  e978b100     78B1 := 0: plain text display
+	sec                             ; 9746  fb           C = 1: not empty
+	sjp TERM_SHOW_UPTO              ; 9747  be9d4b       text that ends at X, filled from the right
+TERM_WINDOW_BACK_1:
+	jmp TERM_KEY_DONE               ; 974A  ba9083
+TERM_WINDOW_BACK_2:
+	dec x                           ; 974D  46           search back for a separator
 	lda (x)                         ; 974E  05
-	cpi a,0x0D                      ; 974F  b70d         0D = CR
-	bzs BRANCH_9765                 ; 9751  8b12         If A = 0D branch fwd
-	bii (KEY_LAST),0x01             ; 9753  ed7b0f01     Last pressed key code
-	bzr BRANCH_975D                 ; 9757  8904         If Bit 0 was not set branch fwd
-	cpi a,0x20                      ; 9759  b720         20 = Space
-	bzs BRANCH_9765                 ; 975B  8b08         If A = 20 branch fwd
-BRANCH_975D:
-	lop ul,BRANCH_974D              ; 975D  8812         UL = UL - 1, loop back 'e' if Borrow Flag not set
-	dec uh                          ; 975F  fd62         U set in 9726, is from (SRCH_TOP_H, SRCH_TOP_L) SEARCH TOP
-	bcs BRANCH_974D                 ; 9761  9316         Loop back until copying done.
-	bch BRANCH_9766                 ; 9763  8e01         Unconditional branch fwd
-BRANCH_9765:
-	inc x                           ; 9765  44
-BRANCH_9766:
-	vej 0xF4                        ; 9766  f4           Loads U-Reg with 16-bit value from address of SEARCH LINE
+	cpi a,0x0D                      ; 974F  b70d
+	bzs TERM_WINDOW_BACK_4          ; 9751  8b12         CR ends both a line and a word
+	bii (KEY_LAST),0x01             ; 9753  ed7b0f01     up: spaces do not count
+	bzr TERM_WINDOW_BACK_3          ; 9757  8904
+	cpi a,0x20                      ; 9759  b720
+	bzs TERM_WINDOW_BACK_4          ; 975B  8b08
+TERM_WINDOW_BACK_3:
+	lop ul,TERM_WINDOW_BACK_2       ; 975D  8812         count down to the start of the buffer
+	dec uh                          ; 975F  fd62
+	bcs TERM_WINDOW_BACK_2          ; 9761  9316
+	bch TERM_WINDOW_BACK_5          ; 9763  8e01         start reached: X points to it
+TERM_WINDOW_BACK_4:
+	inc x                           ; 9765  44           first character behind the separator
+TERM_WINDOW_BACK_5:
+	vej 0xF4                        ; 9766  f4
 	.dw SRCH_LINE_H                 ; 9767  78a8
-	sjp U_MINUS_X                   ; 9769  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
-	bch BRANCH_9793                 ; 976C  8e25         Unconditional branch fwd
-BRANCH_976E:
-	vej 0xF4                        ; 976E  f4           Loads U-Reg with 16-bit value from address of SEARCH LINE
+	sjp U_MINUS_X                   ; 9769  bedfe2       U := characters from there - 1
+	bch TERM_WINDOW_SHOW            ; 976C  8e25
+
+
+
+;------------------------------------------------------------------------------
+; $976E - Terminal program: window forward by a word (right) or a line (down)
+; If a word is cut off at the right edge, "right" goes on behind the window, otherwise
+; at the second word in it.  "Down" starts behind the next CR.
+;
+;   Entry parameters: KEY_LAST = 0C right, 0A down
+; Modified registers: does not return; goes on in TERM_KEY_DONE
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_WINDOW_FWD:
+	vej 0xF4                        ; 976E  f4           U := newest character
 	.dw SRCH_LINE_H                 ; 976F  78a8
-	vej 0xCC                        ; 9771  cc           Loads X-Reg with address at 78(AC) 78(AD). BREAK ADDRESS
+	vej 0xCC                        ; 9771  cc           X := last character shown
 	.db 0xAC                        ; 9772  ac
-	sjp 0xDFE1                      ; 9773  bedfe1       U = U - X - 1. When upper limit occurs: C=0 and UH=16
-	bcr BRANCH_974A                 ; 9776  912e         What was set to zero in sub
-	bii (KEY_LAST),0x02             ; 9778  ed7b0f02     Last pressed key code
-	bzr BRANCH_9798                 ; 977C  891a
-	vej 0xCC                        ; 977E  cc           Loads X-Reg with address at 78(AC) 78(AD). BREAK ADDRESS
+	sjp U_DEC_MINUS_X               ; 9773  bedfe1       U := characters behind it - 1
+	bcr TERM_WINDOW_BACK_1          ; 9776  912e         none: stay
+	bii (KEY_LAST),0x02             ; 9778  ed7b0f02     KEY_LAST b1 = 1: down
+	bzr TERM_WINDOW_FWD_2           ; 977C  891a
+	vej 0xCC                        ; 977E  cc
 	.db 0xAC                        ; 977F  ac
-	lin x                           ; 9780  45           A = (X) then INC X
-	cpi a,0x0D                      ; 9781  b70d         0D = CR
-	bzs BRANCH_9789                 ; 9783  8b04         If A = 0D branch fwd
-	cpi a,0x20                      ; 9785  b720         20 = Space
-	bzr BRANCH_9793                 ; 9787  890a         If A = 0D branch fwd
-BRANCH_9789:
-	vej 0xCC                        ; 9789  cc           Loads X-Reg with address at 78(AA) 78(AB). SEARCH TOP
+	lin x                           ; 9780  45           last character shown
+	cpi a,0x0D                      ; 9781  b70d
+	bzs TERM_WINDOW_FWD_1           ; 9783  8b04         CR: the window ends with a whole word
+	cpi a,0x20                      ; 9785  b720         space: the same
+	bzr TERM_WINDOW_SHOW            ; 9787  890a         word cut off: show from X on
+TERM_WINDOW_FWD_1:
+	vej 0xCC                        ; 9789  cc           X := first character shown
 	.db 0xAA                        ; 978A  aa
-	vej 0xF4                        ; 978B  f4           Loads U-Reg with 16-bit value from address of (SRCH_LINE_H). SEARCH LINE
+	vej 0xF4                        ; 978B  f4
 	.dw SRCH_LINE_H                 ; 978C  78a8
-	sjp U_MINUS_X                   ; 978E  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
-	bch BRANCH_9798                 ; 9791  8e05         Unconditional branch fwd
-BRANCH_9793:
-	sjp SUB_9D2A                    ; 9793  be9d2a       Not sure
-	bch BRANCH_974A                 ; 9796  9e4e         Unconditional branch fwd
-BRANCH_9798:
-	lin x                           ; 9798  45           A = (X) then INC X
-	cpi a,0x0D                      ; 9799  b70d         0D = CR
-	bzs BRANCH_9793                 ; 979B  9b0a         If A = 0D branch back
-	bii (KEY_LAST),0x02             ; 979D  ed7b0f02     Last pressed key code
-	bzr BRANCH_97A7                 ; 97A1  8904         If Bit 1 set
-	cpi a,0x20                      ; 97A3  b720         20 = Space
-	bzs BRANCH_9793                 ; 97A5  9b14         If A = 20 branch back
-BRANCH_97A7:
-	lop ul,BRANCH_9798              ; 97A7  8811         UL = UL - 1, loop back 'e' if Borrow Flag not set
+	sjp U_MINUS_X                   ; 978E  bedfe2       characters from there - 1; see 9798
+	bch TERM_WINDOW_FWD_2           ; 9791  8e05
+TERM_WINDOW_SHOW:
+	sjp TERM_SHOW_FROM              ; 9793  be9d2a       shows from X, U + 1 characters
+	bch TERM_WINDOW_BACK_1          ; 9796  9e4e
+
+
+
+;------------------------------------------------------------------------------
+; $9798 - Search the next separator from X on.  Coming from 9773 X is one place before the first
+; uncounted character, so U fits when the text is shown from behind the separator.  From
+; 978E U ends up one too large there.  ***
+;------------------------------------------------------------------------------
+TERM_WINDOW_FWD_2:
+	lin x                           ; 9798  45           search for the separator
+	cpi a,0x0D                      ; 9799  b70d
+	bzs TERM_WINDOW_SHOW            ; 979B  9b0a         CR: show from behind it
+	bii (KEY_LAST),0x02             ; 979D  ed7b0f02     down: spaces do not count
+	bzr TERM_WINDOW_FWD_3           ; 97A1  8904
+	cpi a,0x20                      ; 97A3  b720
+	bzs TERM_WINDOW_SHOW            ; 97A5  9b14         space: the next word starts here
+TERM_WINDOW_FWD_3:
+	lop ul,TERM_WINDOW_FWD_2        ; 97A7  8811
 	dec uh                          ; 97A9  fd62
-	bcs BRANCH_9798                 ; 97AB  9315         If carry set branch back
-	bch BRANCH_974A                 ; 97AD  9e65         Branch back unconditional
+	bcs TERM_WINDOW_FWD_2           ; 97AB  9315
+	bch TERM_WINDOW_BACK_1          ; 97AD  9e65         none found: stay
 
 
 
 ;------------------------------------------------------------------------------
-; $97AF - UNKNOWN_97AF
+; $97AF - Not used
+; No reference in either bank.
 ;------------------------------------------------------------------------------
-UNKNOWN_97AF:
+FILLER_97AF:
 	.db 0x20, 0x00, 0x40, 0x00, 0xFF, 0x00, 0xFF, 0x00 ; 97AF
 	.db 0x00, 0x00, 0x00            ; 97B7  000000
 
 
 
 ;------------------------------------------------------------------------------
-; $97BA - Called from 8FE5, 9997, 9B59
-; Changes last pressed key code and repeat speed?
-; Arguments:
-; Output:
-; RegMod: UL, A
+; $97BA - Terminal program: looks for a key, with debouncing and auto-repeat
+; It also polls the serial port through the hook 79FA.  All times count calls.  KEY_LAST
+; is FF when all keys were up for 32 calls; only then a new key is accepted, and it must
+; be there in two scans.  It repeats after 768 calls, then every 64 calls.
+; 7B08 is the low, KEY_REPEAT (7B09) the high byte of the counter, both count up.
+;
+;   Entry parameters: None
+; Modified registers: C = 0: UL = key code, KEY_REPEAT b1 = 1: it is a repetition;
+;                     C = 1: no key; X-Reg, A, UL, KEY_LAST, 7B08, 7B09
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_97BA:
-	sjp CE158_REG_79FA              ; 97BA  be79fa       Not sure?
-	sjp SUB_9811                    ; 97BD  be9811       A = 0E or keypress from RS232
+TERM_POLL_KEY:
+	sjp CE158_REG_79FA              ; 97BA  be79fa       JMP TERM_RX_POLL (99AA) or RTN
+	sjp TERM_READ_KEYS              ; 97BD  be9811       A := key code, 00 none, 0E BREAK
 	sta ul                          ; 97C0  2a
-	cpa (KEY_LAST)                  ; 97C1  a77b0f       Last pressed key code
-	bzr BRANCH_97E2                 ; 97C4  891c         If A != (KEY_LAST) branch fwd
-	adi (CE158_7B08),0x01           ; 97C6  ef7b0801     (CE158_7B08) = (CE158_7B08) + 1. Undefined
-	bzr BRANCH_980F                 ; 97CA  8943         If Bit 1 set, exiting
-	adi (KEY_REPEAT),0x01           ; 97CC  ef7b0901     (KEY_REPEAT) = (KEY_REPEAT) + 1. Repeat speed
-	bzr BRANCH_980F                 ; 97D0  893d         If Bit 1 set, exiting
+	cpa (KEY_LAST)                  ; 97C1  a77b0f
+	bzr TERM_POLL_KEY_2             ; 97C4  891c         the state of the keys has changed
+	adi (CE158_7B08),0x01           ; 97C6  ef7b0801
+	bzr TERM_KEY_RESET_1            ; 97CA  8943         still the same: wait
+	adi (KEY_REPEAT),0x01           ; 97CC  ef7b0901
+	bzr TERM_KEY_RESET_1            ; 97D0  893d         wait on, C = 1
 	lda ul                          ; 97D2  24
-	bzs BRANCH_97DD                 ; 97D3  8b08         If A = 0 branch fwd
-	ori (KEY_REPEAT),0xFF           ; 97D5  eb7b09ff     Set to FF. Repeat speed
+	bzs TERM_POLL_KEY_1             ; 97D3  8b08         no key all the time
+	ori (KEY_REPEAT),0xFF           ; 97D5  eb7b09ff     auto-repeat: again after 64 calls
 	ldi a,0xC0                      ; 97D9  b5c0
-	bch BRANCH_97FD                 ; 97DB  8e20         Unconditional fwd branch, exiting
-BRANCH_97DD:
-	ori (KEY_LAST),0xFF             ; 97DD  eb7b0fff     Set to FF, Last pressed key code
-	rtn                             ; 97E1  9a           FF = No key pressed?
-BRANCH_97E2:
-	lda (KEY_LAST)                  ; 97E2  a57b0f       Last pressed key code
-	inc a                           ; 97E5  dd
-	bzr SUB_9802                    ; 97E6  891a         Resets last pressed key register and repeat speed.
+	bch TERM_POLL_KEY_3             ; 97DB  8e20
+TERM_POLL_KEY_1:
+	ori (KEY_LAST),0xFF             ; 97DD  eb7b0fff     ready for a new key; C = 1 from 97CC
+	rtn                             ; 97E1  9a
+TERM_POLL_KEY_2:
+	lda (KEY_LAST)                  ; 97E2  a57b0f
+	inc a                           ; 97E5  dd           FF: ready for a new key?
+	bzr TERM_KEY_RESET              ; 97E6  891a         no: all keys must be up first
 	lda ul                          ; 97E8  24
-	bzs BRANCH_980F                 ; 97E9  8b24         If A = 0, exiting
-	sta (KEY_LAST)                  ; 97EB  ae7b0f       Last pressed key code
-	sjp SUB_9811                    ; 97EE  be9811       A = 0E or keypress from RS232
-	cpa (KEY_LAST)                  ; 97F1  a77b0f       Last pressed key code
-	bzr SUB_9802                    ; 97F4  890c         Resets last pressed key register and repeat speed.
-	ldi a,0xFD                      ; 97F6  b5fd
-	sta (KEY_REPEAT)                ; 97F8  ae7b09       Repeat speed
+	bzs TERM_KEY_RESET_1            ; 97E9  8b24         no key
+	sta (KEY_LAST)                  ; 97EB  ae7b0f
+	sjp TERM_READ_KEYS              ; 97EE  be9811       second scan
+	cpa (KEY_LAST)                  ; 97F1  a77b0f
+	bzr TERM_KEY_RESET              ; 97F4  890c         not the same: bounced
+	ldi a,0xFD                      ; 97F6  b5fd         first repetition after 3 * 256 calls
+	sta (KEY_REPEAT)                ; 97F8  ae7b09
 	ldi a,0x00                      ; 97FB  b500
-BRANCH_97FD:
-	sta (CE158_7B08)                ; 97FD  ae7b08       Undefined
-	rec                             ; 9800  f9           Reset Carry Flag
+TERM_POLL_KEY_3:
+	sta (CE158_7B08)                ; 97FD  ae7b08
+	rec                             ; 9800  f9           C = 0: key accepted
 	rtn                             ; 9801  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9802 - Resets last pressed key register and repeat speed
-; Branched to from 97E6, 97F4,
-; Called from 8ECA, 903E, 91F0, 998D, 9B60
-; Arguments:
-; Output:
-; RegMod: A
+; $9802 - Forgets the key: a new one counts only after all keys were up
+; KEY_LAST := 00 (no key) and the counter 7B09/7B08 := FFE0, so TERM_POLL_KEY reports
+; "ready" after 32 calls without a key.  It ends with C = 1 = no key and is also the
+; exit of TERM_POLL_KEY.
+;
+;   Entry parameters: None
+; Modified registers: KEY_LAST = 00, 7B08 = E0, KEY_REPEAT = FF, A = E0, C = 1; UL is kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9802:
-	ani (KEY_LAST),0x00             ; 9802  e97b0f00     clear last pressed key code
-	ldi a,0xE0                      ; 9806  b5e0
-	sta (CE158_7B08)                ; 9808  ae7b08       Undefined
-	ori (KEY_REPEAT),0xFF           ; 980B  eb7b09ff     Set Repeat speed to FF
-BRANCH_980F:
-	sec                             ; 980F  fb           Set Carry Flag
+TERM_KEY_RESET:
+	ani (KEY_LAST),0x00             ; 9802  e97b0f00     00: no key, but not ready yet (FF)
+	ldi a,0xE0                      ; 9806  b5e0         20H more calls to the overflow
+	sta (CE158_7B08)                ; 9808  ae7b08
+	ori (KEY_REPEAT),0xFF           ; 980B  eb7b09ff
+TERM_KEY_RESET_1:
+	sec                             ; 980F  fb           no key
 	rtn                             ; 9810  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9811 - Called from 97BD, 97EE
-; Convert charecter from RS232 to keypress code on PC-1500
-; Arguments:
-; Output:
-; RegMod: X, A = 0E or keypress from RS232
+; $9811 - Terminal program: scans the keyboard once
+; The 8 strobe lines are port A of the LH5811: one at a time is an output at 0.  IN0-IN7
+; are read with ITA, a pressed key gives a 0.  Key number = 8 * strobe line + (7 - input),
+; the code stands at FE80 + number.  The first key found counts; BREAK goes before all.
+;
+;   Entry parameters: None
+; Modified registers: A = key code as in the layout table, 00 none, 0E BREAK;
+;                     X-Reg = FE80 + key number if a key was found
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9811:
-	ldi xl,0x77                     ; 9811  4a77
-	ani #(PC1500_PRT_B_DIR),0x7F    ; 9813  fde9f00d7f   Clear Bit 7
-	ldi a,0x01                      ; 9818  b501
-BRANCH_981A:
-	sta #(PC1500_PRT_A_DIR)         ; 981A  fdaef00c     Bit 0 Write. DTR
-	ani #(PC1500_PRT_A),0x00        ; 981E  fde9f00e00   Set DTR to zero
-	sta xh                          ; 9823  08           1st XH = 1, 2nd XH = 2
-	ldi a,0x08                      ; 9824  b508         1st round X = 0177,
-	adr x                           ; 9826  fdca         X = X + A + Carry, 1st X = 017F, 2nd X = 0287
-	ita                             ; 9828  fdba         A = Input port IN0-IN7
-	inc a                           ; 982A  dd           No flag change w/16bit register
-	bzr BRANCH_9833                 ; 982B  8906         If A was != 00 branch fwd (we rxd actual charecter)
-	lda xh                          ; 982D  84           1st round A = 01
-	shl                             ; 982E  d9           A = A << 1, 1st round A = 2
-	bcr BRANCH_981A                 ; 982F  9117         If Bit 7 was not set, jump back. Done after 255 reads?
-	bch BRANCH_983B                 ; 9831  8e08         Unconditional branch fwd
-BRANCH_9833:
-	dec a                           ; 9833  df           DEC to get original A back
-BRANCH_9834:
-	inc xl                          ; 9834  40           1st round X = 0180. 2nd X = 0288
-	shl                             ; 9835  d9           A = A << 1.       A << 1 = 60
-	bcs BRANCH_9834                 ; 9836  9304         If Bit 7 was set branch back, move to next char in table?
-	ldi xh,0xFE                     ; 9838  48fe
-	lda (x)                         ; 983A  05           A = (X). X = FE80 is start of normal keybaord table
-BRANCH_983B:
-	bii #(PC1500_PRT_B),0x80        ; 983B  fdedf00f80   Bit 7 = Busy
-	bzs BRANCH_9844                 ; 9840  8b02         If Bit 7 was not set
-	ldi a,0x0E                      ; 9842  b50e
-BRANCH_9844:
+TERM_READ_KEYS:
+	ldi xl,0x77                     ; 9811  4a77         XL + 8 = number of the line's keys + 7F
+	ani #(PC1500_PRT_B_DIR),0x7F    ; 9813  fde9f00d7f   PB7 (ON/BREAK key) is an input
+	ldi a,0x01                      ; 9818  b501         strobe line PA0
+TERM_READ_KEYS_1:
+	sta #(PC1500_PRT_A_DIR)         ; 981A  fdaef00c     only this line is an output ...
+	ani #(PC1500_PRT_A),0x00        ; 981E  fde9f00e00   ... and low
+	sta xh                          ; 9823  08           XH := mask of the line
+	ldi a,0x08                      ; 9824  b508
+	adr x                           ; 9826  fdca         8 keys per line
+	ita                             ; 9828  fdba         IN0-IN7, 0 = key pressed
+	inc a                           ; 982A  dd           FF: no key on this line
+	bzr TERM_READ_KEYS_2            ; 982B  8906
+	lda xh                          ; 982D  84           next line
+	shl                             ; 982E  d9
+	bcr TERM_READ_KEYS_1            ; 982F  9117         until b7 has been shifted out
+	bch TERM_READ_KEYS_4            ; 9831  8e08         no key at all: A = 00
+TERM_READ_KEYS_2:
+	dec a                           ; 9833  df
+TERM_READ_KEYS_3:
+	inc xl                          ; 9834  40           count the 1 bits from b7 down
+	shl                             ; 9835  d9
+	bcs TERM_READ_KEYS_3            ; 9836  9304         until the first 0: the key
+	ldi xh,0xFE                     ; 9838  48fe         FE80: table of the keyboard layout
+	lda (x)                         ; 983A  05
+TERM_READ_KEYS_4:
+	bii #(PC1500_PRT_B),0x80        ; 983B  fdedf00f80   PB7: ON/BREAK pressed?
+	bzs TERM_READ_KEYS_5            ; 9840  8b02
+	ldi a,0x0E                      ; 9842  b50e         yes: code 0E
+TERM_READ_KEYS_5:
 	rtn                             ; 9844  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9845 - SUB_9845, Called from 90B8, 92D6, 9476
-; Arguments 90B8:XL = D8, 92D6:XL = B0, 9476:XL = B0
-; Shifts display left one charecter
-; Arguments:
-; Output:
-; RegMod: X, U, A
+; $9845 - Terminal program: takes the first character out of a 40 byte queue
+; The other 39 bytes move down by one.  The caller lowers the end of the queue (78B2 or
+; 78B3) itself, and switches the interrupts off for the receive queue.
+;
+;   Entry parameters: XL = D8 send queue (7BD8-7BFF), B0 receive queue (7BB0-7BD7)
+; Modified registers: A = UH = the character; UL = FF, X-Reg, Y-Reg
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9845:
-	ldi xh,0x7B                     ; 9845  487b         X = 7BD8 or X = 7BB0
-	stx y                           ; 9847  fd5a         7BD8 = INPUT_BUFF_B40, 7BB0 = INPUT_BUFF_B0
-	lin x                           ; 9849  45           A = (X) then INC X. A is 1st charecter
-	sta uh                          ; 984A  28           UH = A = INPUT_BUFF_B40 or B0
-	ldi ul,0x26                     ; 984B  6a26         UL is number of copy loops 38-0 + 1 above 40 decimal
-BRANCH_984D:
-	tin                             ; 984D  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_984D              ; 984E  8803         UL = UL - 1, loop back 'e' if Borrow Flag not set
-	lda uh                          ; 9850  a4           A is first copied value
+TERM_QUEUE_SHIFT:
+	ldi xh,0x7B                     ; 9845  487b
+	stx y                           ; 9847  fd5a
+	lin x                           ; 9849  45           the character
+	sta uh                          ; 984A  28
+	ldi ul,0x26                     ; 984B  6a26         39 bytes
+TERM_QUEUE_SHIFT_1:
+	tin                             ; 984D  f5
+	lop ul,TERM_QUEUE_SHIFT_1       ; 984E  8803
+	lda uh                          ; 9850  a4
 	rtn                             ; 9851  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9852 - SUB_9852, SUB_INPUT_NUM_ALT_E1:Called from 96E1, 96B4
-; Seems to be involved with editing a line
-; Arguments:
-; Output:
-; RegMod: Y, X, U
+; $9852 - Terminal program: rotates the text buffer so that the oldest character comes first
+; The buffer is a ring in free memory:
+;   78A0 = first byte, 78A2 = length, 78A4 = last byte
+;   78A6 = oldest character, 78A8 = newest character, 78A8 b7 = 1: buffer empty
+;   78BA = first character since the last resume
+; Every byte moves down by (78A6) - (78A0), in place: from a start position the bytes
+; are moved along until the start comes round again, then the next start is taken.  It
+; ends when as many bytes have been moved as the buffer has.
+;
+;   Entry parameters: None
+; Modified registers: 78A6 = (78A0), 78A8 and 78BA moved along; 787C, 787D, 78BD,
+;                     A, X-Reg, Y-Reg = distance, U-Reg
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9852:
-	vej 0xF4                        ; 9852  f4           Loads U-Reg with 16-bit value from address of (SRCH_ADD_H). SEARCH ADDRESS
+TERM_BUF_ROTATE:
+	vej 0xF4                        ; 9852  f4           U := oldest character
 	.dw SRCH_ADD_H                  ; 9853  78a6
-	vej 0xCC                        ; 9855  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
+	vej 0xCC                        ; 9855  cc           X := start of the buffer
 	.db 0xA0                        ; 9856  a0
-	sjp U_MINUS_X                   ; 9857  bedfe2       U = U - X, When upper limit occurs: C=0 and UH=16
-	sta yh                          ; 985A  18
+	sjp U_MINUS_X                   ; 9857  bedfe2
+	sta yh                          ; 985A  18           Y := distance to move
 	lda ul                          ; 985B  24
 	sta yl                          ; 985C  1a
-	vej 0xCA                        ; 985D  ca           Transfers X to 78(A6), 78(A7). SEARCH ADDRESS
+	vej 0xCA                        ; 985D  ca           the oldest is at the start from now on
 	.db 0xA6                        ; 985E  a6
-	vej 0xF4                        ; 985F  f4           Loads U-Reg with 16-bit value from address of (78A2). PREVIOUS LINE
+	vej 0xF4                        ; 985F  f4           U := number of bytes to move
 	.dw PREV_LINE_H                 ; 9860  78a2
-	dec x                           ; 9862  46           X = X - 1, account for INC below?
-BRANCH_9863:
-	inc x                           ; 9863  44           X = X + 1
+	dec x                           ; 9862  46
+
+
+
+;------------------------------------------------------------------------------
+; $9863 - Next start position
+;------------------------------------------------------------------------------
+TERM_BUF_ROTATE_1:
+	inc x                           ; 9863  44
 	lda xh                          ; 9864  84
-	sta (CURSOR_BLNK)               ; 9865  ae787c       BLINK
+	sta (CURSOR_BLNK)               ; 9865  ae787c       787C, 787D := start position
 	lda xl                          ; 9868  04
-	sta (BLNKD_CHAR_CODE)           ; 9869  ae787d       Character code to be blinked
-	lda (x)                         ; 986C  05           X = PREVIOUS ADDRESS?
-	sta (ON_ERR_TOP_L)              ; 986D  ae78bd       ON ERROR TOP (L)
-	bch BRANCH_988D                 ; 9870  8e1b         Unconditional fwd branch:
-BRANCH_9872:
-	sjp SUB_98A5                    ; 9872  be98a5       X = X - Y with perhaps some offset from PREVIOUS LINE
+	sta (BLNKD_CHAR_CODE)           ; 9869  ae787d
+	lda (x)                         ; 986C  05
+	sta (ON_ERR_TOP_L)              ; 986D  ae78bd       78BD := byte on the move
+	bch TERM_BUF_ROTATE_3           ; 9870  8e1b
+
+
+
+;------------------------------------------------------------------------------
+; $9872 - Put the byte on the move in its place and pick up what was there
+;------------------------------------------------------------------------------
+TERM_BUF_ROTATE_2:
+	sjp TERM_BUF_MINUS              ; 9872  be98a5       X := new place of this byte
 	lda (x)                         ; 9875  05
 	psh a                           ; 9876  fdc8
-	lda (ON_ERR_TOP_L)              ; 9878  a578bd       ON ERROR TOP (L)
+	lda (ON_ERR_TOP_L)              ; 9878  a578bd
 	sta (x)                         ; 987B  0e
 	pop a                           ; 987C  fd8a
-	sta (ON_ERR_TOP_L)              ; 987E  ae78bd       ON ERROR TOP (L)
+	sta (ON_ERR_TOP_L)              ; 987E  ae78bd       the next byte on the move
 	lda xl                          ; 9881  04
-	cpa (BLNKD_CHAR_CODE)           ; 9882  a7787d       Character code to be blinked
-	bzr BRANCH_988D                 ; 9885  8906         If XL!= (BLNKD_CHAR_CODE) branch fwd
+	cpa (BLNKD_CHAR_CODE)           ; 9882  a7787d       back at the start position?
+	bzr TERM_BUF_ROTATE_3           ; 9885  8906
 	lda xh                          ; 9887  84
-	cpa (CURSOR_BLNK)               ; 9888  a7787c       BLINK
-	bzs BRANCH_9863                 ; 988B  9b2a         If XH != (CURSOR_BLNK) branch back
-BRANCH_988D:
-	lop ul,BRANCH_9872              ; 988D  881d         UL = UL - 1, loop back e if Borrow Flag not set
+	cpa (CURSOR_BLNK)               ; 9888  a7787c
+	bzs TERM_BUF_ROTATE_1           ; 988B  9b2a         yes: go on with the next one
+TERM_BUF_ROTATE_3:
+	lop ul,TERM_BUF_ROTATE_2        ; 988D  881d         all bytes moved?
 	dec uh                          ; 988F  fd62
-	bcs BRANCH_9872                 ; 9891  9321         If carry set branch back
-	vej 0xCC                        ; 9893  cc           Load X with SRCH_LINE_H, SRCH_LINE_L. SEARCH LINE (H) (L)
+	bcs TERM_BUF_ROTATE_2           ; 9891  9321
+
+; The pointers move with their characters
+	vej 0xCC                        ; 9893  cc           78A8: newest character
 	.db 0xA8                        ; 9894  a8
-	shl                             ; 9895  d9           A = A << 1
-	bcs BRANCH_98A4                 ; 9896  830c         If Bit 7 shifted out
-	sjp SUB_98A5                    ; 9898  be98a5       X = X - Y with perhaps some offset from PREVIOUS LINE
-	vej 0xCA                        ; 989B  ca           Transfers X to SRCH_LINE_H, SRCH_LINE_L SEARCH LINE (H) (L)
+	shl                             ; 9895  d9           A = (78A8): b7 = buffer empty?
+	bcs TERM_BUF_ROTATE_4           ; 9896  830c         yes: 78A8 and 78BA stay
+	sjp TERM_BUF_MINUS              ; 9898  be98a5
+	vej 0xCA                        ; 989B  ca
 	.db 0xA8                        ; 989C  a8
-	vej 0xCC                        ; 989D  cc           Load X with ON_ERR_LINE_H, ON_ERR_LINE_L. ON ERROR LINE (H) (L)
+	vej 0xCC                        ; 989D  cc           78BA: start of the new text
 	.db 0xBA                        ; 989E  ba
-	sjp SUB_98A5                    ; 989F  be98a5       X = X - Y with perhaps some offset from PREVIOUS LINE
-	vej 0xCA                        ; 98A2  ca           Transfers X to ON_ERR_LINE_H, ON_ERR_LINE_L ON ERROR LINE (H) (L)
+	sjp TERM_BUF_MINUS              ; 989F  be98a5
+	vej 0xCA                        ; 98A2  ca
 	.db 0xBA                        ; 98A3  ba
-BRANCH_98A4:
+TERM_BUF_ROTATE_4:
 	rtn                             ; 98A4  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $98A5 - SUB_98A5, Called from SUB_9852:9872,9898, 989F
-; Maybe adjusting line poiners for BASIC?
-; XH = XH - YH, XL = XL - YL or XH = XH - YH + PREVIOUS LINE (H), XL = XL - YL + PREVIOUS LINE (L)
-; X = X - Y with perhaps some offset from PREVIOUS LINE
-; Arguments:
-; Output:
-; RegMod: A, X
+; $98A5 - Terminal program: X := X - Y inside the text buffer
+; Below the start of the buffer it goes on from the end.
+;
+;   Entry parameters: X-Reg -> byte of the buffer, Y-Reg = distance, less than its length
+; Modified registers: X-Reg, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_98A5:
-	sec                             ; 98A5  fb           Set Carry Flag
+TERM_BUF_MINUS:
+	sec                             ; 98A5  fb
 	lda xl                          ; 98A6  04
-BRANCH_98A7:
-	sbc yl                          ; 98A7  10           A = A - YL
-	sta xl                          ; 98A8  0a           XL = XL - YL
+TERM_BUF_MINUS_1:
+	sbc yl                          ; 98A7  10
+	sta xl                          ; 98A8  0a
 	lda xh                          ; 98A9  84
-	sbc yh                          ; 98AA  90           A = A - YH
-	sta xh                          ; 98AB  08           XH = XH - YH. i.e. X = X - Y
-	bcr BRANCH_98B8                 ; 98AC  810a         If we did not go negative, skip to exit
-	lda xl                          ; 98AE  04           This part does nothing but set carry
-	sbc (PREV_ADD_L)                ; 98AF  a178a1       A = A - (PREV_ADD_L). PREVIOUS ADDRESS (L)
+	sbc yh                          ; 98AA  90
+	sta xh                          ; 98AB  08
+	bcr TERM_BUF_MINUS_2            ; 98AC  810a         borrow: below the start in any case
+	lda xl                          ; 98AE  04           X compared with the start (78A0)
+	sbc (PREV_ADD_L)                ; 98AF  a178a1
 	lda xh                          ; 98B2  84
-	sbc (PREV_ADD_H)                ; 98B3  a178a0       A = A - (PREV_ADD_H). PREVIOUS ADDRESS (H)
-	bcs BRANCH_98C2                 ; 98B6  830a         If carry set, error so branch to exit
-BRANCH_98B8:
-	lda (PREV_LINE_L)               ; 98B8  a578a3       PREVIOUS LINE (L)
-	adc xl                          ; 98BB  02           A = A + XL
-	sta xl                          ; 98BC  0a           XL = XL + (PREV_LINE_L). XL = XL - YL + PREVIOUS LINE (L)
-	lda (PREV_LINE_H)               ; 98BD  a578a2       PREVIOUS LINE (H)
-	adc xh                          ; 98C0  82           A = A + XH
-	sta xh                          ; 98C1  08           XH = XH + (PREV_LINE_H). XH = XH - YH + PREVIOUS LINE (H)
-BRANCH_98C2:
+	sbc (PREV_ADD_H)                ; 98B3  a178a0
+	bcs TERM_BUF_MINUS_3            ; 98B6  830a         not below it: done
+TERM_BUF_MINUS_2:
+	lda (PREV_LINE_L)               ; 98B8  a578a3       C = 0: X + length (78A2)
+	adc xl                          ; 98BB  02
+	sta xl                          ; 98BC  0a
+	lda (PREV_LINE_H)               ; 98BD  a578a2
+	adc xh                          ; 98C0  82
+	sta xh                          ; 98C1  08
+TERM_BUF_MINUS_3:
 	rtn                             ; 98C2  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $98C3 - Called from 944B
-; Converts a value in AR-X to BCD for display
-; Arguments:
-; Output:
-; RegMod: X, Y, A
+; $98C3 - Terminal program: writes the character pattern at 7A00 into the display
+;
+;   Entry parameters: 787E/787F = matrix address, UL = number of columns - 1
+; Modified registers: X-Reg -> next column, Y-Reg, UL = FF, UH, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_98C3:
-	lda (CURS_POS_NBUF_L)           ; 98C3  a5787f       Blink cursor position (L)
+TERM_PUT_GLYPH:
+	lda (CURS_POS_NBUF_L)           ; 98C3  a5787f
 	sta xl                          ; 98C6  0a
-	lda (CURS_POS_NBUF_H)           ; 98C7  a5787e       Blink cursor position (H)
+	lda (CURS_POS_NBUF_H)           ; 98C7  a5787e
 	sta xh                          ; 98CA  08
-	ldi yl,lo(ARX)                  ; 98CB  5a00
-	ldi yh,hi(ARX)                  ; 98CD  587a         Y = 7A00, ARC
-	bch BRANCH_9906                 ; 98CF  8e35         Unconditional fwd branch
+	ldi yl,lo(ARX)                  ; 98CB  5a00         Y -> pattern
+	ldi yh,hi(ARX)                  ; 98CD  587a
+	bch TERM_PUT_CURSOR_2           ; 98CF  8e35
 
 
 
 ;------------------------------------------------------------------------------
-; $98D1 - SEPERATOR_98D1 - Unused space on original ROM
-; Used for extended SETDEV for BPD command
+; $98D1 - Not used
 ;------------------------------------------------------------------------------
-SEPARATOR_98D1:
+FILLER_98D1:
 	.db 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00 ; 98D1
 	.db 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00 ; 98D9
 	.db 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF ; 98E1
@@ -4608,966 +5642,1234 @@ SEPARATOR_98D1:
 
 
 ;------------------------------------------------------------------------------
-; $98E8 - Called from 936B, 95C0
-; Pulls bit patterns for charecters out of matrix for LCD?
-; Arguments:
-; Output:
-; RegMod: A, X, Y
+; $98E8 - Terminal program: clears the display and puts the cursor into the first column
+; The character that comes next will be the first one in the display.
+;
+;   Entry parameters: None
+; Modified registers: 78AA = place of the next character in the buffer, CURSOR_PTR = 0,
+;                     787E/787F = 7400; X-Reg, Y-Reg, U-Reg, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_98E8:
-	sjp SUB_9912                    ; 98E8  be9912       Manipulates PREVIOUS TOP and SEARCH LINE
-	sta (SRCH_TOP_H)                ; 98EB  ae78aa       SEARCH TOP (H)
+TERM_CLEAR_LCD:
+	sjp TERM_BUF_NEXT               ; 98E8  be9912       X := where the next character goes
+	sta (SRCH_TOP_H)                ; 98EB  ae78aa       78AA := first character displayed
 	lda xl                          ; 98EE  04
-	sta (SRCH_TOP_L)                ; 98EF  ae78ab       SEARCH TOP (L)
-	vej 0xF2                        ; 98F2  f2           deletes LCD display
-	sta (CURSOR_PTR)                ; 98F3  ae7875       CURSOR POINTER (0 to 155)
+	sta (SRCH_TOP_L)                ; 98EF  ae78ab
+	vej 0xF2                        ; 98F2  f2           clear the display, A = 00
+	sta (CURSOR_PTR)                ; 98F3  ae7875
 	sta xl                          ; 98F6  0a
-	sta (CURS_POS_NBUF_L)           ; 98F7  ae787f       Blink cursor position (L)
-	ldi a,0x74                      ; 98FA  b574
+	sta (CURS_POS_NBUF_L)           ; 98F7  ae787f
+	ldi a,0x74                      ; 98FA  b574         7400 = matrix address of column 0
 	sta xh                          ; 98FC  08
-SUB_98FD:
-	sta (CURS_POS_NBUF_H)           ; 98FD  ae787e       Blink cursor position (H)
-SUB_9900:
-	ldi yl,0xDB                     ; 9900  5adb
-	ldi yh,0xFD                     ; 9902  58fd         Y = FDDB, inside LCD charecter matrix
-BRANCH_9904:
-	ldi ul,0x04                     ; 9904  6a04         Loop counter
-BRANCH_9906:
-	lin y                           ; 9906  55           A = (Y). Then INC Y
-	vmj 0x88                        ; 9907  cd88         vector to F661: Converts AR-X to BCD (absolute) form
-	lop ul,BRANCH_9906              ; 9909  8805         Converts each byte passed to BCD, for display?
+
+
+
+;------------------------------------------------------------------------------
+; $98FD - Terminal program: shows the cursor '_'
+;
+;     Entry points: TERM_PUT_CURSOR_AT: also stores A in 787E, the high byte of the
+;                   display position; TERM_PUT_CURSOR: only shows it
+;   Entry parameters: X-Reg = matrix address, A = XH (first entry only)
+; Modified registers: X-Reg -> next column, Y-Reg, UL = FF, UH, A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_PUT_CURSOR_AT:
+	sta (CURS_POS_NBUF_H)           ; 98FD  ae787e
+TERM_PUT_CURSOR:
+	ldi yl,0xDB                     ; 9900  5adb         pattern of '_': CHARSET + 5 * (5F - 20)
+	ldi yh,0xFD                     ; 9902  58fd
+TERM_PUT_CURSOR_1:
+	ldi ul,0x04                     ; 9904  6a04         5 columns
+TERM_PUT_CURSOR_2:
+	lin y                           ; 9906  55
+	vmj 0x88                        ; 9907  cd88         (88) one column, X -> the next
+	lop ul,TERM_PUT_CURSOR_2        ; 9909  8805
 	rtn                             ; 990B  9a
-SUB_990C:
-	ldi yl,lo(CHARSET)              ; 990C  5aa0
-	ldi yh,hi(CHARSET)              ; 990E  58fc         Y = FCA0, beggining of LCD charecter matrix
-	bch BRANCH_9904                 ; 9910  9e0e         Unconditional back branch
 
 
 
 ;------------------------------------------------------------------------------
-; $9912 - Called from 9933, alt entries at 991D, 991E
-; If SEARCH_LINE & 80 > 0 then X = SEARCH_LINE, C=1, else
-; If SEARCH_LINE + 1 >= PREVIOUS_TOP then X = SEARCH_LINE, A = SEARCH_LINE_H, C = 0
-; If SEARCH_LINE < PREVIOUS_TOP then X = PREVIOUS_ADDRESS, C = 0
-; Arguments:
-; Output:
-; RegMod: A, X
+; $990C - Terminal program: writes 5 empty columns
+;
+;   Entry parameters: X-Reg = matrix address
+; Modified registers: X-Reg -> next column, Y-Reg, UL = FF, UH, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9912:
-	lda (SRCH_LINE_L)               ; 9912  a578a9       SEARCH LINE (L)
+TERM_PUT_SPACE:
+	ldi yl,lo(CHARSET)              ; 990C  5aa0         pattern of the space
+	ldi yh,hi(CHARSET)              ; 990E  58fc
+	bch TERM_PUT_CURSOR_1           ; 9910  9e0e
+
+
+
+;------------------------------------------------------------------------------
+; $9912 - Terminal program: X -> place for the next character in the text buffer
+; The entries TERM_BUF_INC and TERM_BUF_WRAP do the step for any position.
+;
+;     Entry points: TERM_BUF_NEXT: from the newest character (78A8);
+;                   TERM_BUF_INC: from X, C = 0;
+;                   TERM_BUF_WRAP: X has been increased already, C = 0
+; Modified registers: X-Reg, A = XH; C = 1: the buffer is empty (TERM_BUF_NEXT only),
+;                     X-Reg = start of the buffer
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_BUF_NEXT:
+	lda (SRCH_LINE_L)               ; 9912  a578a9       X := newest character
 	sta xl                          ; 9915  0a
-	lda (SRCH_LINE_H)               ; 9916  a578a8       SEARCH LINE (H)
+	lda (SRCH_LINE_H)               ; 9916  a578a8
 	sta xh                          ; 9919  08
-	shl                             ; 991A  d9           A = A << 1
-	bcs BRANCH_992A                 ; 991B  830d         If Bit 7 was set
-SUB_9912_ALT1:
+	shl                             ; 991A  d9           b7 = 1: no character yet
+	bcs TERM_BUF_WRAP_1             ; 991B  830d         yes: place = start of the buffer, C = 1
+TERM_BUF_INC:
 	inc x                           ; 991D  44
 
 
 
 ;------------------------------------------------------------------------------
-; $991E - if Called from 93D0. If X > PREVIOUS_TOP X=X, else X=PREVIOUS_ADDRESS, A=XH
+; $991E - Behind the last byte the buffer goes on at its start
 ;------------------------------------------------------------------------------
-SUB_9912_ALT2:
-	lda xl                          ; 991E  04           XL = (SEARCH LINE (L)) + 1
-	sbc (PREV_TOP_L)                ; 991F  a178a5       A = A - (PREV_TOP_L). PREVIOUS TOP (L)
+TERM_BUF_WRAP:
+	lda xl                          ; 991E  04           C = 0: X - 1 - (78A4), last byte
+	sbc (PREV_TOP_L)                ; 991F  a178a5
 	lda xh                          ; 9922  84
-	sbc (PREV_TOP_H)                ; 9923  a178a4       A = A - (PREV_TOP_H). PREVIOUS TOP (L)
-	lda xh                          ; 9926  84           Subtractions only to get carry set
-	bcr BRANCH_9932                 ; 9927  8109         Carry set by SBC above
-	rec                             ; 9929  f9           Reset Carry Flag
-BRANCH_992A:
-	lda (PREV_ADD_L)                ; 992A  a578a1       PREVIOUS ADDRESS (L)
+	sbc (PREV_TOP_H)                ; 9923  a178a4
+	lda xh                          ; 9926  84
+	bcr TERM_BUF_WRAP_2             ; 9927  8109         not behind the last byte
+	rec                             ; 9929  f9
+TERM_BUF_WRAP_1:
+	lda (PREV_ADD_L)                ; 992A  a578a1       78A0: start of the buffer
 	sta xl                          ; 992D  0a
-	lda (PREV_ADD_H)                ; 992E  a578a0       PREVIOUS ADDRESS (H)
+	lda (PREV_ADD_H)                ; 992E  a578a0
 	sta xh                          ; 9931  08
-BRANCH_9932:
+TERM_BUF_WRAP_2:
 	rtn                             ; 9932  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9933 - SUB_9933, Called from 947F
-; Seems to adjust SEARCH_LINE, SEARCH_ADDRESS, ON_ERROR_LINE
-; Arguments:
-; Output:
-; RegMod: A, X,
+; $9933 - Terminal program: makes room for one more character in the text buffer
+; If the buffer is full the oldest character is given up.
+;
+;   Entry parameters: None
+; Modified registers: X-Reg = (78A8) -> the place for the character, A; 78A6; U-Reg kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9933:
-	sjp SUB_9912                    ; 9933  be9912       X = SEARCH_LINE or SEARCH_LINE+1 or X = PREVIOUS_ADDRESS
-	lda xl                          ; 9936  04           Save the X returned from SUB_9912 to SEARCH_LINE
-	sta (SRCH_LINE_L)               ; 9937  ae78a9       SEARCH LINE (L)
+TERM_BUF_ADD:
+	sjp TERM_BUF_NEXT               ; 9933  be9912       X := next place
+	lda xl                          ; 9936  04           78A8 := newest character
+	sta (SRCH_LINE_L)               ; 9937  ae78a9
 	lda xh                          ; 993A  84
-	sta (SRCH_LINE_H)               ; 993B  ae78a8       SEARCH LINE (H)
-	bcs BRANCH_9974                 ; 993E  8334         Carry set in SUB_9912 if (SEARCH_LINE & 80 > 0)
-	psh u                           ; 9940  fda8         Save U
-	stx u                           ; 9942  fd6a         U = X
-	lda (SRCH_ADD_L)                ; 9944  a578a7       SEARCH ADDRESS (L)
+	sta (SRCH_LINE_H)               ; 993B  ae78a8
+	bcs TERM_BUF_ADD_2              ; 993E  8334         the first one: nothing to push out
+	psh u                           ; 9940  fda8
+	stx u                           ; 9942  fd6a
+	lda (SRCH_ADD_L)                ; 9944  a578a7       X := oldest character
 	sta xl                          ; 9947  0a
-	lda (SRCH_ADD_H)                ; 9948  a578a6       SEARCH ADDRESS (H)
+	lda (SRCH_ADD_H)                ; 9948  a578a6
 	sta xh                          ; 994B  08
-	cpa uh                          ; 994C  a6
-	bzr BRANCH_996F                 ; 994D  8920         If XH != UH branch fwd
-	lda xl                          ; 994F  04           XL = (SRCH_ADD_L)
+	cpa uh                          ; 994C  a6           is the new place that of the oldest one?
+	bzr TERM_BUF_ADD_1              ; 994D  8920
+	lda xl                          ; 994F  04
 	cpa ul                          ; 9950  26
-	bzr BRANCH_996F                 ; 9951  891c         If XL != UL branch fwd
-	rec                             ; 9953  f9           Reset Carry Flag
-	sjp SUB_9912_ALT1               ; 9954  be991d       If X > PREVIOUS_TOP X = X, else X = PREVIOUS_ADDRESS. A = XH
-	sta (SRCH_ADD_H)                ; 9957  ae78a6       A = XH. SEARCH ADDRESS (H)
+	bzr TERM_BUF_ADD_1              ; 9951  891c
+	rec                             ; 9953  f9
+	sjp TERM_BUF_INC                ; 9954  be991d       yes: the next one is the oldest now
+	sta (SRCH_ADD_H)                ; 9957  ae78a6       78A6
 	lda xl                          ; 995A  04
-	sta (SRCH_ADD_L)                ; 995B  ae78a7       SEARCH ADDRESS (L)
-	cpa ul                          ; 995E  26
-	bzr BRANCH_996F                 ; 995F  890e         If XL != UL branch fwd
-	lda (ON_ERR_LINE_H)             ; 9961  a578ba       ON ERROR LINE (H)
+	sta (SRCH_ADD_L)                ; 995B  ae78a7
+	cpa ul                          ; 995E  26           *** new oldest, not the place given up
+	bzr TERM_BUF_ADD_1              ; 995F  890e
+
+; Meant for the case that the start of the new text is the place given up: it moves on, too.
+; *** Reached only with a buffer of 1 + n * 256 bytes, see 995E.
+	lda (ON_ERR_LINE_H)             ; 9961  a578ba       78BA: high byte only
 	cpa uh                          ; 9964  a6
-	bzr BRANCH_996F                 ; 9965  8908         If A != UH branch fwd
+	bzr TERM_BUF_ADD_1              ; 9965  8908
 	lda xl                          ; 9967  04
-	sta (ON_ERR_LINE_L)             ; 9968  ae78bb       ON ERROR LINE (L)
+	sta (ON_ERR_LINE_L)             ; 9968  ae78bb
 	lda xh                          ; 996B  84
-	sta (ON_ERR_LINE_H)             ; 996C  ae78ba       ON ERROR LINE (H)
-BRANCH_996F:
-	ldx u                           ; 996F  fd28         X = U
+	sta (ON_ERR_LINE_H)             ; 996C  ae78ba
+TERM_BUF_ADD_1:
+	ldx u                           ; 996F  fd28         X := place for the character
 	pop u                           ; 9971  fd2a
 	rtn                             ; 9973  9a
-BRANCH_9974:
-	rec                             ; 9974  f9           Reset Carry Flag. Carry set on exit == Error?
+TERM_BUF_ADD_2:
+	rec                             ; 9974  f9
 	rtn                             ; 9975  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9976 - Called from 933C
-; A = 0, copies code from (SUB_7A50_#) 8684 + A to System RAM 7A50
-; First byte read from table is #bytes of code, second byte is LB of starting address of code
-; This copied code seems to move other code around
-; Arguments:
-; Output:
-; RegMod: X, UL
+; $9976 - Copies a routine for the other PV setting to 7A50
+; The header at 8684 + A has two bytes: length - 1 and the low byte of the address in
+; page 86.  Only called with A = 0: routine 8688, which fetches a character pattern from
+; the system ROM or the expansion (RPV) to 7A00.
+;
+;   Entry parameters: A = 0 (8688) or 2 (86A2, printer calls; not used in this way)
+; Modified registers: 7A50-..., X-Reg, UL = FF, A; Y-Reg and UH are kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9976:
+RAMCODE_COPY:
 	psh y                           ; 9976  fd98
-	ldi yl,0x50                     ; 9978  5a50         BASIC STACK 7A38
-	ldi yh,0x7A                     ; 997A  587a         Y = 7A50 BASIC STACK Byte 24
+	ldi yl,0x50                     ; 9978  5a50         Y := 7A50, inside the BASIC stack
+	ldi yh,0x7A                     ; 997A  587a
 	ldi xl,0x84                     ; 997C  4a84
-	ldi xh,0x86                     ; 997E  4886         X = 8684 = SUB_7A50_1_HDR
-	adr x                           ; 9980  fdca         X = X + A
-	lin x                           ; 9982  45           A = (X) then INC X. A = (8684) = 19
-	sta ul                          ; 9983  2a           UL = 19. # of bytes
-	lda (x)                         ; 9984  05           A = (8685) = 88
-	sta xl                          ; 9985  0a           X = 8688. X = #bytes, X + 1 = XL
-BRANCH_9986:
-	tin                             ; 9986  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_9986              ; 9987  8803         UL = UL - 1, loop back 'e' if Borrow Flag not set
+	ldi xh,0x86                     ; 997E  4886
+	adr x                           ; 9980  fdca         X -> header
+	lin x                           ; 9982  45
+	sta ul                          ; 9983  2a           length - 1
+	lda (x)                         ; 9984  05
+	sta xl                          ; 9985  0a           X -> routine
+RAMCODE_COPY_1:
+	tin                             ; 9986  f5
+	lop ul,RAMCODE_COPY_1           ; 9987  8803
 	pop y                           ; 9989  fd1a
 	rtn                             ; 998B  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $998C - 00 FF filles unused space
+; $998C - Not used
 ;------------------------------------------------------------------------------
-SEPARATOR_998C:
+FILLER_998C:
 	.db 0x00                        ; 998C  00
 
 
 
 ;------------------------------------------------------------------------------
-; $998D - Called from 8D70, SUB_8FC1:8F01
-; Branched to from 999F
-; Resets last pressed key register, repeat speed, LCD annunciators
-; Arguments:
-; Output:
-; RegMod: A
+; $998D - Terminal program, menus: waits for a key
+; SHIFT, SML and DEF are handled on the way; BREAK goes to the menu and does not return.
+;
+;   Entry parameters: None
+; Modified registers: A = key code as from KEY_DECODE; U-Reg, X-Reg; SHIFT and DEF off
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_998D:
-	sjp SUB_9802                    ; 998D  be9802       Resets last pressed key register and repeat speed.
-BRANCH_9990:
-	adi (CURS_CTRL),0x08            ; 9990  ef7b0e08     (CURS_CTRL) = (CURS_CTRL) + 08. Character to blink. Whay add 8? Alters C
-	sjp SUB_911E                    ; 9994  be911e       Exit if Carry clear, else wait until PC-1500 IF_REG IRQ and PB7 (Power Button) are clear before exit
-	sjp SUB_97BA                    ; 9997  be97ba       Changes last pressed key code and repeat speed?
-	bcs BRANCH_9990                 ; 999A  930c         Carry and UL = Last Pressed Key returend from above
-	sjp SUB_8FED                    ; 999C  be8fed       Seems to set LCD annuncitors, maybe for Terminal mode?
-	bzs SUB_998D                    ; 999F  9b14
-	lda ul                          ; 99A1  24           Where did UL come from?
-	sjp 0xE366                      ; 99A2  bee366       Part of Auto Power Off routine, does it use A?
-	ani (0x764E),0x7D               ; 99A5  e9764e7d     Clear bits 1 & 7. Bit 1 = (Shift)
+TERM_WAIT_KEY:
+	sjp TERM_KEY_RESET              ; 998D  be9802       a key held down does not count
+TERM_WAIT_KEY_1:
+	adi (CURS_CTRL),0x08            ; 9990  ef7b0e08     C = 1 every 32nd time
+	sjp TERM_BLANK                  ; 9994  be911e       counts those, see there
+	sjp TERM_POLL_KEY               ; 9997  be97ba       C = 0: UL = key, X -> its layout byte
+	bcs TERM_WAIT_KEY_1             ; 999A  930c         no key
+	sjp TERM_STATE_KEY              ; 999C  be8fed       SHIFT, SML, DEF (Z = 1), BREAK
+	bzs TERM_WAIT_KEY               ; 999F  9b14         done: wait for the next key
+	lda ul                          ; 99A1  24           not used: KEY_DECODE takes (X)
+	sjp KEY_DECODE                  ; 99A2  bee366       KEY_DECODE of the system ROM
+	ani (0x764E),0x7D               ; 99A5  e9764e7d     b1 SHIFT, b7 DEF off
 	rtn                             ; 99A9  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $99AA - SUB_9AE6 - Called from SUB_PRINT_NUM_ALT_E1:9245
-; Called by interrupt routine
-; Alt entry 99AA Called from SUB_PRINT_NUM_ALT_X1:9111
-; Arguments:
-; Output:
-; RegMod: A, Y
+; $99AA - Terminal program: takes a received character into the receive queue
+; Called in the main loop, and while the program is online also by the interrupt
+; entry 8013 through the hook 79FA.  XON, XOFF and SO/SI are used up here and do not
+; get into the queue.  Between SO and SI 80H is added to the characters (kana).
+; At the 35th character in the queue XOFF is sent, so that 5 more find room.
+;
+;   Entry parameters: None
+; Modified registers: 78B3 = new end of the queue, 78B0; A, Y-Reg
+;   Error conditions: framing or parity error: '?' is stored; queue full: the character
+;                     is lost; line inactive or battery low: nothing happens
 ;------------------------------------------------------------------------------
-SUB_99D6_ALT_E1:
-	ani #(CE158_IF_REG),0xFE        ; 99AA  fde9d00bfe   Clear Bit 0. CE-158 - IRQ input.
-	ani #(CE150_IF_REG),0xFE        ; 99AF  fde9b00bfe   Clear Bit 0. CE-150 - IRQ input.
-	lda (ERR_ADD_L)                 ; 99B4  a578b3       ERROR ADDRESS (L)
+TERM_RX_POLL:
+	ani #(CE158_IF_REG),0xFE        ; 99AA  fde9d00bfe   CE-158: forget the IRQ
+	ani #(CE150_IF_REG),0xFE        ; 99AF  fde9b00bfe   CE-150: the same
+	lda (ERR_ADD_L)                 ; 99B4  a578b3       end of the receive queue
 	sta yl                          ; 99B7  1a
-	ldi yh,0x7B                     ; 99B8  587b         Y = 7B##
-	rie                             ; 99BA  fdbe         Disable interrupts
-	sjp RXCOM                       ; 99BC  be81e6       Manipulates LPT/UART registers
-	sie                             ; 99BF  fd81         Enable interrupts
-	bcr BRANCH_9A54                 ; 99C1  8191         Carry set in RXCOM
-	bii a,0x40                      ; 99C3  bf40
-	bzs BRANCH_9A7C                 ; 99C5  8bb5         If Bit 6 set branch to RTN
-	ldi a,0x3F                      ; 99C7  b53f
-BRANCH_99C9:
-	cpi yl,0xD8                     ; 99C9  5ed8         YL = ERROR ADDRESS (L)
-	bcs BRANCH_9A00                 ; 99CB  8333         If Y >= D8
-	sin y                           ; 99CD  51           (Y) = A then INC Y
-	adi (ERR_ADD_L),0x01            ; 99CE  ef78b301     (ERR_ADD_L) = (ERR_ADD_L) + 1. ERROR ADDRESS (L)
-	cpi yl,0xD3                     ; 99D2  5ed3
-	bzr BRANCH_9A00                 ; 99D4  892a         If YL != D3
-SUB_99D6:
-	bii (BRK_TOP_H),0x80            ; 99D6  ed78b080     BREAK TOP (H)
-	bzs BRANCH_9A00                 ; 99DA  8b24         If Bit 7 was not set
-	bii (ERR_LINE_H),0x02           ; 99DC  ed78b402
-	bzs BRANCH_9A00                 ; 99E0  8b1e         If Bit 1 was not set
-	ldi a,0x13                      ; 99E2  b513
-	bch BRANCH_99FA                 ; 99E4  8e14         Unconditional fwd branch
-SUB_99E6:
-	bii (0x764E),0x01               ; 99E6  ed764e01     1 (Shift)
-	bzr BRANCH_9A00                 ; 99EA  8914         If Bit 0 was set
-SUB_99EC:
-	bii (ERR_LINE_H),0x02           ; 99EC  ed78b402
-	bzs BRANCH_9A00                 ; 99F0  8b0e         If Bit 1 was not set
-	bii (BRK_TOP_H),0x80            ; 99F2  ed78b080     BREAK TOP (H)
-	bzr BRANCH_9A00                 ; 99F6  8908         If Bit 7 was set
-	ldi a,0x11                      ; 99F8  b511
-BRANCH_99FA:
-	psh u                           ; 99FA  fda8         Save U
-	ldi uh,0x1F                     ; 99FC  681f
-	bch BRANCH_9A05                 ; 99FE  8e05         Unconditional branch fwd
-BRANCH_9A00:
+	ldi yh,0x7B                     ; 99B8  587b
+	rie                             ; 99BA  fdbe
+	sjp RXCOM                       ; 99BC  be81e6       a character?
+	sie                             ; 99BF  fd81
+	bcr TERM_RX_POLL_2              ; 99C1  8191         yes
+	bii a,0x40                      ; 99C3  bf40         b6: framing or parity error?
+	bzs TERM_RX_POLL_4              ; 99C5  8bb5         no: nothing came
+	ldi a,0x3F                      ; 99C7  b53f         '?' instead of the bad character
+TERM_RX_POLL_1:
+	cpi yl,0xD8                     ; 99C9  5ed8         room in the queue (7BB0-7BD7)?
+	bcs TERM_SEND_XON_2             ; 99CB  8333         no: the character is lost
+	sin y                           ; 99CD  51
+	adi (ERR_ADD_L),0x01            ; 99CE  ef78b301
+	cpi yl,0xD3                     ; 99D2  5ed3         35 characters now?
+	bzr TERM_SEND_XON_2             ; 99D4  892a         no: done
+
+
+
+;------------------------------------------------------------------------------
+; $99D6 - Terminal program: stops the other side with XOFF
+; Nothing is sent without the option XON/XOFF or if it has been stopped already.
+;
+;   Entry parameters: None
+; Modified registers: 78B0 b7 = 0 if XOFF went out; A
+;   Error conditions: as COM_SEND
+;------------------------------------------------------------------------------
+TERM_SEND_XOFF:
+	bii (BRK_TOP_H),0x80            ; 99D6  ed78b080     b7: the other side may send?
+	bzs TERM_SEND_XON_2             ; 99DA  8b24         no: it is stopped already
+	bii (ERR_LINE_H),0x02           ; 99DC  ed78b402     option XON/XOFF?
+	bzs TERM_SEND_XON_2             ; 99E0  8b1e
+	ldi a,0x13                      ; 99E2  b513         XOFF
+	bch TERM_SEND_XON_1             ; 99E4  8e14
+
+
+
+;------------------------------------------------------------------------------
+; $99E6 - Terminal program: lets the other side send again with XON
+; Nothing is sent without the option XON/XOFF or if it may send already.
+;
+;     Entry points: TERM_XON_IF_RUN: not while the display is stopped (BUSY);
+;                   TERM_SEND_XON: in any case
+; Modified registers: 78B0 b7 = 1 if XON went out, then as TERM_RX_POLL; A
+;   Error conditions: as COM_SEND
+;------------------------------------------------------------------------------
+TERM_XON_IF_RUN:
+	bii (0x764E),0x01               ; 99E6  ed764e01     BUSY: display stopped?
+	bzr TERM_SEND_XON_2             ; 99EA  8914
+TERM_SEND_XON:
+	bii (ERR_LINE_H),0x02           ; 99EC  ed78b402     option XON/XOFF?
+	bzs TERM_SEND_XON_2             ; 99F0  8b0e
+	bii (BRK_TOP_H),0x80            ; 99F2  ed78b080     b7: told already?
+	bzr TERM_SEND_XON_2             ; 99F6  8908
+	ldi a,0x11                      ; 99F8  b511         XON
+TERM_SEND_XON_1:
+	psh u                           ; 99FA  fda8
+	ldi uh,0x1F                     ; 99FC  681f         up to 32 tries
+	bch COM_SEND                    ; 99FE  8e05
+TERM_SEND_XON_2:
 	rtn                             ; 9A00  9a
-BRANCH_9A00_1:
-	psh u                           ; 9A01  fda8         Save U
+
+
+
+;------------------------------------------------------------------------------
+; $9A01 - Sends the character in A to the serial port, one try only
+; Not used, no reference in either bank.
+;
+;   Entry parameters: A = character
+; Modified registers: as COM_SEND
+;   Error conditions: as COM_SEND
+;------------------------------------------------------------------------------
+COM_SEND_ONCE:
+	psh u                           ; 9A01  fda8
 	ldi uh,0x00                     ; 9A03  6800
-BRANCH_9A05:
+
+
+
+;------------------------------------------------------------------------------
+; $9A05 - Sends the character in A to the serial port, for the terminal program
+; While the transmitter is busy it waits, BREAK ends that.  With a line inactive (CTS,
+; CD, DSR) it tries UH + 1 times; with UH = 0 a busy transmitter ends it, too.  With
+; XON/XOFF nothing is sent after an XOFF from the other side, not even XOFF or XON.  The
+; caller has pushed U, it is restored here.
+;
+;   Entry parameters: A = character, UH = number of further tries, old U on the stack
+; Modified registers: A = 00 sent; XOFF: A = 13, 78B0 b7 := 0; XON: 78B0 b7 := 1, goes on
+;                     in TERM_RX_POLL (A, Y-Reg)
+;   Error conditions: not sent: nothing tells the caller; battery low twice: message
+;                     and menu
+;------------------------------------------------------------------------------
+COM_SEND:
 	sta ul                          ; 9A05  2a
-	bii (ERR_LINE_H),0x02           ; 9A06  ed78b402
-	bzs BRANCH_9A12                 ; 9A0A  8b06         If Bit 1 was not set
-	bii (BRK_TOP_H),0x40            ; 9A0C  ed78b040     BREAK TOP (H)
-	bzr BRANCH_9A2F                 ; 9A10  891d         If Bit 6 was set
-BRANCH_9A12:
+	bii (ERR_LINE_H),0x02           ; 9A06  ed78b402     XON/XOFF?
+	bzs COM_SEND_1                  ; 9A0A  8b06
+	bii (BRK_TOP_H),0x40            ; 9A0C  ed78b040     b6: XOFF received?
+	bzr COM_SEND_3                  ; 9A10  891d         yes: do not send
+COM_SEND_1:
 	lda ul                          ; 9A12  24
-	sjp CHAR2COM                    ; 9A13  be81bc       Sends charecter to RS232 Port
-	bcr BRANCH_9A32                 ; 9A16  811a         Carry returned from sub
-	bii a,0x20                      ; 9A18  bf20
-	bzr BRANCH_9A4B                 ; 9A1A  892f         If Bit 5 was set
-	cpi uh,0x00                     ; 9A1C  6c00
-	bzs BRANCH_9A2F                 ; 9A1E  8b0f         If UH = 00
-	bii a,0x1C                      ; 9A20  bf1c
-	bzs BRANCH_9A28                 ; 9A22  8b04         If any Bits 2,3,4 not set
-	dec uh                          ; 9A24  fd62         UH = UH - 1
-	bcr BRANCH_9A2F                 ; 9A26  8107         If UH >= 0
-BRANCH_9A28:
-	bii #(PC1500_IF_REG),0x02       ; 9A28  fdedf00b02   PB7 interrupt flag, Power Button
-	bzs BRANCH_9A12                 ; 9A2D  9b1d         If Bit 1 was not set
-BRANCH_9A2F:
+	sjp CHAR2COM                    ; 9A13  be81bc       C = 0: sent
+	bcr COM_SEND_4                  ; 9A16  811a
+	bii a,0x20                      ; 9A18  bf20         b5: battery low
+	bzr COM_SEND_7                  ; 9A1A  892f
+	cpi uh,0x00                     ; 9A1C  6c00         only one try?
+	bzs COM_SEND_3                  ; 9A1E  8b0f
+	bii a,0x1C                      ; 9A20  bf1c         CTS, CD or DSR inactive?
+	bzs COM_SEND_2                  ; 9A22  8b04         no: transmitter busy, wait
+	dec uh                          ; 9A24  fd62         yes: count the tries
+	bcr COM_SEND_3                  ; 9A26  8107
+COM_SEND_2:
+	bii #(PC1500_IF_REG),0x02       ; 9A28  fdedf00b02   BREAK pressed?
+	bzs COM_SEND_1                  ; 9A2D  9b1d         no: again
+COM_SEND_3:
 	pop u                           ; 9A2F  fd2a
 	rtn                             ; 9A31  9a
-BRANCH_9A32:
+
+
+
+;------------------------------------------------------------------------------
+; $9A32 - Sent
+;------------------------------------------------------------------------------
+COM_SEND_4:
 	lda ul                          ; 9A32  24
 	pop u                           ; 9A33  fd2a
-	cpi a,0x13                      ; 9A35  b713
-	bzr BRANCH_9A3E                 ; 9A37  8905         If A != 13
-	ani (BRK_TOP_H),0x7F            ; 9A39  e978b07f     BREAK TOP (H)
+	cpi a,0x13                      ; 9A35  b713         XOFF?
+	bzr COM_SEND_5                  ; 9A37  8905
+	ani (BRK_TOP_H),0x7F            ; 9A39  e978b07f     yes: the other side is stopped
 	rtn                             ; 9A3D  9a
-BRANCH_9A3E:
-	cpi a,0x11                      ; 9A3E  b711
-	bzr BRANCH_9A48                 ; 9A40  8906         If A != 11
-	ori (BRK_TOP_H),0x80            ; 9A42  eb78b080     BREAK TOP (H)
-	bch SUB_99D6_ALT_E1             ; 9A46  9e9e         Unconditional back branch
-BRANCH_9A48:
+COM_SEND_5:
+	cpi a,0x11                      ; 9A3E  b711         XON?
+	bzr COM_SEND_6                  ; 9A40  8906
+	ori (BRK_TOP_H),0x80            ; 9A42  eb78b080     yes: it may send ...
+	bch TERM_RX_POLL                ; 9A46  9e9e         ... look whether it does already
+COM_SEND_6:
 	ldi a,0x00                      ; 9A48  b500
 	rtn                             ; 9A4A  9a
-BRANCH_9A4B:
-	adi (OUTSTAT_REG),0x80          ; 9A4B  ef785080     (OUTSTAT_REG) = (OUTSTAT_REG) + 80
-	bcr BRANCH_9A12                 ; 9A4F  913f         If (OUTSTAT_REG) was < 7F
-	jmp JMP_8CFD                    ; 9A51  ba8cfd       Resets CE-150, LCD annuncuiators, jumps to new code
-BRANCH_9A54:
+
+
+
+;------------------------------------------------------------------------------
+; $9A4B - Battery low
+;------------------------------------------------------------------------------
+COM_SEND_7:
+	adi (OUTSTAT_REG),0x80          ; 9A4B  ef785080     counts in b7: C = 1 the second time
+	bcr COM_SEND_1                  ; 9A4F  913f
+	jmp TERM_LOW_BATTERY            ; 9A51  ba8cfd       LOW BATTERY message, menu
+
+
+
+;------------------------------------------------------------------------------
+; $9A54 - TERM_RX_POLL, continued: a character has come
+;------------------------------------------------------------------------------
+TERM_RX_POLL_2:
 	cpi a,0x20                      ; 9A54  b720
-	bcr BRANCH_9A6E                 ; 9A56  8116         If A < 20
-	bzs BRANCH_99C9                 ; 9A58  9b91         If A = 20
+	bcr TERM_RX_POLL_3              ; 9A56  8116         control code
+	bzs TERM_RX_POLL_1              ; 9A58  9b91         space: as it is
 	cpi a,0x7F                      ; 9A5A  b77f
-	bzs BRANCH_99C9                 ; 9A5C  9b95         If A = 7F
-	bii (BRK_TOP_H),0x08            ; 9A5E  ed78b008     BREAK TOP (H)
-	bzs BRANCH_99C9                 ; 9A62  9b9b         If Bit 3 was not set
-	bii (BRK_TOP_H),0x10            ; 9A64  ed78b010     BREAK TOP (H)
-	bzs BRANCH_99C9                 ; 9A68  9ba1         If Bit 4 was not set
-	ori a,0x80                      ; 9A6A  bb80         Set bit 7
-	bch BRANCH_99C9                 ; 9A6C  9ea5         Unconditional back branch
-BRANCH_9A6E:
-	cpi a,0x13                      ; 9A6E  b713
-	bzr BRANCH_9A7D                 ; 9A70  890b         If A != 13
-	bii (ERR_LINE_H),0x02           ; 9A72  ed78b402
-	bzs BRANCH_9A81                 ; 9A76  8b09         If Bit 1 was not set
-	ori (BRK_TOP_H),0x40            ; 9A78  eb78b040     Set Bit 6. BREAK TOP (H)
-BRANCH_9A7C:
+	bzs TERM_RX_POLL_1              ; 9A5C  9b95         DEL: as it is
+	bii (BRK_TOP_H),0x08            ; 9A5E  ed78b008     78B0 b3: SO/SI in use?
+	bzs TERM_RX_POLL_1              ; 9A62  9b9b
+	bii (BRK_TOP_H),0x10            ; 9A64  ed78b010     b4: shifted out?
+	bzs TERM_RX_POLL_1              ; 9A68  9ba1
+	ori a,0x80                      ; 9A6A  bb80         yes: kana
+	bch TERM_RX_POLL_1              ; 9A6C  9ea5
+
+
+
+;------------------------------------------------------------------------------
+; $9A6E - Control codes
+;------------------------------------------------------------------------------
+TERM_RX_POLL_3:
+	cpi a,0x13                      ; 9A6E  b713         XOFF?
+	bzr TERM_RX_POLL_5              ; 9A70  890b
+	bii (ERR_LINE_H),0x02           ; 9A72  ed78b402     option XON/XOFF?
+	bzs TERM_RX_POLL_6              ; 9A76  8b09         no: drop it
+	ori (BRK_TOP_H),0x40            ; 9A78  eb78b040     78B0 b6: we must not send
+TERM_RX_POLL_4:
 	rtn                             ; 9A7C  9a
-BRANCH_9A7D:
-	cpi a,0x11                      ; 9A7D  b711
-	bzr BRANCH_9A86                 ; 9A7F  8905         If A != 11
-BRANCH_9A81:
-	ani (BRK_TOP_H),0xBF            ; 9A81  e978b0bf     Clear bit 6. BREAK TOP (H)
+TERM_RX_POLL_5:
+	cpi a,0x11                      ; 9A7D  b711         XON?
+	bzr TERM_RX_POLL_7              ; 9A7F  8905
+TERM_RX_POLL_6:
+	ani (BRK_TOP_H),0xBF            ; 9A81  e978b0bf     we may send
 	rtn                             ; 9A85  9a
-BRANCH_9A86:
-	bii (BRK_TOP_H),0x08            ; 9A86  ed78b008     BREAK TOP (H)
-	bzs BRANCH_99C9                 ; 9A8A  9bc3         If Bit 7 was not set
-	cpi a,0x0E                      ; 9A8C  b70e
-	bzr BRANCH_9A95                 ; 9A8E  8905         If A != 0E
-	ori (BRK_TOP_H),0x10            ; 9A90  eb78b010     Set Bit 4. BREAK TOP (H)
+TERM_RX_POLL_7:
+	bii (BRK_TOP_H),0x08            ; 9A86  ed78b008     SO/SI in use?
+	bzs TERM_RX_POLL_1              ; 9A8A  9bc3         no: into the queue
+	cpi a,0x0E                      ; 9A8C  b70e         SO: shift out
+	bzr TERM_RX_POLL_8              ; 9A8E  8905
+	ori (BRK_TOP_H),0x10            ; 9A90  eb78b010
 	rtn                             ; 9A94  9a
-BRANCH_9A95:
-	cpi a,0x0F                      ; 9A95  b70f
-	bzr BRANCH_99C9                 ; 9A97  99d0         If A != 0F
-	ani (BRK_TOP_H),0xEF            ; 9A99  e978b0ef     Clear Bit 4. BREAK TOP (H)
+TERM_RX_POLL_8:
+	cpi a,0x0F                      ; 9A95  b70f         SI: shift in
+	bzr TERM_RX_POLL_1              ; 9A97  99d0         another code: into the queue
+	ani (BRK_TOP_H),0xEF            ; 9A99  e978b0ef
 	rtn                             ; 9A9D  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9A9E - Called from 9318, alt entry at 9B2C
-; Arguments A >=20 or A = 20 or A = 0D or A = 0A
-; X index to unknown table, no idea what X is
-; Arguments: A
-; Output:
-; RegMod: U, X
+; $9A9E - Terminal program: branches by the class of a character
+; Behind the call stand 8 distances, one per class:
+;   0 CR             3 plain character   6 ASCII character the PC-1500 shows otherwise
+;   1 0C             4 graphic column    7 space, also for 80-A0 and E0-FF
+;   2 other control  5 kana A1-DF
+; Codes from 80 on are kana if the machine has a kana character set (78BE, the saved
+; KATAFLAGS, = 0); otherwise they are class 4, the pattern of one display column.
+; Class 6 is ' [ \ ] ^ _ ` and, with 78B5 b7 = 1 (CE-150), also { | } and DEL.  For the
+; Centronics port (78B5 = C0 or more) they are all class 3: it has real ASCII.
+;
+;       Inline bytes: 8 distances; target = address of the distance + 1 + distance
+;   Entry parameters: A = character, 78B5 b7, b6 = output device
+; Modified registers: X-Reg = target address, A = UL = character (20 for class 7);
+;                     UH = index for class 6: 0 ', 1 [, 2 \, 3 ], 4 ^, 5 _, 6 `,
+;                     7 {, 8 |, 9 }, 0A DEL, else 00
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9A9E:
+TERM_CHAR_CLASS:
 	ldi uh,0x00                     ; 9A9E  6800
 	sta ul                          ; 9AA0  2a
-	cpi a,0x20                      ; 9AA1  b720         20 = Space
-	bcr BRANCH_9B00                 ; 9AA3  815b         If A < 20, non-printable ASCII
-	bzs BRANCH_9AC8                 ; 9AA5  8b21         If A = 20. 20 = Space
+	cpi a,0x20                      ; 9AA1  b720
+	bcr TERM_CHAR_CLASS_10          ; 9AA3  815b
+	bzs TERM_CHAR_CLASS_4           ; 9AA5  8b21
 	cpi a,0x80                      ; 9AA7  b780
-	bcr BRANCH_9ACC                 ; 9AA9  8121         If A < 80 . Printable ASCII
-	ldi a,0x04                      ; 9AAB  b504
-	bii (DATA_PTR_H),0xFF           ; 9AAD  ed78beff     Set Flags w/o changing reg. DATA POINTER (H)
-	bzr BRANCH_9ABC                 ; 9AB1  8909         If (DATA_PTR_H) was not zero
+	bcr TERM_CHAR_CLASS_5           ; 9AA9  8121
+	ldi a,0x04                      ; 9AAB  b504         class 4 ...
+	bii (DATA_PTR_H),0xFF           ; 9AAD  ed78beff     78BE: no kana character set?
+	bzr TERM_CHAR_CLASS_2           ; 9AB1  8909         yes
 	cpi ul,0xA1                     ; 9AB3  6ea1
-	bcr BRANCH_9AC6                 ; 9AB5  810f         If A < A1
+	bcr TERM_CHAR_CLASS_3           ; 9AB5  810f
 	cpi ul,0xE0                     ; 9AB7  6ee0
-	bcs BRANCH_9AC6                 ; 9AB9  830b         If A >= E0
-BRANCH_9ABB:
-	inc a                           ; 9ABB  dd           A = A + 1
-BRANCH_9ABC:
-	pop x                           ; 9ABC  fd0a         Where was X pushed to stack?
-	adr x                           ; 9ABE  fdca         X = X + A
-	lin x                           ; 9AC0  45           A = (X) then INC X
-	adr x                           ; 9AC1  fdca         X = X + A
-	lda ul                          ; 9AC3  24           What table is this using?
-	stx p                           ; 9AC4  fd5e         Save X to Program Counter ***JUMP
-BRANCH_9AC6:
-	ldi ul,0x20                     ; 9AC6  6a20
-BRANCH_9AC8:
-	ldi a,0x07                      ; 9AC8  b507
-	bch BRANCH_9ABC                 ; 9ACA  9e10         Unconditional back branch
-BRANCH_9ACC:
-	lda (ERR_LINE_L)                ; 9ACC  a578b5       ERROR LINE (L)
+	bcs TERM_CHAR_CLASS_3           ; 9AB9  830b
+TERM_CHAR_CLASS_1:
+	inc a                           ; 9ABB  dd           ... or 5
+TERM_CHAR_CLASS_2:
+	pop x                           ; 9ABC  fd0a         X -> distances behind the call
+	adr x                           ; 9ABE  fdca
+	lin x                           ; 9AC0  45           X := target
+	adr x                           ; 9AC1  fdca
+	lda ul                          ; 9AC3  24
+	stx p                           ; 9AC4  fd5e         jump; the return address is used up
+TERM_CHAR_CLASS_3:
+	ldi ul,0x20                     ; 9AC6  6a20         no such character: space
+TERM_CHAR_CLASS_4:
+	ldi a,0x07                      ; 9AC8  b507         class 7
+	bch TERM_CHAR_CLASS_2           ; 9ACA  9e10
+
+
+
+;------------------------------------------------------------------------------
+; $9ACC - 21 to 7F
+;------------------------------------------------------------------------------
+TERM_CHAR_CLASS_5:
+	lda (ERR_LINE_L)                ; 9ACC  a578b5       output to the Centronics port?
 	cpi a,0xC0                      ; 9ACF  b7c0
 	lda ul                          ; 9AD1  24
-	bcs BRANCH_9AFC                 ; 9AD2  8328         If A >= C0
-	sbi a,0x5A                      ; 9AD4  b15a         A = A - 5A
-	bcr BRANCH_9AF8                 ; 9AD6  8120         If A was >= 5A
-	cpi a,0x06                      ; 9AD8  b706
-	bcs BRANCH_9ADF                 ; 9ADA  8303         If A >= 06
-	inc a                           ; 9ADC  dd
-	bch BRANCH_9AF3                 ; 9ADD  8e14         Unconditional branch fwd
-BRANCH_9ADF:
-	bii (ERR_LINE_L),0x80           ; 9ADF  ed78b580
-	bzs BRANCH_9AFC                 ; 9AE3  8b17         If Bit 7 was not set
-	sbi a,0x20                      ; 9AE5  b120         A = A - 20
-	bcr BRANCH_9AFC                 ; 9AE7  8113         If A >= 20
-	adi a,0x06                      ; 9AE9  b306         A = A + 06
-	cpi a,0x0A                      ; 9AEB  b70a
-	bzs BRANCH_9AFC                 ; 9AED  8b0d         If A = 0A
-	bcr BRANCH_9AF3                 ; 9AEF  8102         If A < 0A
-	ldi a,0x0A                      ; 9AF1  b50a
-BRANCH_9AF3:
+	bcs TERM_CHAR_CLASS_9           ; 9AD2  8328         yes: class 3
+	sbi a,0x5A                      ; 9AD4  b15a         C = 0: character - 5B
+	bcr TERM_CHAR_CLASS_8           ; 9AD6  8120         below [
+	cpi a,0x06                      ; 9AD8  b706         [ \ ] ^ _ `
+	bcs TERM_CHAR_CLASS_6           ; 9ADA  8303
+	inc a                           ; 9ADC  dd           index 1-6
+	bch TERM_CHAR_CLASS_7           ; 9ADD  8e14
+TERM_CHAR_CLASS_6:
+	bii (ERR_LINE_L),0x80           ; 9ADF  ed78b580     output to the CE-150?
+	bzs TERM_CHAR_CLASS_9           ; 9AE3  8b17         no: the display has { | } itself
+	sbi a,0x20                      ; 9AE5  b120         character - 7B
+	bcr TERM_CHAR_CLASS_9           ; 9AE7  8113         a to z
+	adi a,0x06                      ; 9AE9  b306         C = 1: index 7-9 for { | }
+	cpi a,0x0A                      ; 9AEB  b70a         0A = ~: class 3
+	bzs TERM_CHAR_CLASS_9           ; 9AED  8b0d
+	bcr TERM_CHAR_CLASS_7           ; 9AEF  8102
+	ldi a,0x0A                      ; 9AF1  b50a         DEL: index 0A
+TERM_CHAR_CLASS_7:
 	sta uh                          ; 9AF3  28
-	ldi a,0x06                      ; 9AF4  b506
-	bch BRANCH_9ABC                 ; 9AF6  9e3c         Unconditional branch
-BRANCH_9AF8:
-	sbi a,0xCB                      ; 9AF8  b1cb         A = A - CB
-	bzs BRANCH_9AF3                 ; 9AFA  9b09         If A was = CB
-BRANCH_9AFC:
-	ldi a,0x03                      ; 9AFC  b503
-	bch BRANCH_9ABC                 ; 9AFE  9e44         Unconditional branch
-BRANCH_9B00:
-	sbi a,0x0C                      ; 9B00  b10c         A = A - 0C
-	bzs BRANCH_9ABC                 ; 9B02  9b48         If A was = 0C
-	ldi a,0x01                      ; 9B04  b501
+	ldi a,0x06                      ; 9AF4  b506         class 6
+	bch TERM_CHAR_CLASS_2           ; 9AF6  9e3c
+TERM_CHAR_CLASS_8:
+	sbi a,0xCB                      ; 9AF8  b1cb         character 27 (')? (27 - 5B - CC = 0)
+	bzs TERM_CHAR_CLASS_7           ; 9AFA  9b09         yes: index 0
+TERM_CHAR_CLASS_9:
+	ldi a,0x03                      ; 9AFC  b503         class 3
+	bch TERM_CHAR_CLASS_2           ; 9AFE  9e44
+
+
+
+;------------------------------------------------------------------------------
+; $9B00 - Control codes
+;------------------------------------------------------------------------------
+TERM_CHAR_CLASS_10:
+	sbi a,0x0C                      ; 9B00  b10c         C = 0: character - 0D
+	bzs TERM_CHAR_CLASS_2           ; 9B02  9b48         CR: class 0
+	ldi a,0x01                      ; 9B04  b501         0C: class 1
 	cpi ul,0x0C                     ; 9B06  6e0c
-	bzs BRANCH_9ABC                 ; 9B08  9b4e         If UL = 0C
-	bch BRANCH_9ABB                 ; 9B0A  9e51         Unconditional branch
-BRANCH_9B00_1:
-	psh y                           ; 9B0C  fd98         reached: SJP from 9C82, a target of SUB_9C0A's jump table (upstream: 'not reached?')
+	bzs TERM_CHAR_CLASS_2           ; 9B08  9b4e
+	bch TERM_CHAR_CLASS_1           ; 9B0A  9e51         other: class 2
+
+
+
+;------------------------------------------------------------------------------
+; $9B0C - Terminal program: sets up the plotter shape of a class 6 character at 7A00
+; The CE-150 finds it as character 80 of a character set on page 78 (KATACHAR): the word
+; at 7A00 (set + 0200) points to the table at 7A02, whose first word points to the
+; strokes at 7A04.
+;
+;   Entry parameters: UH = index 0-0A from TERM_CHAR_CLASS
+; Modified registers: 7A00 ff., X-Reg -> behind the strokes, A, UL = FF; Y-Reg is kept
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_PLOT_SHAPE:
+	psh y                           ; 9B0C  fd98
 	lda uh                          ; 9B0E  a4
 	shl                             ; 9B0F  d9
-	ldi xh,0x84                     ; 9B10  4884
-	ldi xl,0x98                     ; 9B12  4a98         X = 8498 inside TBL_8475
-	adr x                           ; 9B14  fdca         X = X + A
+	ldi xh,0x84                     ; 9B10  4884         8498: length - 1, low byte of the address
+	ldi xl,0x98                     ; 9B12  4a98
+	adr x                           ; 9B14  fdca
 	ldi yl,0x00                     ; 9B16  5a00
-	ldi yh,0x7A                     ; 9B18  587a         Y = 7A00
-	ldi a,0x7A                      ; 9B1A  b57a
-	sin y                           ; 9B1C  51           Save Accumulator to register Y, then INC register Y
+	ldi yh,0x7A                     ; 9B18  587a
+	ldi a,0x7A                      ; 9B1A  b57a         7A00 := 7A02, pointer table
+	sin y                           ; 9B1C  51
 	ldi a,0x02                      ; 9B1D  b502
-	sin y                           ; 9B1F  51           Save Accumulator to register Y, then INC register Y
-	ldi a,0x7A                      ; 9B20  b57a
-	sin y                           ; 9B22  51           Save Accumulator to register Y, then INC register Y
+	sin y                           ; 9B1F  51
+	ldi a,0x7A                      ; 9B20  b57a         7A02 := 7A04, strokes of code 80
+	sin y                           ; 9B22  51
 	ldi a,0x04                      ; 9B23  b504
-	sin y                           ; 9B25  51           Save Accumulator to register Y, then INC register Y
-	lin x                           ; 9B26  45           Load Accumulator with value pointed to by X register and then increment X by one
-	sta ul                          ; 9B27  2a
-	lin x                           ; 9B28  45           Load Accumulator with value pointed to by X register and then increment X by one
-	sta xl                          ; 9B29  0a
-	bch BRANCH_9B3F                 ; 9B2A  8e13         Unconditional branch fwd, does more copying
+	sin y                           ; 9B25  51
+	lin x                           ; 9B26  45
+	sta ul                          ; 9B27  2a           length - 1
+	lin x                           ; 9B28  45
+	sta xl                          ; 9B29  0a           X -> strokes, page 84
+	bch TERM_LCD_SHAPE_1            ; 9B2A  8e13
 
 
 
 ;------------------------------------------------------------------------------
-; $9B2C - SUB_9A9E_ALT1 - Called from 9323,  9C0A
-; Copies something from TBL_8475 into system RAM at $7A00 AR-X
-; Arguments: UH is offset into table
-; Output:
-; RegMod: A, X, Y, UL
+; $9B2C - Terminal program: copies the glyph of a class 6 character to 7A00
+;
+;   Entry parameters: UH = index 0-6 from TERM_CHAR_CLASS
+; Modified registers: 7A00-7A04 = glyph, X-Reg = 7A05, A, UL = FF; Y-Reg is kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9B2C:
-	lda uh                          ; 9B2C  a4           A = UH, what is UH here?
-	ldi xl,lo(TBL_8475)             ; 9B2D  4a75
-	ldi xh,hi(TBL_8475)             ; 9B2F  4884         X = 8475, TBL_8475
-	adr x                           ; 9B31  fdca         X = X + A
-	shl                             ; 9B33  d9           A = A * 2.
-	shl                             ; 9B34  d9           A = A * 4.
-	ldi ul,0x04                     ; 9B35  6a04         # of bytes to copy, total of 5 bytes
-	adr x                           ; 9B37  fdca         X = X + 5 * A. Offset into table, groups of 5 bytes?
-	psh y                           ; 9B39  fd98         Save Y
+TERM_LCD_SHAPE:
+	lda uh                          ; 9B2C  a4
+	ldi xl,lo(TBL_GLYPHS)           ; 9B2D  4a75
+	ldi xh,hi(TBL_GLYPHS)           ; 9B2F  4884
+	adr x                           ; 9B31  fdca         X := 8475 + 5 * index
+	shl                             ; 9B33  d9
+	shl                             ; 9B34  d9
+	ldi ul,0x04                     ; 9B35  6a04         5 columns
+	adr x                           ; 9B37  fdca
+	psh y                           ; 9B39  fd98
 	ldi yl,lo(ARX)                  ; 9B3B  5a00
-	ldi yh,hi(ARX)                  ; 9B3D  587a         Y = 7A00, AR-X
-BRANCH_9B3F:
-	tin                             ; 9B3F  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_9B3F              ; 9B40  8803         UL = UL - 1, loop back 'e' if Borrow Flag not set
-	ldx y                           ; 9B42  fd18         X = Y, X = next free byte?
-	pop y                           ; 9B44  fd1a         Get original Y back
+	ldi yh,hi(ARX)                  ; 9B3D  587a
+
+
+
+;------------------------------------------------------------------------------
+; $9B3F - Copy UL + 1 bytes from X to Y, the old Y is on the stack
+;------------------------------------------------------------------------------
+TERM_LCD_SHAPE_1:
+	tin                             ; 9B3F  f5
+	lop ul,TERM_LCD_SHAPE_1         ; 9B40  8803
+	ldx y                           ; 9B42  fd18
+	pop y                           ; 9B44  fd1a
 	rtn                             ; 9B46  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9B47 - SUB_9B47 Entry at 9B47 Called from 9BA7, 9BB8, 9C01
-; May return or POKE new address into Stack Pointer
-; Arguments:
-; Output:
-; RegMod: A
+; $9B47 - Terminal program: looks for a key during printing and waiting
+; BREAK leaves for the menu and the reserve level key changes the level.  The key that
+; would start or stop the same thing ends it: F1 (XO/O) while text is being received
+; (BUSY off), F3 (Prt) while the display is stopped (BUSY on), both only in level III.
+;
+;       Inline bytes: 2, the branch that is taken to go on; to stop, the return is
+;                     behind it
+;   Entry parameters: None
+; Modified registers: A, X-Reg; U-Reg and Y-Reg are kept
+;   Error conditions: BREAK: menu, does not return
 ;------------------------------------------------------------------------------
-SUB_9B47:
-	psh u                           ; 9B47  fda8         Save U
+TERM_POLL_STOP:
+	psh u                           ; 9B47  fda8
 	ldi a,0xFF                      ; 9B49  b5ff
-	cpa (KEY_LAST)                  ; 9B4B  a77b0f       Last pressed key code
-	bzs BRANCH_9B54                 ; 9B4E  8b04         If (KEY_LAST) = FF
-	ani (KEY_LAST),0x00             ; 9B50  e97b0f00     Clear it. Last pressed key code
-BRANCH_9B54:
-	sta (CE158_7B08)                ; 9B54  ae7b08       (7B08) = A = FF
-	psh y                           ; 9B57  fd98         Save Y before calling sub
-	sjp SUB_97BA                    ; 9B59  be97ba       UL = 0E or byte read from LCD charecter matrix based on what is read from IN0-IN7?
-	pop y                           ; 9B5C  fd1a         Get the Y back
-	bcs BRANCH_9B6F                 ; 9B5E  830f         Changes last pressed key code and repeat speed?
-	sjp SUB_9802                    ; 9B60  be9802       Resets last key register and repeat speed? Does not alter UL
+	cpa (KEY_LAST)                  ; 9B4B  a77b0f       FF: ready for a new key
+	bzs TERM_POLL_STOP_1            ; 9B4E  8b04
+	ani (KEY_LAST),0x00             ; 9B50  e97b0f00     else still waiting for all keys up
+TERM_POLL_STOP_1:
+	sta (CE158_7B08)                ; 9B54  ae7b08       low counter: overflow at the next call
+	psh y                           ; 9B57  fd98
+	sjp TERM_POLL_KEY               ; 9B59  be97ba
+	pop y                           ; 9B5C  fd1a
+	bcs TERM_POLL_STOP_2            ; 9B5E  830f         no key
+	sjp TERM_KEY_RESET              ; 9B60  be9802       the key counts only once
 	lda ul                          ; 9B63  24
-	vmj 0x34                        ; 9B64  cd34         Checks UL for presets in table, branch fwd if match
-	.db 0x03                        ; 9B66  03
-	.db 0x09                        ; 9B67  09           Horiz Tab?
-	.db BRANCH_9B72-$-1             ; 9B68  09
-	.db 0x0E                        ; 9B69  0e           Shift Out / X-On?
-	.db BRANCH_9B77-$-1             ; 9B6A  0c
-	.db 0x11                        ; 9B6B  11           DC1 / XON?
-	.db BRANCH_9B7C-$-1             ; 9B6C  0f
-	.db 0x13                        ; 9B6D  13           DC3 / XOFF?
-	.db BRANCH_9B7D-$-1             ; 9B6E  0e
-BRANCH_9B6F:
-	pop u                           ; 9B6F  fd2a         Charecter did not match above?
+	vmj 0x34                        ; 9B64  cd34         (34) 4 tests, then A = UH
+	.db 0x03                        ; 9B66  03           number of tests - 1
+	.db 0x09                        ; 9B67  09           reserve level key
+	.db TERM_POLL_STOP_3-$-1        ; 9B68  09
+	.db 0x0E                        ; 9B69  0e           BREAK
+	.db TERM_POLL_STOP_4-$-1        ; 9B6A  0c
+	.db 0x11                        ; 9B6B  11           F1 (XO/O)
+	.db TERM_POLL_STOP_5-$-1        ; 9B6C  0f
+	.db 0x13                        ; 9B6D  13           F3 (Prt)
+	.db TERM_POLL_STOP_6-$-1        ; 9B6E  0e
+TERM_POLL_STOP_2:
+	pop u                           ; 9B6F  fd2a         go on
 	rtn                             ; 9B71  9a
-BRANCH_9B72:
-	sjp SUB_9E20                    ; 9B72  be9e20       Handles 09 Horiz Tab?
-	bch BRANCH_9B6F                 ; 9B75  9e08         Unconditional branch back
-BRANCH_9B77:
-	pop u                           ; 9B77  fd2a         Where was U pushed? Handles Shift Out / X-On?
-	jmp SUB_8D04                    ; 9B79  ba8d04       No idea what this does
-BRANCH_9B7C:
-	rec                             ; 9B7C  f9           Handles DC1 / XON, Reset Carry Flag - do nothing
-BRANCH_9B7D:
-	lda xl                          ; 9B7D  04           Handles DC3 / XOFF?
-	sec                             ; 9B7E  fb           Set Carry Flag
-	sbi a,0x7C                      ; 9B7F  b17c         A = A - 7C
-	eor (0x764E)                    ; 9B81  ad764e       A = A ^ (DISP_BUFF+$4E)
-	shr                             ; 9B84  d5           A = A >> 1. Thru carry. 0 into MSB
-	bcs BRANCH_9B6F                 ; 9B85  9318         If Bit 1 was set
-	bii (0x764E),0x10               ; 9B87  ed764e10
-	bzs BRANCH_9B6F                 ; 9B8B  9b1e         If Bit 4 was not set
+TERM_POLL_STOP_3:
+	sjp TERM_LEVEL_UP               ; 9B72  be9e20       next reserve level
+	bch TERM_POLL_STOP_2            ; 9B75  9e08
+TERM_POLL_STOP_4:
+	pop u                           ; 9B77  fd2a         BREAK
+	jmp TERM_MENU                   ; 9B79  ba8d04       to the menu
+TERM_POLL_STOP_5:
+	rec                             ; 9B7C  f9           F1; C does not matter, see 9B7E
+TERM_POLL_STOP_6:
+	lda xl                          ; 9B7D  04           XL: which entry, 7C or 7D?
+	sec                             ; 9B7E  fb
+	sbi a,0x7C                      ; 9B7F  b17c         0 for F1, 1 for F3
+	eor (0x764E)                    ; 9B81  ad764e       compared with b0, BUSY
+	shr                             ; 9B84  d5
+	bcs TERM_POLL_STOP_2            ; 9B85  9318         not the key for this state: go on
+	bii (0x764E),0x10               ; 9B87  ed764e10     level III?
+	bzs TERM_POLL_STOP_2            ; 9B8B  9b1e         no: go on
 	pop u                           ; 9B8D  fd2a
-BRANCH_9B8F:
-	pop x                           ; 9B8F  fd0a
+
+
+
+;------------------------------------------------------------------------------
+; $9B8F - Returns to the caller, but behind the 2 bytes that follow the call
+;------------------------------------------------------------------------------
+TERM_SKIP_RETURN:
+	pop x                           ; 9B8F  fd0a         X := return address
 	inc x                           ; 9B91  44
-	inc x                           ; 9B92  44           INC X twice to walk to next vector?
-	stx p                           ; 9B93  fd5e         Save X to Program Counter ***JMP
+	inc x                           ; 9B92  44
+	stx p                           ; 9B93  fd5e
 
 
 
 ;------------------------------------------------------------------------------
-; $9B95 - Called from 96B1, 96DE
-; Alt entries at 9BD0
-; Looks at BUAD setting and lh5811 timer control Bit 5. Why?
-; Arguments:
-; Output:
-; RegMod: A, A, U, Y
+; $9B95 - Terminal program: sends XOFF and waits for the characters still under way
+; They are taken in by the receive interrupt.  The waiting time should depend on the
+; baud rate, but the table address is wrong (see 86E6): *** 8696 is the code of a copy
+; routine, so it takes 59H to FDH half periods of TP, the clock chip's signal.
+;
+;   Entry parameters: SETCOM_REG b7-b5 = baud rate
+; Modified registers: C = 0: time is over, C = 1: stopped with a key (TERM_POLL_STOP);
+;                     UL, A, X-Reg
+;   Error conditions: BREAK: menu, does not return
 ;------------------------------------------------------------------------------
-SUB_9B95:
-	sjp SUB_99D6                    ; 9B95  be99d6
+TERM_STOP_RX:
+	sjp TERM_SEND_XOFF              ; 9B95  be99d6
 	lda (SETCOM_REG)                ; 9B98  a57858
-	ani a,0xE0                      ; 9B9B  b9e0         Keep bits 7-5, BAUD
-	aex                             ; 9B9D  f1           Swap nibbles in A, Bits 7-5 now Bits 3-1
-	shr                             ; 9B9E  d5           A = A >> 1. Bits 7-5 now Bits 2-0
-	ldi xl,0x96                     ; 9B9F  4a96
-	ldi xh,0x86                     ; 9BA1  4886         X = 8696, in TBL_8669
-	adr x                           ; 9BA3  fdca         X = X + A
-	lda (x)                         ; 9BA5  05           A = (X). Range 8696-869D
-	sta ul                          ; 9BA6  2a
-BRANCH_9BA7:
-	sjp SUB_9B47                    ; 9BA7  be9b47       May return or poke address in SP
-	bch BRANCH_9BAE                 ; 9BAA  8e02         Unconditional branch fwd
-BRANCH_9BA7_1:
-	sec                             ; 9BAC  fb           Not reached?
+	ani a,0xE0                      ; 9B9B  b9e0         baud rate code to b2-b0
+	aex                             ; 9B9D  f1
+	shr                             ; 9B9E  d5
+	ldi xl,0x96                     ; 9B9F  4a96         *** should be E6, see above
+	ldi xh,0x86                     ; 9BA1  4886
+	adr x                           ; 9BA3  fdca
+	lda (x)                         ; 9BA5  05
+	sta ul                          ; 9BA6  2a           UL := number of half periods
+TERM_STOP_RX_1:
+	sjp TERM_POLL_STOP              ; 9BA7  be9b47       key to stop waiting?
+	bch TERM_STOP_RX_3              ; 9BAA  8e02
+TERM_STOP_RX_2:
+	sec                             ; 9BAC  fb           stopped with a key
 	rtn                             ; 9BAD  9a
-BRANCH_9BAE:
-	bii #(PC1500_PRT_B),0x20        ; 9BAE  fdedf00f20   Port B, Pin 5 - Timer control
-	bzs BRANCH_9BA7                 ; 9BB3  9b0e         If Bit 5 was not set
-BRANCH_9BB5:
+TERM_STOP_RX_3:
+	bii #(PC1500_PRT_B),0x20        ; 9BAE  fdedf00f20   TP: wait until it is 1
+	bzs TERM_STOP_RX_1              ; 9BB3  9b0e
+TERM_STOP_RX_4:
 	dec ul                          ; 9BB5  62
-	bcr BRANCH_9BBE                 ; 9BB6  8106         If UL was zero exit
-BRANCH_9BB8:
-	sjp SUB_9B47                    ; 9BB8  be9b47
-	bch BRANCH_9BBF                 ; 9BBB  8e02         Unconditional branch fwd
-BRANCH_9BB8_1:
-	sec                             ; 9BBD  fb           Not reached?
-BRANCH_9BBE:
+	bcr TERM_STOP_RX_7              ; 9BB6  8106         time is over, C = 0
+TERM_STOP_RX_5:
+	sjp TERM_POLL_STOP              ; 9BB8  be9b47
+	bch TERM_STOP_RX_8              ; 9BBB  8e02
+TERM_STOP_RX_6:
+	sec                             ; 9BBD  fb           stopped with a key
+TERM_STOP_RX_7:
 	rtn                             ; 9BBE  9a
-BRANCH_9BBF:
-	bii #(PC1500_PRT_B),0x20        ; 9BBF  fdedf00f20   Port B, Pin 5 - Timer control
-	bzr BRANCH_9BB8                 ; 9BC4  990e         If Bit 5 was set
-	lop ul,BRANCH_9BA7              ; 9BC6  8821         UL = UL - 1, loop back 'e' if Borrow Flag not set
+TERM_STOP_RX_8:
+	bii #(PC1500_PRT_B),0x20        ; 9BBF  fdedf00f20   TP: wait until it is 0
+	bzr TERM_STOP_RX_5              ; 9BC4  990e
+	lop ul,TERM_STOP_RX_1           ; 9BC6  8821
 	rec                             ; 9BC8  f9
 	rtn                             ; 9BC9  9a
-BRANCH_9BBF_1:
-	lda (ON_ERR_ADD_L)              ; 9BCA  a578b9       Not reached?
+TERM_STOP_RX_9:
+	lda (ON_ERR_ADD_L)              ; 9BCA  a578b9       not reached
 	sta ul                          ; 9BCD  2a
-	bch BRANCH_9BB5                 ; 9BCE  9e1b
-SUB_9B95_ALT_E1:
-	sdp                             ; 9BD0  fdc1         Sets LCD ON/OFF control flip-flop
-	bii (SRCH_LINE_H),0x80          ; 9BD2  ed78a880     SEARCH LINE (H)
-	bzr BRANCH_9BBE                 ; 9BD6  991a         If Bit 7 was not set
-	sjp U_MINUS_X                   ; 9BD8  bedfe2
-	bcr BRANCH_9C06                 ; 9BDB  8129         SUB returns Carry
-	stx y                           ; 9BDD  fd5a         Y = X. What is X here?
-BRANCH_9BDF:
+	bch TERM_STOP_RX_4              ; 9BCE  9e1b
+
+
+
+;------------------------------------------------------------------------------
+; $9BD0 - Terminal program: outputs a part of the text buffer
+; Device: 78B5 b7 = 0 display, b7 b6 = 10 CE-150, 11 Centronics port.  The key F3 ends
+; the printing (TERM_POLL_STOP), on the CE-150 after any character, on the Centronics
+; port after a CR.
+;
+;   Entry parameters: X-Reg -> first, U-Reg -> last character, 78B5 = device
+; Modified registers: display on; X-Reg, Y-Reg, U-Reg, A
+;   Error conditions: BREAK, battery low: menu, does not return
+;------------------------------------------------------------------------------
+TERM_PRINT_TEXT:
+	sdp                             ; 9BD0  fdc1
+	bii (SRCH_LINE_H),0x80          ; 9BD2  ed78a880     buffer empty?
+	bzr TERM_STOP_RX_7              ; 9BD6  991a         yes: nothing to do
+	sjp U_MINUS_X                   ; 9BD8  bedfe2       U := number of characters - 1
+	bcr TERM_PRINT_TEXT_6           ; 9BDB  8129         none
+	stx y                           ; 9BDD  fd5a
+TERM_PRINT_TEXT_1:
 	psh u                           ; 9BDF  fda8
-	lda (y)                         ; 9BE1  15           A = (Y). What is Y here?
-	sjp SUB_9C0A                    ; 9BE2  be9c0a       Not sure what this does
-	bch BRANCH_9BEA                 ; 9BE5  8e03         SUB returns Carry
-BRANCH_9BDF_1:
-	pop u                           ; 9BE7  fd2a
+	lda (y)                         ; 9BE1  15
+	sjp TERM_PRINT_CHAR             ; 9BE2  be9c0a       output one character
+	bch TERM_PRINT_TEXT_3           ; 9BE5  8e03
+TERM_PRINT_TEXT_2:
+	pop u                           ; 9BE7  fd2a         the printer was stopped with a key
 	rtn                             ; 9BE9  9a
-BRANCH_9BEA:
+TERM_PRINT_TEXT_3:
 	pop u                           ; 9BEA  fd2a
 	dec ul                          ; 9BEC  62
-	bcs BRANCH_9BF3                 ; 9BED  8304         If DEC caused carry
+	bcs TERM_PRINT_TEXT_4           ; 9BED  8304
 	dec uh                          ; 9BEF  fd62
-	bcr BRANCH_9C06                 ; 9BF1  8113         If DEC did not cause carry exit
-BRANCH_9BF3:
-	lda (ERR_LINE_L)                ; 9BF3  a578b5       ERROR LINE (L)
-	shl                             ; 9BF6  d9           A = A << 1. Thru carry. 0 into LSB
-	bcr BRANCH_9C07                 ; 9BF7  810e         If Bit 7 was not set
-	shl                             ; 9BF9  d9           A = A << 1. Thru carry. 0 into LSB
-	bcr BRANCH_9C01                 ; 9BFA  8105         If Bit 6 was not set
-	lda (y)                         ; 9BFC  15           A = (Y), What is Y here?
-	cpi a,0x0D                      ; 9BFD  b70d
-	bzr BRANCH_9C07                 ; 9BFF  8906         If A != 0D. 0D = CR
-BRANCH_9C01:
-	sjp SUB_9B47                    ; 9C01  be9b47       May return or poke new address into Stack Pointer
-	bch BRANCH_9C07                 ; 9C04  8e01         Unconditional fwd branch
-BRANCH_9C06:
-	rtn                             ; 9C06  9a           Exit
-BRANCH_9C07:
+	bcr TERM_PRINT_TEXT_6           ; 9BF1  8113
+TERM_PRINT_TEXT_4:
+	lda (ERR_LINE_L)                ; 9BF3  a578b5       b7: to the display?
+	shl                             ; 9BF6  d9
+	bcr TERM_PRINT_TEXT_7           ; 9BF7  810e         yes: no key during the output
+	shl                             ; 9BF9  d9
+	bcr TERM_PRINT_TEXT_5           ; 9BFA  8105         CE-150: key after each character
+	lda (y)                         ; 9BFC  15
+	cpi a,0x0D                      ; 9BFD  b70d         Centronics: after a CR only
+	bzr TERM_PRINT_TEXT_7           ; 9BFF  8906
+TERM_PRINT_TEXT_5:
+	sjp TERM_POLL_STOP              ; 9C01  be9b47       key to stop it?
+	bch TERM_PRINT_TEXT_7           ; 9C04  8e01         no
+TERM_PRINT_TEXT_6:
+	rtn                             ; 9C06  9a           last character or stopped
+TERM_PRINT_TEXT_7:
 	inc y                           ; 9C07  54
-	bch BRANCH_9BDF                 ; 9C08  9e2b         Unconditional back branch
+	bch TERM_PRINT_TEXT_1           ; 9C08  9e2b
 
 
 
 ;------------------------------------------------------------------------------
-; $9C0A - Called from 9BE2
-; Reads something from TBL_8475 and may change program counter
-; Arguments:
-; Output:
-; RegMod: X, A
+; $9C0A - Terminal program: outputs one character
+; TERM_CHAR_CLASS jumps to 9C1C - class and leaves this address in X; the RECs are only
+; passed through.  So X also selects the entry in the second table, which is ordered
+; downwards from class 0, for the device.
+;
+;   Entry parameters: A = character, 78B5 = device as for TERM_PRINT_TEXT
+; Modified registers: X-Reg, U-Reg, A
+;   Error conditions: Centronics port stopped with a key: returns 2 bytes further on
+;                     (TERM_SKIP_RETURN); BREAK, battery low: menu
 ;------------------------------------------------------------------------------
-SUB_9C0A:
-	sjp SUB_9A9E                    ; 9C0A  be9a9e       Copies something from TBL_8475 into system RAM
-	.db SUB_9C0A_8-$-1              ; 9C0D  0e           (X) = A
-	.db SUB_9C0A_7-$-1              ; 9C0E  0c           A = A - (X). BCD subtraction
-	.db SUB_9C0A_6-$-1              ; 9C0F  0a           XL = A
-	.db SUB_9C0A_5-$-1              ; 9C10  08           XH = A
-	.db SUB_9C0A_4-$-1              ; 9C11  06
-	.db SUB_9C0A_3-$-1              ; 9C12  04           Seems like a lot of nonsense
-	.db SUB_9C0A_2-$-1              ; 9C13  02
-	.db SUB_9C0A_1-$-1              ; 9C14  00
-SUB_9C0A_1:
-	rec                             ; 9C15  f9           Reset Carry Flag
-SUB_9C0A_2:
-	rec                             ; 9C16  f9           Reset Carry Flag
-SUB_9C0A_3:
-	rec                             ; 9C17  f9           Reset Carry Flag
-SUB_9C0A_4:
-	rec                             ; 9C18  f9           Reset Carry Flag
-SUB_9C0A_5:
-	rec                             ; 9C19  f9           Reset Carry Flag
-SUB_9C0A_6:
-	rec                             ; 9C1A  f9           Reset Carry Flag
-SUB_9C0A_7:
-	rec                             ; 9C1B  f9           Reset Carry Flag
-SUB_9C0A_8:
-	ldi a,0x21                      ; 9C1C  b521
-	bii (ERR_LINE_L),0x80           ; 9C1E  ed78b580     ERROR LINE (L)
-	bzs BRANCH_9C2E                 ; 9C22  8b0a         If Bit 7 was not set
-	ldi a,0x29                      ; 9C24  b529
-	bii (ERR_LINE_L),0x40           ; 9C26  ed78b540     ERROR LINE (L)
-	bzs BRANCH_9C2E                 ; 9C2A  8b02         If Bit 6 was not set
-	ldi a,0x31                      ; 9C2C  b531
-BRANCH_9C2E:
-	adr x                           ; 9C2E  fdca         X = X + A. A = 21 or 29 or 31
-	lin x                           ; 9C30  45           A = (X) then INC X
-	adr x                           ; 9C31  fdca         X = X + A.
-	lda ul                          ; 9C33  24           A = UL
-	stx p                           ; 9C34  fd5e         Save X to Program Counter, ***Jump
-DATA_93C6:
-	.db BRANCH_9C2E_3-$-1           ; 9C36  29
-	.db BRANCH_9C2E_1-$-1           ; 9C37  16
-	.db BRANCH_9C2E_3-$-1           ; 9C38  27
-	.db BRANCH_9C68_1-$-1           ; 9C39  33
-	.db BRANCH_9C2E_3-$-1           ; 9C3A  25
-	.db BRANCH_9C68_2-$-1           ; 9C3B  38
-	.db BRANCH_9C68_2-$-1           ; 9C3C  37
-	.db BRANCH_9C2E_2-$-1           ; 9C3D  20
-	.db SUB_9C92_1-$-1              ; 9C3E  55
-	.db SEPERATOR_9C75_2-$-1        ; 9C3F  42
-	.db SUB_9C92_1-$-1              ; 9C40  53
-	.db BRANCH_9CED-$-1             ; 9C41  ab
-	.db SUB_9C92_1-$-1              ; 9C42  51
-	.db BRANCH_9CED-$-1             ; 9C43  a9
-	.db SEPERATOR_9C75_1-$-1        ; 9C44  39
-	.db SUB_9C92-$-1                ; 9C45  4c
-	.db BRANCH_9CFA-$-1             ; 9C46  b3
-	.db BRANCH_9CFA-$-1             ; 9C47  b2
-	.db BRANCH_9CFA-$-1             ; 9C48  b1
-	.db BRANCH_9CFA-$-1             ; 9C49  b0
-	.db BRANCH_9CFA-$-1             ; 9C4A  af
-	.db BRANCH_9CED-$-1             ; 9C4B  a1
-	.db UNKNOWN_9CEE-$-1            ; 9C4C  a1
-	.db UNKNOWN_9CEE_1-$-1          ; 9C4D  a4
-BRANCH_9C2E_1:
-	ldi a,0x7A                      ; 9C4E  b57a
-	sta (KATACHAR)                  ; 9C50  ae785e       Keyboard address or user chars address high byte (if KATAFLAGS = 0)
-	ani (KATAFLAGS),0x00            ; 9C53  e9785d00     Reset to 0. KEYBOARD derivation flag Bit7=1 SPV, Bit7=0 RPV
-	sjp SUB_9B2C                    ; 9C57  be9b2c
-	ldi a,0x80                      ; 9C5A  b580
-	bch BRANCH_9C68                 ; 9C5C  8e0a         Unconditional branch fwd
-BRANCH_9C2E_2:
-	ldi a,0x20                      ; 9C5E  b520
-BRANCH_9C2E_3:
+TERM_PRINT_CHAR:
+	sjp TERM_CHAR_CLASS             ; 9C0A  be9a9e
+	.db TERM_PRINT_CHAR_0-$-1       ; 9C0D  0e           0 CR: X = 9C1C
+	.db TERM_PRINT_CHAR_1-$-1       ; 9C0E  0c           1 0C: X = 9C1B
+	.db TERM_PRINT_CHAR_2-$-1       ; 9C0F  0a           2 other control code
+	.db TERM_PRINT_CHAR_3-$-1       ; 9C10  08           3 plain character
+	.db TERM_PRINT_CHAR_4-$-1       ; 9C11  06           4 graphic column
+	.db TERM_PRINT_CHAR_5-$-1       ; 9C12  04           5 kana
+	.db TERM_PRINT_CHAR_6-$-1       ; 9C13  02           6 special ASCII character
+	.db TERM_PRINT_CHAR_7-$-1       ; 9C14  00           7 space: X = 9C15
+TERM_PRINT_CHAR_7:
+	rec                             ; 9C15  f9
+TERM_PRINT_CHAR_6:
+	rec                             ; 9C16  f9
+TERM_PRINT_CHAR_5:
+	rec                             ; 9C17  f9
+TERM_PRINT_CHAR_4:
+	rec                             ; 9C18  f9
+TERM_PRINT_CHAR_3:
+	rec                             ; 9C19  f9
+TERM_PRINT_CHAR_2:
+	rec                             ; 9C1A  f9
+TERM_PRINT_CHAR_1:
+	rec                             ; 9C1B  f9
+TERM_PRINT_CHAR_0:
+	ldi a,0x21                      ; 9C1C  b521         display: class 0 at 9C3D
+	bii (ERR_LINE_L),0x80           ; 9C1E  ed78b580     to the display?
+	bzs TERM_PRINT_CHAR_8           ; 9C22  8b0a
+	ldi a,0x29                      ; 9C24  b529         CE-150: class 0 at 9C45
+	bii (ERR_LINE_L),0x40           ; 9C26  ed78b540     to the CE-150?
+	bzs TERM_PRINT_CHAR_8           ; 9C2A  8b02
+	ldi a,0x31                      ; 9C2C  b531         Centronics: class 0 at 9C4D
+TERM_PRINT_CHAR_8:
+	adr x                           ; 9C2E  fdca         X -> distance
+	lin x                           ; 9C30  45
+	adr x                           ; 9C31  fdca
+	lda ul                          ; 9C33  24           A = UL = character
+	stx p                           ; 9C34  fd5e         jump to the routine of the class
+
+
+
+;------------------------------------------------------------------------------
+; $9C36 - Routines for TERM_PRINT_CHAR: distances by device and class, class 7 first
+;------------------------------------------------------------------------------
+TBL_PRINT_CLASS:
+	.db TERM_LCD_CHAR_2-$-1         ; 9C36  29           display: 7 space
+	.db TERM_LCD_CHAR-$-1           ; 9C37  16           6 special ASCII: glyph
+	.db TERM_LCD_CHAR_2-$-1         ; 9C38  27           5 kana
+	.db TERM_LCD_CHAR_4-$-1         ; 9C39  33           4 graphic column
+	.db TERM_LCD_CHAR_2-$-1         ; 9C3A  25           3 plain
+	.db TERM_LCD_CHAR_5-$-1         ; 9C3B  38           2 other control: nothing
+	.db TERM_LCD_CHAR_5-$-1         ; 9C3C  37           1 0C: nothing
+	.db TERM_LCD_CHAR_1-$-1         ; 9C3D  20           0 CR: a space
+	.db TERM_PLOT_CHAR-$-1          ; 9C3E  55           CE-150: 7 space
+	.db TERM_PLOT_SPECIAL-$-1       ; 9C3F  42           6 special ASCII: shape
+	.db TERM_PLOT_CHAR-$-1          ; 9C40  53           5 kana
+	.db TERM_PRINT_NOTHING-$-1      ; 9C41  ab           4 graphic column: nothing
+	.db TERM_PLOT_CHAR-$-1          ; 9C42  51           3 plain
+	.db TERM_PRINT_NOTHING-$-1      ; 9C43  a9           2 other control: nothing
+	.db TERM_PLOT_SPACE-$-1         ; 9C44  39           1 0C: a space
+	.db TERM_PLOT_LF-$-1            ; 9C45  4c           0 CR: line feed
+	.db TERM_LPT_CHAR-$-1           ; 9C46  b3           Centronics port: 7 space
+	.db TERM_LPT_CHAR-$-1           ; 9C47  b2           6 does not occur
+	.db TERM_LPT_CHAR-$-1           ; 9C48  b1           5 kana
+	.db TERM_LPT_CHAR-$-1           ; 9C49  b0           4 graphic code as it is
+	.db TERM_LPT_CHAR-$-1           ; 9C4A  af           3 plain
+	.db TERM_PRINT_NOTHING-$-1      ; 9C4B  a1           2 other control: nothing
+	.db TERM_LPT_SPACE-$-1          ; 9C4C  a1           1 0C: a space
+	.db TERM_LPT_CR-$-1             ; 9C4D  a4           0 CR: CR or LF
+
+
+
+;------------------------------------------------------------------------------
+; $9C4E - Terminal program: shows one character at CURSOR_PTR
+; A special ASCII character is copied to 7A00 and shown as code 80 of a character set on
+; page 7A, with KATAFLAGS / KATACHAR changed for the moment.
+;
+;     Entry points: 9C4E special character, UH = index; 9C5E CR, shown as a space;
+;                   9C60 A = character; 9C6D A = pattern of one column; 9C74 nothing
+; Modified registers: CURSOR_PTR moved on by 6 or 1 columns; X-Reg, U-Reg, A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_LCD_CHAR:
+	ldi a,0x7A                      ; 9C4E  b57a         second character set at 7A00
+	sta (KATACHAR)                  ; 9C50  ae785e
+	ani (KATAFLAGS),0x00            ; 9C53  e9785d00     00: there is one, PV = 0
+	sjp TERM_LCD_SHAPE              ; 9C57  be9b2c       glyph to 7A00
+	ldi a,0x80                      ; 9C5A  b580         its code there
+	bch TERM_LCD_CHAR_3             ; 9C5C  8e0a
+TERM_LCD_CHAR_1:
+	ldi a,0x20                      ; 9C5E  b520         CR: space
+TERM_LCD_CHAR_2:
 	psh a                           ; 9C60  fdc8
-	vej 0xCC                        ; 9C62  cc
+	vej 0xCC                        ; 9C62  cc           the real KATAFLAGS and KATACHAR ...
 	.db 0xBE                        ; 9C63  be
-	vej 0xCA                        ; 9C64  ca           Transfers X-Reg in Memory. 5D sets low byte in 78xx
+	vej 0xCA                        ; 9C64  ca           ... from 78BE/78BF
 	.db 0x5D                        ; 9C65  5d
 	pop a                           ; 9C66  fd8a
-BRANCH_9C68:
-	sjp CHAR2COL                    ; 9C68  beed4d
-	bch BRANCH_9CE4                 ; 9C6B  8e77         Unconditional branch fwd
-BRANCH_9C68_1:
-	sjp HEX2COL                     ; 9C6D  beedef
-	adi (CURSOR_PTR),0x01           ; 9C70  ef787501     CURSOR POINTER (0 to 155)
-BRANCH_9C68_2:
-	rtn                             ; 9C74  9a           Exit
+TERM_LCD_CHAR_3:
+	sjp CHAR_OUT                    ; 9C68  beed4d       at CURSOR_PTR, moves it on
+	bch TERM_KATA_RESTORE           ; 9C6B  8e77         KATAFLAGS, KATACHAR back
+TERM_LCD_CHAR_4:
+	sjp GPRINT_OUT                  ; 9C6D  beedef
+	adi (CURSOR_PTR),0x01           ; 9C70  ef787501     next column
+TERM_LCD_CHAR_5:
+	rtn                             ; 9C74  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9C75 - Nonsense?
+; $9C75 - Not used
 ;------------------------------------------------------------------------------
-SEPERATOR_9C75:
+FILLER_9C75:
 	.db 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00 ; 9C75
 	.db 0xFF                        ; 9C7D  ff
-SEPERATOR_9C75_1:
-	ldi ul,0x20                     ; 9C7E  6a20
-	bch SUB_9C92_1                  ; 9C80  8e12
-SEPERATOR_9C75_2:
-	sjp BRANCH_9B00_1               ; 9C82  be9b0c
-	ldi a,0x78                      ; 9C85  b578
+
+
+
+;------------------------------------------------------------------------------
+; $9C7E - Terminal program: prints a character on the CE-150
+; At the right edge of the paper (216 units) a line feed comes first.  Nothing is
+; printed while the CE-150 is switched off (PRNT_DISABLE) or if there is none.
+;
+;     Entry points: TERM_PLOT_SPACE; TERM_PLOT_SPECIAL: UH = index of the shape (class
+;                   6); TERM_PLOT_LF: new line; TERM_PLOT_CHAR: UL = character, 00 LF
+; Modified registers: 78B8, X-Reg, U-Reg, A; printed: KATAFLAGS / KATACHAR as saved in
+;                     78BE/78BF, interrupts on;
+;                     not printed, class 6: *** KATAFLAGS = 00, KATACHAR = 78 stay
+;   Error conditions: None in TEXT mode; a low battery goes unnoticed, see 9CB5;
+;                     in GRAPH mode ERROR 70 ?, see PLOT_IN_RAM
+;------------------------------------------------------------------------------
+TERM_PLOT_SPACE:
+	ldi ul,0x20                     ; 9C7E  6a20         0C (undisplayed space): a space
+	bch TERM_PLOT_CHAR              ; 9C80  8e12
+
+
+
+;------------------------------------------------------------------------------
+; $9C82 - ' [ \ ] ^ _ ` { | } DEL
+;------------------------------------------------------------------------------
+TERM_PLOT_SPECIAL:
+	sjp TERM_PLOT_SHAPE             ; 9C82  be9b0c       strokes to 7A04, for character 80
+	ldi a,0x78                      ; 9C85  b578         78 + 0200 = 7A00: pointer
 	sta (KATACHAR)                  ; 9C87  ae785e
-	ani (KATAFLAGS),0x00            ; 9C8A  e9785d00
-	ldi ul,0x80                     ; 9C8E  6a80
-	bch SUB_9C92_1                  ; 9C90  8e02
-
-
-
-;------------------------------------------------------------------------------
-; $9C92 - Called from SUB_8D04:8E47
-; CE-150 - Checks / clears low battery flag
-; Arguments:
-; Output:
-; RegMod: U, A
-;------------------------------------------------------------------------------
-SUB_9C92:
-	ldi ul,0x00                     ; 9C92  6a00
-SUB_9C92_1:
-	lda (PRNT_DISABLE)              ; 9C94  a579f1
-	bzr BRANCH_9CE9                 ; 9C97  8950         If (PRNT_DISABLE) not zero
-	bii (ZONE_REG),0x60             ; 9C99  ed785660
-	bzs BRANCH_9CED                 ; 9C9D  8b4e         If Bits 5 or 6 not set
-	lda ul                          ; 9C9F  24           A = UL = 00
-BRANCH_9CA0:
-	ani (ON_ERR_ADD_H),0x00         ; 9CA0  e978b800     Clear register. ON ERROR ADDRESS (H)
+	ani (KATAFLAGS),0x00            ; 9C8A  e9785d00     00: there is a set, PV = 0
+	ldi ul,0x80                     ; 9C8E  6a80         the character
+	bch TERM_PLOT_CHAR              ; 9C90  8e02
+TERM_PLOT_LF:
+	ldi ul,0x00                     ; 9C92  6a00         00: line feed
+TERM_PLOT_CHAR:
+	lda (PRNT_DISABLE)              ; 9C94  a579f1       printer switched off?
+	bzr TERM_PLOT_CHAR_3            ; 9C97  8950         *** yes: class 6 leaves 00, 78 in 785D/785E
+	bii (ZONE_REG),0x60             ; 9C99  ed785660     is there a CE-150 (b6, b5)?
+	bzs TERM_PRINT_NOTHING          ; 9C9D  8b4e         none: the same
+	lda ul                          ; 9C9F  24
+TERM_PLOT_CHAR_1:
+	ani (ON_ERR_ADD_H),0x00         ; 9CA0  e978b800     nothing left over
 	sta uh                          ; 9CA4  28
-	lda uh                          ; 9CA5  a4           Why store than load? To set Z flag?
-	bzs BRANCH_9CB5                 ; 9CA6  8b0d         If A/UH = 00 branch fwd
-	lda (ABS_POSX)                  ; 9CA8  a579e6       CE-150 Printer - ABSOLUTE POSITION X
-	cpi a,0xD8                      ; 9CAB  b7d8
-	bcr BRANCH_9CB5                 ; 9CAD  8106         If A < D8 branch fwd
+	lda uh                          ; 9CA5  a4           Z := 1 for the line feed
+	bzs TERM_PLOT_CHAR_2            ; 9CA6  8b0d
+	lda (ABS_POSX)                  ; 9CA8  a579e6       position across the paper
+	cpi a,0xD8                      ; 9CAB  b7d8         216: is the line full?
+	bcr TERM_PLOT_CHAR_2            ; 9CAD  8106
 	lda uh                          ; 9CAF  a4
-	sta (ON_ERR_ADD_H)              ; 9CB0  ae78b8       ON ERROR ADDRESS (H)
-	ldi uh,0x00                     ; 9CB3  6800
-BRANCH_9CB5:
-	rie                             ; 9CB5  fdbe         Disable Interrupts
-	ani #(CE150_PRT_B_DIR),0xBF     ; 9CB7  fde9b00dbf   Bit 6 read, others write. Low Battery
-	lda #(CE150_PRT_B)              ; 9CBC  fda5b00f     Port B Input/ Output
-	and #(CE150_PRT_B)              ; 9CC0  fda9b00f     Filter out changes
-	and #(CE150_PRT_B)              ; 9CC4  fda9b00f     Filter out changes
-	bii a,0x40                      ; 9CC8  bf40
-	nop                             ; 9CCA  38
+	sta (ON_ERR_ADD_H)              ; 9CB0  ae78b8       yes: keep the character ...
+	ldi uh,0x00                     ; 9CB3  6800         ... and make a line feed first
+
+
+
+;------------------------------------------------------------------------------
+; $9CB5 - The battery line b6 is held at 0 by an output since TERM_MENU (8D1E), so BATT_CHK of
+; the CE-150 (1 = low) never raises its ERROR 80, which would leave for the interpreter.
+; Here it becomes an input for a moment, three readings; the result is thrown away.
+;------------------------------------------------------------------------------
+TERM_PLOT_CHAR_2:
+	rie                             ; 9CB5  fdbe         no interrupt while PV and port B change
+	ani #(CE150_PRT_B_DIR),0xBF     ; 9CB7  fde9b00dbf   port B b6 (battery) as an input
+	lda #(CE150_PRT_B)              ; 9CBC  fda5b00f
+	and #(CE150_PRT_B)              ; 9CC0  fda9b00f
+	and #(CE150_PRT_B)              ; 9CC4  fda9b00f
+	bii a,0x40                      ; 9CC8  bf40         battery low? (b6 = 1) ... battery low in all three? ...
+	nop                             ; 9CCA  38           ... *** but the branch is missing
 	nop                             ; 9CCB  38
-	ani #(CE150_PRT_B),0xBF         ; 9CCC  fde9b00fbf   Clear Bit 6. Low battery
-	ori #(CE150_PRT_B_DIR),0x40     ; 9CD1  fdebb00d40   Set Bit 6. Set Bit 6 to write
+	ani #(CE150_PRT_B),0xBF         ; 9CCC  fde9b00fbf   b6 := 0 and an output again: "good"
+	ori #(CE150_PRT_B_DIR),0x40     ; 9CD1  fdebb00d40
 	psh y                           ; 9CD6  fd98
-	sjp SUB_9E66                    ; 9CD8  be9e66       Seems to copy from ROM into System RAM and then call it
-	sie                             ; 9CDB  fd81         Enable interrupts
+	sjp PLOT_IN_RAM                 ; 9CD8  be9e66       print UH, or line feed if it is 00
+	sie                             ; 9CDB  fd81
 	pop y                           ; 9CDD  fd1a
-	lda (ON_ERR_ADD_H)              ; 9CDF  a578b8       ON ERROR ADDRESS (H)
-	bzr BRANCH_9CA0                 ; 9CE2  9944         If (ON_ERR_ADD_H) != 0
-BRANCH_9CE4:
-	vej 0xCC                        ; 9CE4  cc           Loads X-Reg with address at 78(BE) 78(BF). DATA POINTER (H)
+	lda (ON_ERR_ADD_H)              ; 9CDF  a578b8       a character left over?
+	bzr TERM_PLOT_CHAR_1            ; 9CE2  9944         yes: print it now
+TERM_KATA_RESTORE:
+	vej 0xCC                        ; 9CE4  cc           the real KATAFLAGS, KATACHAR
 	.db 0xBE                        ; 9CE5  be
-	vej 0xCA                        ; 9CE6  ca           Transfers X to 78(5D), 78(5E). Keyboard derivation
+	vej 0xCA                        ; 9CE6  ca
 	.db 0x5D                        ; 9CE7  5d
 	rtn                             ; 9CE8  9a
-BRANCH_9CE9:
+TERM_PLOT_CHAR_3:
 	rtn                             ; 9CE9  9a
-BRANCH_9CE9_1:
-	rtn                             ; 9CEA  9a
-BRANCH_9CE9_2:
+TERM_PLOT_CHAR_4:
+	rtn                             ; 9CEA  9a           not reached, as 9CEB and 9CEC
+TERM_PLOT_CHAR_5:
 	rtn                             ; 9CEB  9a
-BRANCH_9CE9_3:
+TERM_PLOT_CHAR_6:
 	rtn                             ; 9CEC  9a
-BRANCH_9CED:
+TERM_PRINT_NOTHING:
 	rtn                             ; 9CED  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9CEE - Not sure what this does
+; $9CEE - Terminal program: prints a character on the Centronics port
+; It waits while the printer is busy, for 65536 tries at most.
+;
+;     Entry points: TERM_LPT_SPACE; TERM_LPT_CR: CR, or LF if CRLF_REG b4 = 1;
+;                   TERM_LPT_CHAR: UL = character
+; Modified registers: U-Reg, X-Reg, A
+;   Error conditions: key F3: returns 2 bytes further on (TERM_SKIP_RETURN); BREAK,
+;                     battery low, printer not ready: menu
 ;------------------------------------------------------------------------------
-UNKNOWN_9CEE:
-	ldi ul,0x20                     ; 9CEE  6a20
-	bch BRANCH_9CFA                 ; 9CF0  8e08
-UNKNOWN_9CEE_1:
-	bii (CRLF_REG),0x10             ; 9CF2  ed785510
-	bzs BRANCH_9CFA                 ; 9CF6  8b02
+TERM_LPT_SPACE:
+	ldi ul,0x20                     ; 9CEE  6a20         0C (undisplayed space): a space
+	bch TERM_LPT_CHAR               ; 9CF0  8e08
+TERM_LPT_CR:
+	bii (CRLF_REG),0x10             ; 9CF2  ed785510     LF instead of CR?
+	bzs TERM_LPT_CHAR               ; 9CF6  8b02
 	ldi ul,0x0A                     ; 9CF8  6a0a
-BRANCH_9CFA:
+TERM_LPT_CHAR:
 	lda ul                          ; 9CFA  24
-	ldi ul,0xFF                     ; 9CFB  6aff
+	ldi ul,0xFF                     ; 9CFB  6aff         counters of the tries
 	ldi uh,0x00                     ; 9CFD  6800
-BRANACH_9CFF:
+TERM_LPT_CHAR_1:
 	psh a                           ; 9CFF  fdc8
-	sjp CHAR2LPT                    ; 9D01  be8169
-	bcr BRANCH_9D1E                 ; 9D04  8119
-	bii a,0x20                      ; 9D06  bf20
-	bzr BRANCH_9D22                 ; 9D08  8918
-	dec ul                          ; 9D0A  62
-	bcs BRANCH_9D1B                 ; 9D0B  830e
-	inc uh                          ; 9D0D  fd60
-	bcs BRANCH_9D25                 ; 9D0F  8314
-	sjp SUB_9B47                    ; 9D11  be9b47
-	bch BRANCH_9D1B                 ; 9D14  8e05
-BRANACH_9CFF_1:
-	pop a                           ; 9D16  fd8a
-	jmp BRANCH_9B8F                 ; 9D18  ba9b8f
-BRANCH_9D1B:
-	pop a                           ; 9D1B  fd8a
-	bch BRANACH_9CFF                ; 9D1D  9e20
-BRANCH_9D1E:
+	sjp CHAR2LPT                    ; 9D01  be8169       C = 0: printed
+	bcr TERM_LPT_CHAR_4             ; 9D04  8119
+	bii a,0x20                      ; 9D06  bf20         b5: battery low
+	bzr TERM_LPT_CHAR_5             ; 9D08  8918
+	dec ul                          ; 9D0A  62           every 256 tries ...
+	bcs TERM_LPT_CHAR_3             ; 9D0B  830e
+	inc uh                          ; 9D0D  fd60         ... 65536 tries: give up
+	bcs TERM_LPT_CHAR_6             ; 9D0F  8314
+	sjp TERM_POLL_STOP              ; 9D11  be9b47       ... a look at the keyboard
+	bch TERM_LPT_CHAR_3             ; 9D14  8e05
+TERM_LPT_CHAR_2:
+	pop a                           ; 9D16  fd8a         stopped with a key
+	jmp TERM_SKIP_RETURN            ; 9D18  ba9b8f
+TERM_LPT_CHAR_3:
+	pop a                           ; 9D1B  fd8a         try again
+	bch TERM_LPT_CHAR_1             ; 9D1D  9e20
+TERM_LPT_CHAR_4:
 	pop a                           ; 9D1F  fd8a
 	rtn                             ; 9D21  9a
-BRANCH_9D22:
-	jmp JMP_8CFD                    ; 9D22  ba8cfd
-BRANCH_9D25:
-	ldi a,0x08                      ; 9D25  b508
-	jmp SUB_8D04_ALT_E1             ; 9D27  ba8d0b
+TERM_LPT_CHAR_5:
+	jmp TERM_LOW_BATTERY            ; 9D22  ba8cfd
+TERM_LPT_CHAR_6:
+	ldi a,0x08                      ; 9D25  b508         message 08: LPRINTER ERROR
+	jmp TERM_MENU_MSG               ; 9D27  ba8d0b
 
 
 
 ;------------------------------------------------------------------------------
-; $9D2A - SUB_9D39 - Called from 9C62
-; Alt entry 9D4B called from 9747, Alt Entry 9D2A called from 9793
-; Seems to be involved in parsing
-; Arguments:
-; Output:
-; RegMod: X, U, A
+; $9D2A - Terminal program: shows a window of the text buffer in the display
+; The text is measured from one end, 6 columns per character, until the display is full,
+; and ends at a whole word if there is a space or CR in it.  With the keys up and down
+; (KEY_LAST b1 = 1) a CR ends the window, too.  A CR is shown as a space, other control
+; codes not at all.  The buffer must be in order (TERM_BUF_ROTATE).
+;   78B1 b0 = 1: end of the text, words and lines do not count
+;   78B1 b1 = 1: measured backwards, from the last character
+;
+;     Entry points: TERM_SHOW_FROM: X-Reg -> first character;
+;                   TERM_SHOW_UPTO: X-Reg -> last character, 78B1 = 00, C = 1;
+;                   TERM_SHOW_END: the last characters of the text
+;   Entry parameters: U-Reg = number of characters that may be used - 1
+; Modified registers: 78AA, 78AC = first, last character shown; CURSOR_PTR behind them,
+;                     787E/787F = 7400, 78B1, 78B5 b7 = 0, 78BC; all registers
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9D2A:
+TERM_SHOW_FROM:
 	lda xl                          ; 9D2A  04
-	sta (SRCH_TOP_L)                ; 9D2B  ae78ab       SEARCH TOP (L)
+	sta (SRCH_TOP_L)                ; 9D2B  ae78ab       78AA := first character
 	lda xh                          ; 9D2E  84
-	sta (SRCH_TOP_H)                ; 9D2F  ae78aa       SEARCH TOP (H)
-	ani (BRK_TOP_L),0x00            ; 9D32  e978b100     Zero out, BREAK TOP (L)
-	sec                             ; 9D36  fb           Set Carry Flag
-	bch BRANCH_9D57                 ; 9D37  8e1e         Unconditional fwd branch
-SUB_9D39:
-	ani (GOSB_STK_PTR_L),0x00       ; 9D39  e9789100     Clear GOSUB pointer
-	ori (BRK_TOP_L),0x01            ; 9D3D  eb78b101     Set bit 0. BREAK TOP (L)
-	vej 0xCC                        ; 9D41  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS
+	sta (SRCH_TOP_H)                ; 9D2F  ae78aa
+	ani (BRK_TOP_L),0x00            ; 9D32  e978b100     78B1: forwards, whole words
+	sec                             ; 9D36  fb           as after U_MINUS_X: there is text
+	bch TERM_SHOW_1                 ; 9D37  8e1e
+
+
+
+;------------------------------------------------------------------------------
+; $9D39 - The end of the text
+;------------------------------------------------------------------------------
+TERM_SHOW_END:
+	ani (GOSB_STK_PTR_L),0x00       ; 9D39  e9789100     word wrap off, see 93B5
+	ori (BRK_TOP_L),0x01            ; 9D3D  eb78b101     b0: fill the display, no words
+	vej 0xCC                        ; 9D41  cc           start of the buffer
 	.db 0xA0                        ; 9D42  a0
-	vej 0xF4                        ; 9D43  f4           Loads U-Reg with 16-bit value from address of (SRCH_LINE_H) SEARCH LINE (H)
+	vej 0xF4                        ; 9D43  f4           newest character
 	.dw SRCH_LINE_H                 ; 9D44  78a8
-	sjp U_MINUS_X                   ; 9D46  bedfe2       U = U - X. When upper limit occurs: C=0 and UH=16
-	vej 0xCC                        ; 9D49  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS.
+	sjp U_MINUS_X                   ; 9D46  bedfe2       U := characters - 1, C = 1
+	vej 0xCC                        ; 9D49  cc           X := newest character
 	.db 0xA8                        ; 9D4A  a8
-SUB_9D4B:
-	ori (BRK_TOP_L),0x02            ; 9D4B  eb78b102     Set Bit 1. BREAK TOP (L)
+TERM_SHOW_UPTO:
+	ori (BRK_TOP_L),0x02            ; 9D4B  eb78b102     b1: backwards
 	lda xl                          ; 9D4F  04
-	sta (BRK_ADD_L)                 ; 9D50  ae78ad       BREAK ADDRESS (L)
+	sta (BRK_ADD_L)                 ; 9D50  ae78ad       78AC := last character
 	lda xh                          ; 9D53  84
-	sta (BRK_ADD_H)                 ; 9D54  ae78ac       BREAK ADDRESS (H)
-BRANCH_9D57:
-	ani (ERR_LINE_L),0x7F           ; 9D57  e978b57f     Clear Bit 7. ERROR LINE (L)
-	ldi a,0x69                      ; 9D5B  b569
-	sta (ON_ERR_TOP_H)              ; 9D5D  ae78bc       ON ERROR TOP (H)
-	bii (SRCH_LINE_H),0x80          ; 9D60  ed78a880     SEARCH LINE
-	bzr BRANCH_9DB4                 ; 9D64  894e         If Bit 7 was set
-	ldi yh,0xFF                     ; 9D66  58ff
-	bcr BRANCH_9DD4                 ; 9D68  816a         Carry set if branched to from 9D36
-	bch BRANCH_9D7C                 ; 9D6A  8e10         Unconditional fwd branch
-BRANCH_9D6C:
-	dec ul                          ; 9D6C  62           UL = UL - 1
-	bcs BRANCH_9D73                 ; 9D6D  8304         If UL went past zero
+	sta (BRK_ADD_H)                 ; 9D54  ae78ac
+TERM_SHOW_1:
+	ani (ERR_LINE_L),0x7F           ; 9D57  e978b57f     78B5 b7 = 0: to the display
+	ldi a,0x69                      ; 9D5B  b569         105: overflows behind 150 columns
+	sta (ON_ERR_TOP_H)              ; 9D5D  ae78bc
+	bii (SRCH_LINE_H),0x80          ; 9D60  ed78a880     buffer empty?
+	bzr TERM_SHOW_10                ; 9D64  894e
+	ldi yh,0xFF                     ; 9D66  58ff         YH = FF: no space or CR yet
+	bcr TERM_SHOW_11                ; 9D68  816a
+	bch TERM_SHOW_4                 ; 9D6A  8e10
+
+
+
+;------------------------------------------------------------------------------
+; $9D6C - Next character
+;------------------------------------------------------------------------------
+TERM_SHOW_2:
+	dec ul                          ; 9D6C  62
+	bcs TERM_SHOW_3                 ; 9D6D  8304
 	dec uh                          ; 9D6F  fd62
-	bcr BRANCH_9DD4                 ; 9D71  8161         If UH did not go past zero
-BRANCH_9D73:
+	bcr TERM_SHOW_11                ; 9D71  8161         no more text: it all fits
+TERM_SHOW_3:
 	inc x                           ; 9D73  44
-	bii (BRK_TOP_L),0x02            ; 9D74  ed78b102     BREAK TOP (L)
-	bzs BRANCH_9D7C                 ; 9D78  8b02         If Bit 1 was not set
-	dec x                           ; 9D7A  46
-	dec x                           ; 9D7B  46           X = X - 2
-BRANCH_9D7C:
-	lda (x)                         ; 9D7C  05           A = (X)
+	bii (BRK_TOP_L),0x02            ; 9D74  ed78b102     backwards?
+	bzs TERM_SHOW_4                 ; 9D78  8b02
+	dec x                           ; 9D7A  46           yes: X - 1
+	dec x                           ; 9D7B  46
+TERM_SHOW_4:
+	lda (x)                         ; 9D7C  05
 	cpi a,0x80                      ; 9D7D  b780
-	bcr BRANCH_9D8C                 ; 9D7F  810b         If A < 80
-	lda (DATA_PTR_H)                ; 9D81  a578be       DATA POINTER (H)
-	bzs BRANCH_9D94                 ; 9D84  8b0e         If (DATA_PTR_H) was zero
-	adi (ON_ERR_TOP_H),0x01         ; 9D86  ef78bc01     (ON_ERR_TOP_H) = (ON_ERR_TOP_H) + 1. ON ERROR TOP (H)
-	bch BRANCH_9D98                 ; 9D8A  8e0c         Unconditional fwd branch
-BRANCH_9D8C:
+	bcr TERM_SHOW_5                 ; 9D7F  810b
+	lda (DATA_PTR_H)                ; 9D81  a578be       80-FF: no kana character set?
+	bzs TERM_SHOW_7                 ; 9D84  8b0e
+	adi (ON_ERR_TOP_H),0x01         ; 9D86  ef78bc01     right: one graphic column
+	bch TERM_SHOW_8                 ; 9D8A  8e0c
+TERM_SHOW_5:
 	cpi a,0x20                      ; 9D8C  b720
-	bcr BRANCH_9DE9                 ; 9D8E  8159         If A < 20
-	bzr BRANCH_9D94                 ; 9D90  8902         If A > 20 A = 20 drop through
-BRANCH_9D92:
-	stx y                           ; 9D92  fd5a         Y = X
-BRANCH_9D94:
-	adi (ON_ERR_TOP_H),0x06         ; 9D94  ef78bc06     Keep Bits 1-2. ON ERROR TOP (H)
-BRANCH_9D98:
-	bcr BRANCH_9D6C                 ; 9D98  912e         Carry set in 9D8C or 9D7D
-	lda (BRK_TOP_L)                 ; 9D9A  a578b1       BREAK TOP (L)
-	bzr BRANCH_9DDB                 ; 9D9D  893c         If (BRK_TOP_L) > 0
+	bcr TERM_SHOW_15                ; 9D8E  8159
+	bzr TERM_SHOW_7                 ; 9D90  8902         no separator
+TERM_SHOW_6:
+	stx y                           ; 9D92  fd5a         Y := place of the last space or CR
+TERM_SHOW_7:
+	adi (ON_ERR_TOP_H),0x06         ; 9D94  ef78bc06     6 columns
+TERM_SHOW_8:
+	bcr TERM_SHOW_2                 ; 9D98  912e         not full yet
+
+; The display is full
+	lda (BRK_TOP_L)                 ; 9D9A  a578b1
+	bzr TERM_SHOW_12                ; 9D9D  893c         end of the text or backwards
 	lda yh                          ; 9D9F  94
-	dec x                           ; 9DA0  46           X = X - 1
-	inc a                           ; 9DA1  dd           A = A + 1
-	bzs BRANCH_9DB2                 ; 9DA2  8b0e         If A = 0 (A was FF before INC)
-	ldx y                           ; 9DA4  fd18         X = Y
-	lda (x)                         ; 9DA6  05           A = (X)
-	cpi a,0x0D                      ; 9DA7  b70d
-	bzr BRANCH_9DB2                 ; 9DA9  8907         If A != 0D . 0D = CR
-	inc x                           ; 9DAB  44           X = X + 1
-	lda (x)                         ; 9DAC  05           A = (X)
+	dec x                           ; 9DA0  46           the last one is left out
+	inc a                           ; 9DA1  dd
+	bzs TERM_SHOW_9                 ; 9DA2  8b0e         no separator: cut the word
+	ldx y                           ; 9DA4  fd18         end at the space or CR
+	lda (x)                         ; 9DA6  05
+	cpi a,0x0D                      ; 9DA7  b70d         at a CR: does another CR follow?
+	bzr TERM_SHOW_9                 ; 9DA9  8907
+	inc x                           ; 9DAB  44
+	lda (x)                         ; 9DAC  05
 	cpi a,0x0D                      ; 9DAD  b70d
-	bzs BRANCH_9DB2                 ; 9DAF  8b01         If A = 0D
-	dec x                           ; 9DB1  46           X = X - 1
-BRANCH_9DB2:
-	vej 0xCA                        ; 9DB2  ca           Transfers X to 78(AC), 78(AD). BREAK ADDRESS (H)
+	bzs TERM_SHOW_9                 ; 9DAF  8b01         yes: take it along
+	dec x                           ; 9DB1  46
+
+
+
+;------------------------------------------------------------------------------
+; $9DB2 - 78AA and 78AC are known: show the text
+;------------------------------------------------------------------------------
+TERM_SHOW_9:
+	vej 0xCA                        ; 9DB2  ca           78AC := last character
 	.db 0xAC                        ; 9DB3  ac
-BRANCH_9DB4:
-	lda (ERR_LINE_H)                ; 9DB4  a578b4
-	sta (ERR_LINE_H)                ; 9DB7  ae78b4       Setting Z flag
-	vej 0xF2                        ; 9DBA  f2           deletes LCD display
-	sta (CURSOR_PTR)                ; 9DBB  ae7875       CURSOR POINTER (0 to 155)
-	sta (CURS_POS_NBUF_L)           ; 9DBE  ae787f       Blink cursor position (L)
-	ldi a,0x74                      ; 9DC1  b574
-	sta (CURS_POS_NBUF_H)           ; 9DC3  ae787e       Blink cursor position (H)
-	bii (SRCH_LINE_H),0x80          ; 9DC6  ed78a880     SEARCH LINE
-	bzr BRANCH_9CED                 ; 9DCA  99df         If Bit 7 was set
-	vej 0xCC                        ; 9DCC  cc           Loads X-Reg with address at 78(A0) 78(A1). PREVIOUS ADDRESS (H)
+TERM_SHOW_10:
+	lda (ERR_LINE_H)                ; 9DB4  a578b4       without effect
+	sta (ERR_LINE_H)                ; 9DB7  ae78b4
+	vej 0xF2                        ; 9DBA  f2           clear the display, A = 00
+	sta (CURSOR_PTR)                ; 9DBB  ae7875       first column
+	sta (CURS_POS_NBUF_L)           ; 9DBE  ae787f
+	ldi a,0x74                      ; 9DC1  b574         787E/787F := 7400
+	sta (CURS_POS_NBUF_H)           ; 9DC3  ae787e
+	bii (SRCH_LINE_H),0x80          ; 9DC6  ed78a880
+	bzr TERM_PRINT_NOTHING          ; 9DCA  99df
+	vej 0xCC                        ; 9DCC  cc           X := first, U := last character
 	.db 0xAA                        ; 9DCD  aa
-	vej 0xF4                        ; 9DCE  f4           Loads U-Reg with 16-bit value from address of (BRK_ADD_H). BREAK ADDRESS (H)
+	vej 0xF4                        ; 9DCE  f4
 	.dw BRK_ADD_H                   ; 9DCF  78ac
-	jmp SUB_9B95_ALT_E1             ; 9DD1  ba9bd0       This must be the exit
-BRANCH_9DD4:
-	lda (BRK_TOP_L)                 ; 9DD4  a578b1       BREAK TOP (L)
-	bzs BRANCH_9DB2                 ; 9DD7  9b27         If (BRK_TOP_L) was zero
-	bch BRANCH_9DE5                 ; 9DD9  8e0a         Unconditional fwd branch
-BRANCH_9DDB:
-	shr                             ; 9DDB  d5           A = A >> 1. Thru carry. 0 into MSB
-	bcs BRANCH_9DE4                 ; 9DDC  8306         If Bit 0 was set
+	jmp TERM_PRINT_TEXT             ; 9DD1  ba9bd0       to the display
+
+
+
+;------------------------------------------------------------------------------
+; $9DD4 - The whole text fits
+;------------------------------------------------------------------------------
+TERM_SHOW_11:
+	lda (BRK_TOP_L)                 ; 9DD4  a578b1
+	bzs TERM_SHOW_9                 ; 9DD7  9b27         forwards: X is the last character
+	bch TERM_SHOW_14                ; 9DD9  8e0a         backwards: X is the first one
+TERM_SHOW_12:
+	shr                             ; 9DDB  d5
+	bcs TERM_SHOW_13                ; 9DDC  8306         b0: no words; the last one is left out
 	lda yh                          ; 9DDE  94
-	inc a                           ; 9DDF  dd           A = A + 1
-	bzs BRANCH_9DE4                 ; 9DE0  8b02         If A = 0 then A was FF before INC
-	ldx y                           ; 9DE2  fd18         X = Y
-BRANCH_9DE4:
-	inc x                           ; 9DE4  44           X = X + 1
-BRANCH_9DE5:
-	vej 0xCA                        ; 9DE5  ca           Transfers X to 78(AA), 78(AB). SEARCH TOP
+	inc a                           ; 9DDF  dd
+	bzs TERM_SHOW_13                ; 9DE0  8b02         no separator: cut the word
+	ldx y                           ; 9DE2  fd18
+TERM_SHOW_13:
+	inc x                           ; 9DE4  44           start behind it
+TERM_SHOW_14:
+	vej 0xCA                        ; 9DE5  ca           78AA := first character
 	.db 0xAA                        ; 9DE6  aa
-	bch BRANCH_9DB4                 ; 9DE7  9e35         Unconditional back branch
-BRANCH_9DE9:
+	bch TERM_SHOW_10                ; 9DE7  9e35
+
+
+
+;------------------------------------------------------------------------------
+; $9DE9 - Control codes
+;------------------------------------------------------------------------------
+TERM_SHOW_15:
 	cpi a,0x0D                      ; 9DE9  b70d
-	bzr BRANCH_9D6C                 ; 9DEB  9981         If A != 0D. 0D = CR
-	lda (BRK_TOP_L)                 ; 9DED  a578b1       BREAK TOP (L)
-	shr                             ; 9DF0  d5           A = A >> 1.
-	bcs BRANCH_9D94                 ; 9DF1  935f         If Bit 0 was set
-	bii (KEY_LAST),0x02             ; 9DF3  ed7b0f02
-	bzs BRANCH_9D92                 ; 9DF7  9b67         If Bit 3 (before SHR) was set
-	shr                             ; 9DF9  d5           A = A >> 1.
-	bcr BRANCH_9DB2                 ; 9DFA  914a         If Bit 1 (before both SHR) was not set
-	bch BRANCH_9DE4                 ; 9DFC  9e1a         Unconditional back branch
+	bzr TERM_SHOW_2                 ; 9DEB  9981         not CR: takes no room
+	lda (BRK_TOP_L)                 ; 9DED  a578b1
+	shr                             ; 9DF0  d5
+	bcs TERM_SHOW_7                 ; 9DF1  935f         b0, end of the text: CR as a space
+	bii (KEY_LAST),0x02             ; 9DF3  ed7b0f02     KEY_LAST b1: up or down?
+	bzs TERM_SHOW_6                 ; 9DF7  9b67         no: CR ends a word
+	shr                             ; 9DF9  d5           b1: backwards?
+	bcr TERM_SHOW_9                 ; 9DFA  914a         forwards: the window ends with the CR
+	bch TERM_SHOW_13                ; 9DFC  9e1a         backwards: behind it; does not occur
 
 
 
 ;------------------------------------------------------------------------------
-; $9DFE - 00 FF fills unused space
+; $9DFE - Not used
 ;------------------------------------------------------------------------------
-SEPARATOR_9DFE:
+FILLER_9DFE:
 	.db 0x00, 0xFF, 0xEC, 0x24, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF ; 9DFE
 	.db 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF, 0x00, 0xFF ; 9E0E
 	.db 0x00, 0xFF                  ; 9E1E  00ff
@@ -5575,25 +6877,25 @@ SEPARATOR_9DFE:
 
 
 ;------------------------------------------------------------------------------
-; $9E20 - Called from 9600, 9B72
-; Sets LCD Annunciators (DEFI), (DEFII), (DEFIII) based on status of (Small) and (Katana)
-; Returns UL = 40 or 20 or 10 based on status of LCD annuniators
-; Arguments:
-; Output:
-; RegMod: UL, A
+; $9E20 - Terminal program: next reserve level, I -> II -> III -> I
+;
+;   Entry parameters: None
+; Modified registers: 764E: b6 I, b5 II or b4 III, DEF (b7) off, b3-b0 stay;
+;                     A, UL = the bit of the level
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9E20:
-	ldi ul,0x40                     ; 9E20  6a40         40 = (DEFI)
-	lda (0x764E)                    ; 9E22  a5764e       0 (Busy), 1 (Shift), 2 (Katana), 3 (Small), 4 (DEFIII), 5 (DEFII), 6 (DEFI)
-	shr                             ; 9E25  d5           A = A >> 1. Shifted thru Carry, 0 into MSB
-	bhs BRANCH_9E2F                 ; 9E26  8707         If Half carry, Bit 3 (Small) branch set forward
-	ldi ul,0x20                     ; 9E28  6a20         20 = (DEFII)
-	shr                             ; 9E2A  d5           A = A >> 1. Shifted through Carry, 0 into MSB
-	bhr BRANCH_9E2F                 ; 9E2B  8502         If Half carry reset, no (Katana), branch forward
-	ldi ul,0x10                     ; 9E2D  6a10         10 = (DEFIII)
-BRANCH_9E2F:
-	ani (0x764E),0x0F               ; 9E2F  e9764e0f     Keep only low nibble. 0 (Busy), 1 (Shift), 2 (Katana), 3 (Small)
-	lda ul                          ; 9E33  24           UL = 40 or 20 or 10
+TERM_LEVEL_UP:
+	ldi ul,0x40                     ; 9E20  6a40         level I
+	lda (0x764E)                    ; 9E22  a5764e
+	shr                             ; 9E25  d5           H := b4, level III
+	bhs TERM_LEVEL_UP_1             ; 9E26  8707         III: I comes next
+	ldi ul,0x20                     ; 9E28  6a20         level II
+	shr                             ; 9E2A  d5           H := b5, level II
+	bhr TERM_LEVEL_UP_1             ; 9E2B  8502         not II, so I: II comes next
+	ldi ul,0x10                     ; 9E2D  6a10         level III
+TERM_LEVEL_UP_1:
+	ani (0x764E),0x0F               ; 9E2F  e9764e0f     old level off
+	lda ul                          ; 9E33  24
 	ora (0x764E)                    ; 9E34  ab764e
 	sta (0x764E)                    ; 9E37  ae764e
 	rtn                             ; 9E3A  9a
@@ -5601,383 +6903,404 @@ BRANCH_9E2F:
 
 
 ;------------------------------------------------------------------------------
-; $9E3B - Called from JUMP_91BC:9219, JUMP_91BC:9213
-; Reads value from (X) into A and manipulates A
-; Arguments: X = (CURVARADD_L)?
-; Output:
-; RegMod: A, X
+; $9E3B - Converts a hexadecimal digit, 0-9 or A-F (upper case)
+;
+;   Entry parameters: X-Reg -> digit
+; Modified registers: C = 0: A = value 00-0F; X-Reg + 1
+;   Error conditions: C = 1: no hexadecimal digit, A undefined
 ;------------------------------------------------------------------------------
-SUB_9E3B:
-	lin x                           ; 9E3B  45           A = (X) then INC X
-	sec                             ; 9E3C  fb           Set Carry Flag
-	sbi a,0x30                      ; 9E3D  b130         A = A - 30
-	bcr BRANCH_9E50                 ; 9E3F  810f         If A was >= 30
-	cpi a,0x17                      ; 9E41  b717
-	bcs BRANCH_9E4F                 ; 9E43  830a         If A-30 >= 17
-	cpi a,0x0A                      ; 9E45  b70a
-	bcr BRANCH_9E4F                 ; 9E47  8106         If A-30 < 0A
-	sbi a,0x11                      ; 9E49  b111         A = A - 30 - 11
-	bcr BRANCH_9E50                 ; 9E4B  8103         If A-30-11 >= 0
-	adi a,0x09                      ; 9E4D  b309         A = A + 9
-BRANCH_9E4F:
+HEX_DIGIT:
+	lin x                           ; 9E3B  45
+	sec                             ; 9E3C  fb
+	sbi a,0x30                      ; 9E3D  b130
+	bcr HEX_DIGIT_2                 ; 9E3F  810f         below '0'
+	cpi a,0x17                      ; 9E41  b717         'G' or above: C = 1
+	bcs HEX_DIGIT_1                 ; 9E43  830a
+	cpi a,0x0A                      ; 9E45  b70a         '0' to '9': C = 0
+	bcr HEX_DIGIT_1                 ; 9E47  8106
+	sbi a,0x11                      ; 9E49  b111         C = 1: character - 'A'
+	bcr HEX_DIGIT_2                 ; 9E4B  8103         ':' to '@'
+	adi a,0x09                      ; 9E4D  b309         C = 1: + 10, leaves C = 0
+HEX_DIGIT_1:
 	rtn                             ; 9E4F  9a
-BRANCH_9E50:
-	sec                             ; 9E50  fb           Set Carry Flag
+HEX_DIGIT_2:
+	sec                             ; 9E50  fb
 	rtn                             ; 9E51  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $9E52 - This table is a bit of code that is poked into 7AF1 by SUB_9E3B
-; The last three lines are different based on Bit 5 of (ZONE_REG). It seems
-; to copy a bit of code from CE-150 ROM into System RAM and then call it.
-; Arguments:
-; Output:
-; RegMod: Y, X
-; TBL9E52: (in RAM)
-; Y = 7A1C before calling
+; $9E52 - Runs in RAM: two small routines with PV = 0, copied by PLOT_IN_RAM
+; 7AF1 copies UL + 1 bytes from the CE-150's ROM at X to Y, 7AF7 runs the copy at 7A1C
+; and switches the motors off.  Of the two ends only the one for the ROM found is
+; copied, behind 9E5B to 7AFB; ZONE_REG b5 tells version 0.
 ;------------------------------------------------------------------------------
-TBL_9E52:
-	.db 0xB8                        ; 9E52  b8           7AF1: rpv  (7AF1) $B8 Reset PV flip-flop. Bank out CE-158
-
-; BRANCH_7A52: (in RAM)
-	.db 0xF5                        ; 9E53  f5           7AF2: tin  (7AF2) $F5 (Y) = (X) then X = X + 1, Y = Y + 1
-	.db 0x88, 0x03                  ; 9E54  8803         7AF3: lop ul,0x7AF2  (7AF3) $88 $03 UL = UL - 1, loop back 'e' if Borrow Flag not set
-	.db 0xA8                        ; 9E56  a8           7AF5: spv  (7AF5) $A8 Set PV flip-flop. Bank in CE-158
-	.db 0x9A                        ; 9E57  9a           7AF6: rtn  (7AF6) $9A Exit
-	.db 0xB8                        ; 9E58  b8           7AF7: rpv  (7AF7) $B8 Reset PV flip-flop. Bank out CE-158
-	.db 0xBE, 0x7A, 0x1C            ; 9E59  be7a1c       7AF8: sjp 0x7A1C  (7AF8) $BE,$7A,$1C, Some other code that was copied in from CE-150
-
-; This set of three lines if (ZONG_REG) Bit 5 was set
-	.db 0xBE, 0xA7, 0x47            ; 9E5C  bea747       7AFB: sjp 0xA747
-	.db 0xA8                        ; 9E5F  a8           7AFE: spv  (7AFE) $A8 Set PV flip-flop. Bank in CE-158
+CODE_7AF1:
+	.db 0xB8                        ; 9E52  b8           7AF1: rpv  7AF1: CE-158 out, CE-150 in
+	.db 0xF5                        ; 9E53  f5           7AF2: tin  7AF2: copy
+	.db 0x88, 0x03                  ; 9E54  8803         7AF3: lop ul,0x7AF2
+	.db 0xA8                        ; 9E56  a8           7AF5: spv  7AF5: CE-158 back
+	.db 0x9A                        ; 9E57  9a           7AF6: rtn
+	.db 0xB8                        ; 9E58  b8           7AF7: rpv  7AF7: CE-150 in again
+	.db 0xBE, 0x7A, 0x1C            ; 9E59  be7a1c       7AF8: sjp 0x7A1C  7AF8: the copied print routine
+	.db 0xBE, 0xA7, 0x47            ; 9E5C  bea747       7AFB: sjp 0xA747  7AFB, version 0: motors off
+	.db 0xA8                        ; 9E5F  a8           7AFE: spv  7AFE: CE-158 back
 	.db 0x9A                        ; 9E60  9a           7AFF: rtn
-
-; Or, this set of three lines if (ZONG_REG) Bit 5 was not set
-	.db 0xBE, 0xA7, 0x69            ; 9E61  bea769       7B00: sjp MOTOFF
-	.db 0xA8                        ; 9E64  a8           7B03: spv  (7AFE) $A8 Set PV flip-flop. Bank in CE-158
+	.db 0xBE, 0xA7, 0x69            ; 9E61  bea769       7B00: sjp MOTOFF  7AFB, other versions: motors off
+	.db 0xA8                        ; 9E64  a8           7B03: spv  7AFE: CE-158 back
 	.db 0x9A                        ; 9E65  9a           7B04: rtn
 
 
 
 ;------------------------------------------------------------------------------
-; $9E66 - SUB_9E3B - Called from 9CD8
-; Copies code from TBL_9E52 into RAM at 7AF1
-; Arguments:
-; Output:
-; RegMod: X, Y, U, A
+; $9E66 - Prints a character or a line feed on the CE-150, without its BREAK test
+; PRINT_150 and LINEFEED would leave to the interpreter on BREAK (SJP BRK_150).  So the
+; routine is copied from the CE-150's ROM to 7A1C, the three bytes of this call are
+; overwritten with NOPs, and the copy is run.  It needs the addresses of the ROM
+; version, see the table; version 0 is marked by ZONE_REG b5.
+;                      version 0   others   length   call
+;   PRINT_150 (char)   A75B        A781     C4       offset BE
+;   LINEFEED           A9CB        A9F1     60       offset 58
+;
+;   Entry parameters: UH = character, 00 = line feed; interrupts off; ZONE_REG b5
+; Modified registers: 7A1C-7AFF, all registers; PV = 1
+;   Error conditions: ERROR 80 (battery low) is suppressed by the caller, see 9CB5;
+;                     GRAPH mode: ERROR 70 ? when the coordinates run out of range
 ;------------------------------------------------------------------------------
-SUB_9E66:
+PLOT_IN_RAM:
 	ldi xl,0x52                     ; 9E66  4a52
-	ldi xh,0x9E                     ; 9E68  489e         X = 9E52, unknown table
-	ldi yl,0xF1                     ; 9E6A  5af1
-	ldi yh,hi(B_STACK)              ; 9E6C  587a         Y = 7AF1, BASIC STACK Byte 185
-	ldi ul,0x09                     ; 9E6E  6a09         10 bytes to transfer
-BRANCH_9E70:
-	tin                             ; 9E70  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_9E70              ; 9E71  8803         UL = UL - 1, loop back e if Borrow Flag not set
-	ldi ul,0x04                     ; 9E73  6a04         Going to copy 5 more bytes
+	ldi xh,0x9E                     ; 9E68  489e
+	ldi yl,0xF1                     ; 9E6A  5af1         7AF1, upper end of the BASIC stack
+	ldi yh,hi(B_STACK)              ; 9E6C  587a
+	ldi ul,0x09                     ; 9E6E  6a09         10 bytes, for both versions
+PLOT_IN_RAM_1:
+	tin                             ; 9E70  f5
+	lop ul,PLOT_IN_RAM_1            ; 9E71  8803
+	ldi ul,0x04                     ; 9E73  6a04         5 bytes: the end for the version
 	ldi a,0x05                      ; 9E75  b505
-	bii (ZONE_REG),0x20             ; 9E77  ed785620
-	bzr BRANCH_9E7F                 ; 9E7B  8902         If Bit 5 was set, X = 9E5C
-	adr x                           ; 9E7D  fdca         X = X + A. X = 9E61
-BRANCH_9E7F:
-	tin                             ; 9E7F  f5           (Y) = (X) then X = X + 1, Y = Y + 1
-	lop ul,BRANCH_9E7F              ; 9E80  8803         UL = UL - 1, loop back e if Borrow Flag not set
-	lda uh                          ; 9E82  a4
-	ldi xl,0x5B                     ; 9E83  4a5b
-	ldi xh,0xA7                     ; 9E85  48a7         X = A75B, something to do with CE-150
-	bzs BRANCH_9E95                 ; 9E87  8b0c         If A = 0
+	bii (ZONE_REG),0x20             ; 9E77  ed785620     version 0?
+	bzr PLOT_IN_RAM_2               ; 9E7B  8902
+	adr x                           ; 9E7D  fdca         no: X := 9E61
+PLOT_IN_RAM_2:
+	tin                             ; 9E7F  f5
+	lop ul,PLOT_IN_RAM_2            ; 9E80  8803
+	lda uh                          ; 9E82  a4           00: line feed
+	ldi xl,0x5B                     ; 9E83  4a5b         PRINT_150 of version 0
+	ldi xh,0xA7                     ; 9E85  48a7
+	bzs PLOT_IN_RAM_4               ; 9E87  8b0c
 	bii (ZONE_REG),0x20             ; 9E89  ed785620
-	bzr BRANCH_9E91                 ; 9E8D  8902         If Bit 5 was set
-	ldi xl,0x81                     ; 9E8F  4a81         X = A781, CE150 Print, send ASCII character to printer (no LF)
-BRANCH_9E91:
-	ldi ul,0xC3                     ; 9E91  6ac3
-	bch BRANCH_9EA3                 ; 9E93  8e0e         Unconditional fwd branch
-BRANCH_9E95:
-	ldi xl,0xCB                     ; 9E95  4acb
-	ldi xh,0xA9                     ; 9E97  48a9         X = A9CB, something in CE-150
+	bzr PLOT_IN_RAM_3               ; 9E8D  8902
+	ldi xl,0x81                     ; 9E8F  4a81         PRINT_150 of the other versions
+PLOT_IN_RAM_3:
+	ldi ul,0xC3                     ; 9E91  6ac3         196 bytes
+	bch PLOT_IN_RAM_6               ; 9E93  8e0e
+PLOT_IN_RAM_4:
+	ldi xl,0xCB                     ; 9E95  4acb         LINEFEED of version 0
+	ldi xh,0xA9                     ; 9E97  48a9
 	bii (ZONE_REG),0x20             ; 9E99  ed785620
-	bzr BRANCH_9EA1                 ; 9E9D  8902         If Bit 5 was set
-	ldi xl,0xF1                     ; 9E9F  4af1         X = A9F1, CE150 Line Feed
-BRANCH_9EA1:
-	ldi ul,0x5F                     ; 9EA1  6a5f
-BRANCH_9EA3:
-	ldi yl,0x1C                     ; 9EA3  5a1c
-	ldi yh,0x7A                     ; 9EA5  587a         Y = 7A1C
-	sjp 0x7AF1                      ; 9EA7  be7af1       Calls the code we poke in above
-	ldi a,0xFA                      ; 9EAA  b5fa
+	bzr PLOT_IN_RAM_5               ; 9E9D  8902
+	ldi xl,0xF1                     ; 9E9F  4af1         LINEFEED of the other versions
+PLOT_IN_RAM_5:
+	ldi ul,0x5F                     ; 9EA1  6a5f         96 bytes
+PLOT_IN_RAM_6:
+	ldi yl,0x1C                     ; 9EA3  5a1c         RAM copy at 7A1C
+	ldi yh,0x7A                     ; 9EA5  587a
+	sjp 0x7AF1                      ; 9EA7  be7af1       copies, Y -> behind the copy
+	ldi a,0xFA                      ; 9EAA  b5fa         character: Y - 6
 	cpi uh,0x00                     ; 9EAC  6c00
-	bzr BRANCH_9EB2                 ; 9EAE  8902         If UH != 00
-	ldi a,0xF8                      ; 9EB0  b5f8
-BRANCH_9EB2:
-	adr y                           ; 9EB2  fdda         Y = Y + A
-	dec yh                          ; 9EB4  fd52         YH = YH - 1
-	ldi a,0x38                      ; 9EB6  b538         38 = NOP
-	sin y                           ; 9EB8  51           (Y) = A. Then Y = Y + 1
-	sin y                           ; 9EB9  51           (Y) = A. Then Y = Y + 1
-	sin y                           ; 9EBA  51           (Y) = A. Then Y = Y + 1. Default values?
-	ldi xl,0xEC                     ; 9EBB  4aec
-	ldi xh,0x7A                     ; 9EBD  487a         X = 7AEC. In BASIC stack
+	bzr PLOT_IN_RAM_7               ; 9EAE  8902
+	ldi a,0xF8                      ; 9EB0  b5f8         line feed: Y - 8
+PLOT_IN_RAM_7:
+	adr y                           ; 9EB2  fdda         Y + 256 - 6 or - 8 ...
+	dec yh                          ; 9EB4  fd52         ... - 256: Y -> SJP BRK_150
+	ldi a,0x38                      ; 9EB6  b538         NOP, three times
+	sin y                           ; 9EB8  51
+	sin y                           ; 9EB9  51
+	sin y                           ; 9EBA  51
+	ldi xl,0xEC                     ; 9EBB  4aec         7AEC: character, work area below it
+	ldi xh,0x7A                     ; 9EBD  487a
 	lda uh                          ; 9EBF  a4
-	sta (x)                         ; 9EC0  0e           (X) = A
-	bzr BRANCH_9ECD                 ; 9EC1  890a         If A != 0
-	ldi a,0x7A                      ; 9EC3  b57a
+	sta (x)                         ; 9EC0  0e
+	bzr PLOT_IN_RAM_8               ; 9EC1  890a         character: ready
+	ldi a,0x7A                      ; 9EC3  b57a         line feed: the SJP YFEED at 7A29 ...
 	sta (0x7A2A)                    ; 9EC5  ae7a2a
-	ldi a,0x39                      ; 9EC8  b539
+	ldi a,0x39                      ; 9EC8  b539         ... must call the copy of it, 7A39
 	sta (0x7A2B)                    ; 9ECA  ae7a2b
-BRANCH_9ECD:
-	jmp 0x7AF7                      ; 9ECD  ba7af7       Part of code we poked into system RAM above
+PLOT_IN_RAM_8:
+	jmp 0x7AF7                      ; 9ECD  ba7af7       runs it, then motors off and RTN
 
 
 
 ;------------------------------------------------------------------------------
-; $9ED0 - Jumped to from  UNKNOWN_JMP_9083:90AE
-; Arguments: A = (7BD8) ; INPUT BUFFER Byte 40
-; Output:
-; RegMod: A
+; $9ED0 - Terminal program: sends SO or SI before a character if it is needed
+; Only with SO/SI in use (78B0 b3: 7 bits, Japanese model).  80 and above are kana and
+; need SO, 20-7F need SI, control codes go with both.  78B0 b5 = 1: SO was the last.
+;
+;   Entry parameters: A = first character of the send queue (7BD8)
+; Modified registers: 78B0 b5; does not return; goes on in TERM_SEND_CHAR
+;   Error conditions: line not ready: TERM_LOOP, next try in the next pass
 ;------------------------------------------------------------------------------
-JMP_9ED0:
-	bii (BRK_TOP_H),0x08            ; 9ED0  ed78b008     BREAK TOP (H)
-	bzs BRANCH_9EFD                 ; 9ED4  8b27         Branch fwd if Bit 3 was not set
+TERM_SEND_SHIFT:
+	bii (BRK_TOP_H),0x08            ; 9ED0  ed78b008     SO/SI in use?
+	bzs TERM_SEND_SHIFT_3           ; 9ED4  8b27
 	cpi a,0x80                      ; 9ED6  b780
-	bcr BRANCH_9EE4                 ; 9ED8  810a         Branch fwd if A <= 80. Printable?
-	bii (BRK_TOP_H),0x20            ; 9EDA  ed78b020     BREAK TOP (H)
-	bzr BRANCH_9EFD                 ; 9EDE  891d         Branch fwd if Bit 5 was set
-	ldi a,0x0E                      ; 9EE0  b50e         If A > 80 then A = 0E? Shift Out / X-On
-	bch BRANCH_9EF0                 ; 9EE2  8e0c         Unconditional fwd branch, exit
-BRANCH_9EE4:
-	cpi a,0x20                      ; 9EE4  b720         Branch fwd if A <= 20
-	bcr BRANCH_9EFD                 ; 9EE6  8115         else, A >= 20 & A < 80 is printable ASCII
-	bii (BRK_TOP_H),0x20            ; 9EE8  ed78b020     BREAK TOP (H)
-	bzs BRANCH_9EFD                 ; 9EEC  8b0f         Branch fwd if Bit 5 was not set
-	ldi a,0x0F                      ; 9EEE  b50f         If A >= 20 & A < 80 then A = 0F? Shift In / X-Off
-BRANCH_9EF0:
-	sjp CHAR2COM                    ; 9EF0  be81bc       Sends charecter in A to RS232 Port
-	bcs BRANCH_9F03                 ; 9EF3  830e         If error sending
-	lda (BRK_TOP_H)                 ; 9EF5  a578b0       BREAK TOP (H)
-	eai a,0x20                      ; 9EF8  bd20         A = A ^ 20. Toggle Bit 5
-	sta (BRK_TOP_H)                 ; 9EFA  ae78b0       BREAK TOP (H)
-BRANCH_9EFD:
-	lda (0x7BD8)                    ; 9EFD  a57bd8       INPUT BUFFER Byte 40
-	jmp JMP_90B1                    ; 9F00  ba90b1       Drops into SUB_PRINT_NUM_ALT_X1
-BRANCH_9F03:
-	jmp SUB_PRINT_NUM_ALT_X1        ; 9F03  ba90ec
+	bcr TERM_SEND_SHIFT_1           ; 9ED8  810a         below 80: no kana
+	bii (BRK_TOP_H),0x20            ; 9EDA  ed78b020     kana: shifted out already?
+	bzr TERM_SEND_SHIFT_3           ; 9EDE  891d
+	ldi a,0x0E                      ; 9EE0  b50e         SO
+	bch TERM_SEND_SHIFT_2           ; 9EE2  8e0c
+TERM_SEND_SHIFT_1:
+	cpi a,0x20                      ; 9EE4  b720
+	bcr TERM_SEND_SHIFT_3           ; 9EE6  8115         control code: as it is
+	bii (BRK_TOP_H),0x20            ; 9EE8  ed78b020     ASCII: still shifted out?
+	bzs TERM_SEND_SHIFT_3           ; 9EEC  8b0f
+	ldi a,0x0F                      ; 9EEE  b50f         SI
+TERM_SEND_SHIFT_2:
+	sjp CHAR2COM                    ; 9EF0  be81bc
+	bcs TERM_SEND_SHIFT_4           ; 9EF3  830e         not sent: try again later
+	lda (BRK_TOP_H)                 ; 9EF5  a578b0
+	eai a,0x20                      ; 9EF8  bd20         b5: the new state
+	sta (BRK_TOP_H)                 ; 9EFA  ae78b0
+TERM_SEND_SHIFT_3:
+	lda (0x7BD8)                    ; 9EFD  a57bd8       the character itself
+	jmp TERM_SEND_CHAR              ; 9F00  ba90b1
+TERM_SEND_SHIFT_4:
+	jmp TERM_LOOP                   ; 9F03  ba90ec
 
 
 
 ;------------------------------------------------------------------------------
-; $9F06 - Jumped to from JUMP_TBL_915F
-; Arguments:
-; Output:
-; RegMod: X
+; $9F06 - Terminal program: key SHIFT CL, sends BREAK if CL=ETX is on
+;
+;   Entry parameters: A = 01
+; Modified registers: does not return; goes on in TERM_RECEIVE
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_9F06:
-	and (ERR_LINE_H)                ; 9F06  a978b4       A = A & (ERR_LINE_H)
-	bzs BRANCH_9F18                 ; 9F09  8b0d         If (ERR_LINE_H) = 0
-	ldi xl,0x0E                     ; 9F0B  4a0e
-	ldi xh,0x00                     ; 9F0D  4800         X = 000E
-	vmj 0x24                        ; 9F0F  cd24         Sends address from X-Reg as CSI, format "D0 XH XL length" to AR-X
-	rie                             ; 9F11  fdbe         Disable Interrupts
-	sjp UNKNOWN_8A07                ; 9F13  be8a07       Something to do with UART config
-	sie                             ; 9F16  fd81         Enable interrupts
-BRANCH_9F18:
-	jmp SUB_PRINT_NUM_ALT_E1        ; 9F18  ba923e
-
-
-
-;------------------------------------------------------------------------------
-; $9F1B - Jumped to from JUMP_TBL_915F
-; Arguments:
-; Output:
-; RegMod: A
-;------------------------------------------------------------------------------
-JMP_9F1B:
-	and (ERR_LINE_H)                ; 9F1B  a978b4       %=10110100
-	bzs BRANCH_9F18                 ; 9F1E  9b08         Branch if any bits left set, exit
-	ldi a,0x03                      ; 9F20  b503
-BRANCH_9F22:
-	jmp UNKNOWN_JMP_9072            ; 9F22  ba9072       Changes LCD annunciators branches to SUB_PRINT_NUM_ALT_X1
+TERM_BREAK_KEY:
+	and (ERR_LINE_H)                ; 9F06  a978b4       78B4 b0: CL=ETX?
+	bzs TERM_BREAK_KEY_1            ; 9F09  8b0d
+	ldi xl,0x0E                     ; 9F0B  4a0e         15 * 15.6 ms = 234 ms
+	ldi xh,0x00                     ; 9F0D  4800
+	vmj 0x24                        ; 9F0F  cd24         (24) 7A05/7A06 := X, for SEND_BREAK
+	rie                             ; 9F11  fdbe
+	sjp SEND_BREAK                  ; 9F13  be8a07
+	sie                             ; 9F16  fd81
+TERM_BREAK_KEY_1:
+	jmp TERM_RECEIVE                ; 9F18  ba923e
 
 
 
 ;------------------------------------------------------------------------------
-; $9F25 - Jumped to from 9049
-; Arguments:
-; Output:
-; RegMod: A,X, UL
+; $9F1B - Terminal program: key CL, sends ETX if CL=ETX is on
+;
+;   Entry parameters: A = 01
+; Modified registers: does not return; goes on in TERM_QUEUE_CHAR or TERM_RECEIVE
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_9F25:
-	lda (USINGM)                    ; 9F25  a57896       USING M integer part
+TERM_ETX_KEY:
+	and (ERR_LINE_H)                ; 9F1B  a978b4       78B4 b0: CL=ETX?
+	bzs TERM_BREAK_KEY_1            ; 9F1E  9b08         no: nothing
+	ldi a,0x03                      ; 9F20  b503         ETX
+TERM_ETX_KEY_1:
+	jmp TERM_QUEUE_CHAR             ; 9F22  ba9072
+
+
+
+;------------------------------------------------------------------------------
+; $9F25 - Terminal program: auto-repeat of the last key
+;
+;   Entry parameters: USINGM (7896) = last code; 80-9F: key 00-1F with a function
+; Modified registers: does not return; goes on in TERM_QUEUE_CHAR or TERM_KEY_FUNC
+;   Error conditions: None
+;------------------------------------------------------------------------------
+TERM_REPEAT_KEY:
+	lda (USINGM)                    ; 9F25  a57896
 	cpi a,0x80                      ; 9F28  b780
-	bcr BRANCH_9F22                 ; 9F2A  910a         If A < 80 branch back to exit
+	bcr TERM_ETX_KEY_1              ; 9F2A  910a         a character: send it again
 	cpi a,0xA0                      ; 9F2C  b7a0
-	bcs BRANCH_9F22                 ; 9F2E  930e         If A >= A0
-	ani a,0x7F                      ; 9F30  b97f         Clear bit 7
-	jmp JUMP_91BC                   ; 9F32  ba91bc       Jumps to JUMP_91BC and then
+	bcs TERM_ETX_KEY_1              ; 9F2E  930e         A0 or above: kana, send it again
+	ani a,0x7F                      ; 9F30  b97f         key code
+	jmp TERM_KEY_FUNC               ; 9F32  ba91bc
 
 
 
 ;------------------------------------------------------------------------------
-; $9F35 - Jumped to from 9049
-; Arguments:
-; Output:
-; RegMod:
+; $9F35 - Terminal program: sends the reserve text of F1-F6 (level I)
+; With ECHO on, the text of F6 is sent directly, past the queue that feeds the echo, and
+; the display shows only a '!' for it: meant for a password, probably.
+;
+;   Entry parameters: X-Reg -> text, (7884) = reserve key code, 07 = F6
+; Modified registers: does not return; goes on in TERM_QUEUE_TEXT or TERM_WRAP_FLUSH
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-JMP_9F35:
-	lda (CURVARADD_L)               ; 9F35  a57884       JUMP_91BC jumps back to here
+TERM_RESERVE_KEY:
+	lda (CURVARADD_L)               ; 9F35  a57884
 	cpi a,0x07                      ; 9F38  b707
-	bzr BRANCH_9F68                 ; 9F3A  892c         If A != 07
-	bii (ERR_LINE_H),0x04           ; 9F3C  ed78b404
-	bzs BRANCH_9F68                 ; 9F40  8b26         If Bit 2 not set
-	sjp STRNG_2COM_ALT_E1           ; 9F42  be8745       Sends string to RS232. X is source table address?
-	ldi ul,0x21                     ; 9F45  6a21
-	lda (BAS_PENOP_STK_L)           ; 9F47  a57893       BASIC PENDING OP STACK pointer (L)
+	bzr TERM_RESERVE_KEY_2          ; 9F3A  892c         F1 to F5
+	bii (ERR_LINE_H),0x04           ; 9F3C  ed78b404     78B4 b2: ECHO?
+	bzs TERM_RESERVE_KEY_2          ; 9F40  8b26         no
+	sjp STRING_2COM                 ; 9F42  be8745       send the text, '@' as CR
+	ldi ul,0x21                     ; 9F45  6a21         '!'
+
+; Append the '!' to the text held back for the word wrap
+	lda (BAS_PENOP_STK_L)           ; 9F47  a57893       X := buffer of the held text (7893/7894)
 	sta xh                          ; 9F4A  08
-	lda (STR_BUF_PTR_L)             ; 9F4B  a57894       String buffer pointer (L)
-	sta xl                          ; 9F4E  0a           X=?
-	ldi a,0xE7                      ; 9F4F  b5e7
-	bii (GOSB_STK_PTR_L),0xFF       ; 9F51  ed7891ff     Set flags from GOSUB pointer
-	bzs BRANCH_9F5B                 ; 9F55  8b04         If (GOSB_STK_PTR_L) not zero
-	lda (BAS_DATA_STK_L)            ; 9F57  a57892       Data pointer
+	lda (STR_BUF_PTR_L)             ; 9F4B  a57894
+	sta xl                          ; 9F4E  0a
+	ldi a,0xE7                      ; 9F4F  b5e7         E6 = empty; E7: one character
+	bii (GOSB_STK_PTR_L),0xFF       ; 9F51  ed7891ff     is a text held back?
+	bzs TERM_RESERVE_KEY_1          ; 9F55  8b04         no
+	lda (BAS_DATA_STK_L)            ; 9F57  a57892       yes: one character more
 	inc a                           ; 9F5A  dd
-BRANCH_9F5B:
-	sta (BAS_DATA_STK_L)            ; 9F5B  ae7892       Data pointer
-	rec                             ; 9F5E  f9           Reset Carry Flag
-	sbi a,0xE6                      ; 9F5F  b1e6         A = A - E6
-	adr x                           ; 9F61  fdca         X = X + A
+TERM_RESERVE_KEY_1:
+	sta (BAS_DATA_STK_L)            ; 9F5B  ae7892
+	rec                             ; 9F5E  f9
+	sbi a,0xE6                      ; 9F5F  b1e6         C = 0: index of the new character
+	adr x                           ; 9F61  fdca
 	lda ul                          ; 9F63  24
-	sta (x)                         ; 9F64  0e           (X) = A
-	jmp JMP_90E1                    ; 9F65  ba90e1
-BRANCH_9F68:
-	lda (ERR_ADD_H)                 ; 9F68  a578b2       ERROR ADDRESS (H)
-	jmp JMP_9209                    ; 9F6B  ba9209       SUB_911E:JMP_9209
+	sta (x)                         ; 9F64  0e
+	jmp TERM_WRAP_FLUSH             ; 9F65  ba90e1       show the held text with the '!'
 
 
 
 ;------------------------------------------------------------------------------
-; $9F6E - Filler?
+; $9F68 - Other texts go into the send queue
 ;------------------------------------------------------------------------------
-UNKNOWN_9F6E:
+TERM_RESERVE_KEY_2:
+	lda (ERR_ADD_H)                 ; 9F68  a578b2       end of the send queue
+	jmp TERM_QUEUE_TEXT             ; 9F6B  ba9209
+
+
+
+;------------------------------------------------------------------------------
+; $9F6E - Not used
+;------------------------------------------------------------------------------
+FILLER_9F6E:
 	.db 0x92, 0x05, 0xBA, 0x8D, 0x00, 0xFF, 0x00 ; 9F6E
 
 
 
 ;------------------------------------------------------------------------------
-; $9F75 - Called from 8AD9
-; Arguments: U = D056, X = 83B9 = CE158_IOREG_INI2 $0D,$18,$00,$00,$4F,$00,$7F
-; Does some initialization of the CE-158 registers
-; Arguments:
-; Output:
-; RegMod: U, X, A
+; $9F75 - Power-on: default settings, UART type and battery test
+; TRACE_PARAM (788E) b0 = 1 keeps the settings (start after automatic power-off),
+; b7 = 1 leaves out the battery test.  The UART type is read from port A b7, b6, before
+; these lines become outputs: 11 CDP1854 (the CE-158 as sold), 10 an 8251-like one.
+;
+;   Entry parameters: X-Reg = 83B9 (CE158_DEFAULTS), UL = 56, (788E)
+; Modified registers: 7850-7856; SETDEV_REG b7-b5 = C0 type 11, A0 type 10, 00 or 40;
+;                     port A b7, b6 outputs; X-Reg, U-Reg, A
+;   Error conditions: battery low: 7A22 b0 = 1, the system ROM shows a CHECK message
 ;------------------------------------------------------------------------------
-SUB_9F75:
-	bii (TRACE),0x01                ; 9F75  ed788e01     Test Bit0
-	bzr BRANCH_9F8E                 ; 9F79  8913         If Bit 0 was set, skip ahead
-	ldi uh,hi(ZONE_REG)             ; 9F7B  6878         U = 7856 = ZONE_REG.
-	ani (u),0x60                    ; 9F7D  6960         Keep Bits 6-5
-	lin x                           ; 9F7F  45           A = (83B9) = 0D, then X=83BA
-	ora (u)                         ; 9F80  2b           A = A | (ZONE_REG)
-	bch BRANCH_9F84                 ; 9F81  8e01         Branch fwd unconditional
-
-
-
-;------------------------------------------------------------------------------
-; $9F83 - This section indexs through ; X 83B8 -> 83BC, U 7856 -> 7851. Inits:
-; 7852-CONSOLE2 (//), 7853-Undefined, 7854-Undefined, 7855-CRLF_REG, 7856-ZONE_REG
-; PC-2/CE-158  read after boot: 7851:00, 7852:4F, 7853:00, 7854:00, 7855:18, 7856:0D
-; SIM/CE-158X  read after boot: 7851:XX, 7852:00, 7853:00, 7854:00, 7855:00, 7856:00
-; SIM/CE-158X  fix  after boot: 7851:00, 7852:4F, 7853:00, 7854:00, 7855:18, 7856:0D
-; COM                                            LPT (OPN"LPRT")
-; CONSOLE 0,0   &7855=&10, 0b0001 0000, CR    -- CONSOLE 0,0   &7855=&00, 0b0000 0000, CR
-; CONSOLE 0,1   &7855=&11, 0b0001 0001 ,LF    -- CONSOLE 0,1   &7855=&10, 0b0001 0000, LF
-; CONSOLE 0,0,0 &7855=&12, 0b0001 0010, CR CR -- CONSOLE 0,0,0 &7855=&20, 0b0010 0000, CR CR
-; CONSOLE 0,0,1 &7855=&14, 0b0001 0100, CR LF -- CONSOLE 0,0,1 &7855=&40, 0b0100 0000, CR LF
-; CONSOLE 0,1,0 &7855=&13, 0b0001 0011, LF CR -- CONSOLE 0,1,0 &7855=&30, 0b0011 0000, LF CR
-; CONSOLE 0,1,1 &7855=&15, 0b0001 0101 ,LF LF -- CONSOLE 0,1,1 &7855=&50, 0b0101 0000 ,LF LF
-; CONSOLE 0 $7851=0, CONSOLE 16 &7851=15, CONSOLE 128 &7851=127
-;------------------------------------------------------------------------------
-BRANCH_9F83:
-	lin x                           ; 9F83  45           A = (83B9) = 0D then X=83BA
-BRANCH_9F84:
-	sta (u)                         ; 9F84  2e           U = X read above
-	dec ul                          ; 9F85  62           DEC pointer.
-	cpi ul,0x51                     ; 9F86  6e51         U=7851 is end of copy (UL >= 51)
-	bcs BRANCH_9F83                 ; 9F88  9307         If UL > 51 branch back
-	ani (u),0x0F                    ; 9F8A  690f         (U) = (U) & 0F, here U=7850, X=83BF
-	ori (u),0x03                    ; 9F8C  6b03         (U) = (U) | 03
-BRANCH_9F8E:
-	lda #(CE158_PRT_A)              ; 9F8E  fda5d00e     CE-158 (ME1)
-	ani a,0xC0                      ; 9F92  b9c0         Keep bits 6-7 (part of BAUD rate select)
-	cpi a,0x80                      ; 9F94  b780
-	bzr BRANCH_9F9A                 ; 9F96  8902         If A != 80 branch fwd
-	ldi a,0xA0                      ; 9F98  b5a0
-BRANCH_9F9A:
-	bii (TRACE),0x01                ; 9F9A  ed788e01
-	bzs BRANCH_9FA7                 ; 9F9E  8b07         If bit 0 not set branch fwd
-	ani (SETDEV_REG),0x1F           ; 9FA0  e978571f     Clear bits 7-5
-	ora (SETDEV_REG)                ; 9FA4  ab7857       A = A | (SETDEV_REG) KI = 01, DO = 02, PO = 04, CI = 08, CO = 10
-BRANCH_9FA7:
-	sta (SETDEV_REG)                ; 9FA7  ae7857       (SETDEV_REG) = A
-	ori #(CE158_PRT_A_DIR),0xC0     ; 9FAA  fdebd00cc0   CE-158 - Set bit 7-6 to write. (part of BAUD rate select) (ME1)
-	bii (TRACE),0x80                ; 9FAF  ed788e80
-	bzr BRANCH_9FCF                 ; 9FB3  891a         If bit 7 was set branch fwd
-	lda #(CE158_PRT_A)              ; 9FB5  fda5d00e     A = (CE158_PRT_A) (ME1)
-	ldi ul,0x28                     ; 9FB9  6a28         setting up a time delay?
-	ldi uh,0x0A                     ; 9FBB  680a         U = 0A28
-BRANCH_9FBD:
-	lop ul,BRANCH_9FBD              ; 9FBD  8802         DEC UL, if borrow flag not set loop back.
-	dec uh                          ; 9FBF  fd62         DEC UH
-	bcs BRANCH_9FBD                 ; 9FC1  9306         Branch back if have passed zero?
-	and #(CE158_PRT_A)              ; 9FC3  fda9d00e     A = A & (CE158_PRT_A) (ME1), waiting to see what has changed?
-	bii a,0x20                      ; 9FC7  bf20         FLAGS = A & 20 (Low Battery)
-	bzs BRANCH_9FCF                 ; 9FC9  8b04         If Bit 5 not set branch fwd
-	ori (0x7A22),0x01               ; 9FCB  eb7a2201     Set Bit 0
-BRANCH_9FCF:
-	rtn                             ; 9FCF  9a           Return, done
+INIT_REGS:
+	bii (TRACE_PARAM),0x01          ; 9F75  ed788e01     keep the settings?
+	bzr INIT_REGS_3                 ; 9F79  8913
+	ldi uh,hi(ZONE_REG)             ; 9F7B  6878         U := 7856
+	ani (u),0x60                    ; 9F7D  6960         ZONE_REG: only b6, b5 (printer found)
+	lin x                           ; 9F7F  45           default 0D
+	ora (u)                         ; 9F80  2b
+	bch INIT_REGS_2                 ; 9F81  8e01
 
 
 
 ;------------------------------------------------------------------------------
-; $9FD0 - Called from 8D10, 8AA0
-; Sets DTR/RTS based on OUTSTAT_REG
-; Arguments:
-; Output:
-; RegMod:
+; $9F83 - 7855 down to 7851
+;------------------------------------------------------------------------------
+INIT_REGS_1:
+	lin x                           ; 9F83  45
+INIT_REGS_2:
+	sta (u)                         ; 9F84  2e
+	dec ul                          ; 9F85  62
+	cpi ul,0x51                     ; 9F86  6e51
+	bcs INIT_REGS_1                 ; 9F88  9307
+	ani (u),0x0F                    ; 9F8A  690f         7850: OUTSTAT_REG
+	ori (u),0x03                    ; 9F8C  6b03         DTR and RTS inactive
+
+
+
+;------------------------------------------------------------------------------
+; $9F8E - UART type
+;------------------------------------------------------------------------------
+INIT_REGS_3:
+	lda #(CE158_PRT_A)              ; 9F8E  fda5d00e     port A
+	ani a,0xC0                      ; 9F92  b9c0         b7, b6: strap of the UART type
+	cpi a,0x80                      ; 9F94  b780         type 10?
+	bzr INIT_REGS_4                 ; 9F96  8902
+	ldi a,0xA0                      ; 9F98  b5a0         yes: mark it in b5, too
+INIT_REGS_4:
+	bii (TRACE_PARAM),0x01          ; 9F9A  ed788e01
+	bzs INIT_REGS_5                 ; 9F9E  8b07
+	ani (SETDEV_REG),0x1F           ; 9FA0  e978571f     settings kept: only b7-b5 change
+	ora (SETDEV_REG)                ; 9FA4  ab7857
+INIT_REGS_5:
+	sta (SETDEV_REG)                ; 9FA7  ae7857       new settings: SETDEV off
+	ori #(CE158_PRT_A_DIR),0xC0     ; 9FAA  fdebd00cc0   b7, b6 outputs from now on
+
+; Battery test
+	bii (TRACE_PARAM),0x80          ; 9FAF  ed788e80     without it?
+	bzr INIT_REGS_7                 ; 9FB3  891a
+	lda #(CE158_PRT_A)              ; 9FB5  fda5d00e     first reading
+	ldi ul,0x28                     ; 9FB9  6a28         wait about 22 ms
+	ldi uh,0x0A                     ; 9FBB  680a
+INIT_REGS_6:
+	lop ul,INIT_REGS_6              ; 9FBD  8802
+	dec uh                          ; 9FBF  fd62
+	bcs INIT_REGS_6                 ; 9FC1  9306
+	and #(CE158_PRT_A)              ; 9FC3  fda9d00e     b5 high in both readings?
+	bii a,0x20                      ; 9FC7  bf20
+	bzs INIT_REGS_7                 ; 9FC9  8b04         no: battery is good
+	ori (0x7A22),0x01               ; 9FCB  eb7a2201     peripheral message for the cold start
+INIT_REGS_7:
+	rtn                             ; 9FCF  9a
+
+
+
+;------------------------------------------------------------------------------
+; $9FD0 - Sets the modem lines DTR and RTS as OUTSTAT_REG says
+; Both lines are active low, so a 1 in OUTSTAT_REG makes the line inactive.
+;
+;   Entry parameters: OUTSTAT_REG b0 = DTR, b1 = RTS
+; Modified registers: CE-158 port A b0, b1; A is kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 SET_DTR_RTS:
-	psh a                           ; 9FD0  fdc8         #(CE158_PRT_A) Bit 0 = DTR, Bit 1 = RTS
-	lda #(CE158_PRT_A)              ; 9FD2  fda5d00e     A = #(CE158_PRT_A)
-	ani a,0xFC                      ; 9FD6  b9fc         A = #(CE158_UART_MCR0) & FC. Mask off Bits 0,1
-	bii (OUTSTAT_REG),0x01          ; 9FD8  ed785001
-	bzs BRANCH_9FDF                 ; 9FDC  8b01         If Bit 0 not set skip
-	inc a                           ; 9FDE  dd           If ((OUTSTAT_REG) & 01) A = A + 1
-BRANCH_9FDF:
-	bii (OUTSTAT_REG),0x02          ; 9FDF  ed785002     Mask off all but Bit 1
-	bzs BRANCH_9FE7                 ; 9FE3  8b02         If Bit 1 not set skip
+	psh a                           ; 9FD0  fdc8
+	lda #(CE158_PRT_A)              ; 9FD2  fda5d00e
+	ani a,0xFC                      ; 9FD6  b9fc
+	bii (OUTSTAT_REG),0x01          ; 9FD8  ed785001     DTR
+	bzs SET_DTR_RTS_1               ; 9FDC  8b01
+	inc a                           ; 9FDE  dd
+SET_DTR_RTS_1:
+	bii (OUTSTAT_REG),0x02          ; 9FDF  ed785002     RTS
+	bzs SET_DTR_RTS_2               ; 9FE3  8b02
 	inc a                           ; 9FE5  dd
-	inc a                           ; 9FE6  dd           If ((OUTSTAT_REG) & 02) A = A + 2
-BRANCH_9FE7:
-	sta #(CE158_PRT_A)              ; 9FE7  fdaed00e     We cleared Bits 0-1, then set them based on (OUTSTAT_REG)
-	pop a                           ; 9FEB  fd8a         Get original A back
+	inc a                           ; 9FE6  dd
+SET_DTR_RTS_2:
+	sta #(CE158_PRT_A)              ; 9FE7  fdaed00e
+	pop a                           ; 9FEB  fd8a
 	rtn                             ; 9FED  9a
-UNKNOWN_9FEE:
+
+
+
+;------------------------------------------------------------------------------
+; $9FEE - Not used
+;------------------------------------------------------------------------------
+FILLER_9FEE:
 	.db 0x79                        ; 9FEE  79
 
 
 
 ;------------------------------------------------------------------------------
-; $9FEF - Called from 96ED, 96B7, 8D28
-; CE-150 - Clears Pen Descending signal, and applies it again if safe.
-; Arguments:
-; Output:
-; RegMod:
+; $9FEF - Allows the interrupt of the CE-150's PAPER FEED key, if the printer is switched on
+;
+;   Entry parameters: PRNT_DISABLE (79F1) = 00: printer on
+; Modified registers: CE-150 interrupt mask (B00A) b1; no CPU register
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-SUB_9FEF:
-	ani #(CE150_MSK_REG),0xFD       ; 9FEF  fde9b00afd   Clear Bit 1, Pen descending?
-	bii (PRNT_DISABLE),0xFF         ; 9FF4  ed79f1ff     Set flags based on regsiter
-	bzr BRANCH_9FFF                 ; 9FF8  8905         If any bit was set (Pen ascending, Low battery, Paper feed btn)
-	ori #(CE150_MSK_REG),0x02       ; 9FFA  fdebb00a02   Set Bit 1.
-BRANCH_9FFF:
-	rtn                             ; 9FFF  9a           Return, DONE
+FEED_KEY_IRQ:
+	ani #(CE150_MSK_REG),0xFD       ; 9FEF  fde9b00afd   b1 := 0: PAPER FEED key off
+	bii (PRNT_DISABLE),0xFF         ; 9FF4  ed79f1ff
+	bzr FEED_KEY_IRQ_1              ; 9FF8  8905         printer switched off: it stays so
+	ori #(CE150_MSK_REG),0x02       ; 9FFA  fdebb00a02   PAPER FEED key on
+FEED_KEY_IRQ_1:
+	rtn                             ; 9FFF  9a
 

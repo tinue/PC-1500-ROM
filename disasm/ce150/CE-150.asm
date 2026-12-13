@@ -25,8 +25,8 @@ USER_CTRY_L         = 0x79E3  ; CE-150, USER COUNTER Y (Counter for Y coord. of 
 SCIS_CTRY_H         = 0x79E4  ; CE-150, SCISSORING COUNTER Y (Y dir scissoring counter) (H)
 SCIS_CTRY_L         = 0x79E5  ; CE-150, SCISSORING COUNTER Y (Y dir scissoring counter) (L)
 ABS_POSX            = 0x79E6  ; CE-150, ABSOLUTE POSITION X (X dir absolute point counter)
-SCIS_EXTY_H         = 0x79E7  ; CE-150, SCISSORING COUNTER X (X dir scissoring counter) (H)
-SCIS_EXTY_L         = 0x79E8  ; CE-150, SCISSORING COUNTER X (X dir scissoring counter) (L)
+SCIS_EXTX_L         = 0x79E7  ; CE-150, SCISSORING COUNTER X (X dir scissoring counter) (L)
+SCIS_EXTX_H         = 0x79E8  ; CE-150, SCISSORING COUNTER X (X dir scissoring counter) (H)
 PEN_UPDOWN          = 0x79E9  ; CE-150, Pen UP/DOWN
 LINE_TYPE           = 0x79EA  ; CE-150, LINE TYPE (0 to 9), GRAPH mode
 DOT_LINE_CTR        = 0x79EB  ; CE-150, Dotted line counter
@@ -59,11 +59,11 @@ LINE_2_INBUF_4      = 0xD2D0
 LINE_SEARCH_2       = 0xD2EA
 TWOSCOMP            = 0xDAA8
 EVAL_USING          = 0xDAB2
-ARX_FRM_MEM         = 0xDC0C
-ARX_FRM_BSTK_1      = 0xDC20
+ARX_2_MEM           = 0xDC0C
+MEM_2_ARX           = 0xDC20
 PROC_STAT_2_MEM_3   = 0xDEF3
-PRG_SA_2_XREG_1_1   = 0xDF9B
-STRBUF_2_ARX_2_1    = 0xDFD9
+STR_2_STRBUF_START  = 0xDF9B
+FREE_FROM_PRG_ST    = 0xDFD9
 U_MINUS_X           = 0xDFE2
 MEM_IN_UREG         = 0xDFEE
 STATUS_2_UREG       = 0xDFF3
@@ -84,72 +84,112 @@ CE150_PRT_B         = 0xB00F  ; LH5810 prt b
 
 	.cpu  lh5801
 	.org 0xA000
-; Plotter character strokes: stroke data of the characters 21H-7EH, located through the
-; table CHR_VEC_TBL at A021H (low byte; high byte A0H / A1H / A2H by code, see CHR_STROKES).
-; Katakana (80H and up) come from the system ROM's font through KATACHAR (785E).
-	.db 0xC0, 0x02, 0x51, 0x12, 0xD3, 0x14, 0x01, 0x52, 0x02, 0xF2, 0x01, 0x56, 0x02, 0x76, 0x52, 0x41 ; A000
-	.db 0x64, 0x12, 0xC4, 0x12, 0x79, 0x42, 0x49, 0x59, 0x62, 0x59, 0x49, 0x42, 0x79, 0x1A, 0xF6, 0xA8 ; A010
-	.db 0x00                        ; A020  00
 
 
 
 ;------------------------------------------------------------------------------
-; $A021 - low byte of the stroke data of characters 21H-7EH (high byte A0H for 21H-3AH, A1H for 3BH-65H, A2H for 66H-7EH)
+; $A000 - Stroke data of the plotter characters 21H-7EH
+; CHR_VEC_TBL (A021) holds the start of each character, CHR_STROKES finds it and
+; PRINT_150 draws it.  The pen starts at (0,0), the left end of the base line; the
+; character cell is 6 units wide, the glyph uses x = 0-4 and y = 0-6 (, ; g j p q y
+; go down to -1).  One unit = CSIZE motor steps of 0.2 mm.  Codes 80H and up use
+; the same format in the system ROM (page KATACHAR).
+;
+; One byte = one stroke, b7 b6 = kind:
+;   00 ddd nnn   move n units in direction d, pen up
+;   01 ddd nnn   draw n units in direction d
+;   10 t00 nnn   rounded corner, pen down: turn 45 degrees from the direction the
+;                pen had, draw 1 unit, turn 45 degrees again, draw n units.
+;                t = 0 turns left (d + 1), t = 1 right (d - 1); the final
+;                direction is the one the next corner starts from.
+;   11 ddd nnn   draw n units in direction d, last stroke of the character
+;   C0           end without a stroke (space and characters without a glyph)
+; n = 1-7; apart from C0 a length of 0 would count as 256 units.
+; Direction d:    3 2 1       d is counted counterclockwise from "right";
+;                 4 . 0       a diagonal unit is one step in x and in y
+;                 5 6 7
+;
+; Example O = 11 54 A2 A4 A2 D9 (A17E): up 1 with the pen up; draw up 4; corner
+; right, then right 2; corner, down 4; corner, left 2; last: 1 unit up left, which
+; closes the figure.  Afterwards PRINT_150 goes to (6,0) with the pen up.
+; The line comments give the low address byte and the character that starts there.
+;------------------------------------------------------------------------------
+CHR_STROKES_TBL:
+	.db 0xC0, 0x02, 0x51, 0x12, 0xD3, 0x14, 0x01, 0x52, 0x02, 0xF2, 0x01, 0x56, 0x02, 0x76, 0x52, 0x41 ; A000               00 SPC  01 !  05 "  0A #
+	.db 0x64, 0x12, 0xC4, 0x12, 0x79, 0x42, 0x49, 0x59, 0x62, 0x59, 0x49, 0x42, 0x79, 0x1A, 0xF6, 0xA8 ; A010               13 $
+	.db 0x00                        ; A020  00           A01F, A020: not used
+
+
+
+;------------------------------------------------------------------------------
+; $A021 - Start addresses of the characters 21H-7EH in CHR_STROKES_TBL
+; Only the low byte, indexed by the code (A000 + code).  High byte: $A0 for
+; 21H-3AH, $A1 for 3BH-65H, $A2 for 66H-7EH (CHR_STROKES).
+; 27H, 5FH, 60H and 7BH-7DH have no glyph: they point to a C0.
 ;------------------------------------------------------------------------------
 CHR_VEC_TBL:
-	.db 0x01, 0x05, 0x0A, 0x13, 0x7F, 0x8B, 0x94, 0x95, 0x99, 0x9D, 0xA4, 0xA8, 0xAE, 0xB0, 0xB6 ; A021
-	.db 0xB8, 0xBF, 0xC4, 0xCA, 0xD3, 0xD8, 0xDF, 0xE6, 0xE9, 0xF5, 0xFD, 0x07, 0x12, 0x15, 0x19, 0x1C ; A030
-	.db 0x25, 0x30, 0x36, 0x3D, 0x43, 0x47, 0x4D, 0x52, 0x5C, 0x61, 0x67, 0x6D, 0x72, 0x75, 0x79, 0x7E ; A040
-	.db 0x84, 0x89, 0x90, 0x96, 0x9E, 0xA2, 0xA7, 0xAC, 0xB3, 0xBA, 0xC1, 0xC7, 0xCB, 0xD4, 0xDB, 0xE0 ; A050
-	.db 0xE1, 0xE2, 0xE9, 0xF0, 0xF7, 0xFF, 0x05, 0x0D, 0x14, 0x1A, 0x1E, 0x25, 0x2B, 0x2D, 0x35, 0x3B ; A060
-	.db 0x41, 0x47, 0x4E, 0x52, 0x5C, 0x62, 0x68, 0x6D, 0x76, 0x79, 0x80, 0x84, 0x85, 0x86, 0x87, 0x11 ; A070
-	.db 0x4C, 0x24, 0x51, 0x41, 0x71, 0x61, 0x3C, 0x61, 0x71, 0x41, 0xD1, 0x04, 0x5C, 0x51, 0xA1, 0x79 ; A080
-	.db 0x6B, 0x71, 0x81, 0xCA, 0xC0, 0x03, 0x5A, 0x52, 0xCA, 0x01, 0x4A, 0x52, 0xDA, 0x02, 0x56, 0x21 ; A090
-	.db 0x29, 0x7C, 0x14, 0xEC, 0x13, 0x44, 0x1A, 0xF4, 0x31, 0x49, 0x52, 0x61, 0x71, 0xC1, 0x13, 0xC4 ; A0A0
-	.db 0x01, 0x41, 0x51, 0x61, 0x71, 0xC1, 0x11, 0xCC, 0x11, 0x79, 0x42, 0x84, 0x82, 0x84, 0xCC, 0x01 ; A0B0
-	.db 0x42, 0x61, 0x56, 0xE9, 0x4C, 0x51, 0x82, 0x69, 0x35, 0xC4, 0x11, 0x79, 0x42, 0x81, 0x82, 0x42 ; A0C0
-	.db 0x81, 0x82, 0xE9, 0x03, 0x56, 0x6B, 0x71, 0xC4, 0x11, 0x79, 0x42, 0x82, 0x83, 0x52, 0xC4, 0x13 ; A0D0
-	.db 0xA2, 0xA2, 0xA2, 0xA4, 0xA2, 0xF9, 0x4C, 0x52, 0xE4, 0x01, 0x42, 0x81, 0x82, 0x42, 0x81, 0x82 ; A0E0
-	.db 0x81, 0x79, 0x69, 0x71, 0xF9, 0x11, 0x79, 0x42, 0x84, 0x82, 0x81, 0x82, 0xC9, 0x09, 0x41, 0x51 ; A0F0
-	.db 0x61, 0x71, 0x13, 0x41, 0x51, 0x61, 0xF1, 0x39, 0x49, 0x52, 0x61, 0x71, 0x41, 0x13, 0x51, 0x61 ; A100
-	.db 0x71, 0xC1, 0x03, 0x5B, 0xCB, 0x12, 0x44, 0x12, 0xE4, 0x01, 0x4B, 0xDB, 0x02, 0x51, 0x11, 0x51 ; A110
-	.db 0x41, 0x81, 0x82, 0x69, 0xF1, 0x04, 0x63, 0xA4, 0xA2, 0xA4, 0x59, 0x52, 0x61, 0x81, 0x81, 0xC9 ; A120
-	.db 0x54, 0x4A, 0x7A, 0x74, 0x52, 0xE4, 0x43, 0x81, 0x83, 0x43, 0x81, 0x83, 0xF6, 0x0C, 0x11, 0x82 ; A130
-	.db 0x84, 0x82, 0xC9, 0x43, 0x84, 0x83, 0xF6, 0x44, 0x16, 0x64, 0x76, 0x53, 0xC3, 0x56, 0x44, 0x33 ; A140
-	.db 0x21, 0xE3, 0x0A, 0x11, 0x42, 0x73, 0x51, 0x69, 0x62, 0xA4, 0xA2, 0xF9, 0x56, 0x73, 0x44, 0x53 ; A150
-	.db 0xF6, 0x01, 0x42, 0x61, 0x56, 0x41, 0xE2, 0x11, 0x79, 0x41, 0x85, 0x41, 0xE2, 0x56, 0x04, 0x6C ; A160
-	.db 0x49, 0xFB, 0x44, 0x64, 0xD6, 0x56, 0x7A, 0x4A, 0xF6, 0x56, 0x71, 0x7C, 0x71, 0xD6, 0x11, 0x54 ; A170
-	.db 0xA2, 0xA4, 0xA2, 0xD9, 0x56, 0x43, 0xA1, 0x69, 0xE3, 0x0A, 0x7A, 0x55, 0x82, 0x84, 0x82, 0xC9 ; A180
-	.db 0x56, 0x43, 0xA1, 0xA3, 0x41, 0xFB, 0x11, 0x79, 0x42, 0x81, 0x82, 0xA1, 0xA2, 0xF9, 0x02, 0x56 ; A190
-	.db 0x42, 0xE4, 0x16, 0x75, 0x82, 0x49, 0xD5, 0x16, 0x74, 0x7A, 0x4A, 0xD4, 0x16, 0x76, 0x4A, 0x51 ; A1A0
-	.db 0x71, 0x7A, 0xD6, 0x51, 0x4C, 0x51, 0x36, 0x51, 0x5C, 0xD1, 0x02, 0x53, 0x5A, 0x51, 0x04, 0x71 ; A1B0
-	.db 0xEA, 0x04, 0x64, 0x51, 0x4C, 0x51, 0xE4, 0x12, 0x7A, 0x56, 0xC2, 0x02, 0x54, 0x5A, 0x04, 0x6A ; A1C0
-	.db 0x62, 0x44, 0x32, 0xE4, 0x49, 0x55, 0x61, 0x44, 0x61, 0x75, 0xF9, 0x12, 0x51, 0x4A, 0x7A, 0xF1 ; A1D0
-	.db 0xC0, 0xC0, 0x04, 0x59, 0x53, 0x62, 0x82, 0x81, 0xC9, 0x56, 0x74, 0x4A, 0x41, 0xA2, 0x69, 0xE3 ; A1E0
-	.db 0x0B, 0x01, 0x59, 0x62, 0x82, 0x82, 0xC9, 0x13, 0x72, 0x83, 0x56, 0x74, 0x5A, 0x61, 0xE9, 0x03 ; A1F0
-	.db 0x62, 0xA2, 0xA1, 0xA1, 0xE3, 0x02, 0x53, 0x41, 0x62, 0x41, 0x52, 0x49, 0xF9, 0x31, 0x42, 0x83 ; A200
-	.db 0x81, 0x81, 0x81, 0xC9, 0x56, 0x73, 0x49, 0x41, 0x79, 0xF3, 0x02, 0x53, 0x12, 0xD1, 0x79, 0x41 ; A210
-	.db 0x49, 0x54, 0x61, 0x12, 0xC1, 0x56, 0x01, 0x3A, 0x6B, 0x49, 0xFA, 0x02, 0xD6, 0x53, 0x49, 0x79 ; A220
-	.db 0x73, 0x53, 0x49, 0x79, 0xF3, 0x54, 0x72, 0x4A, 0x41, 0x79, 0xF3, 0x01, 0x42, 0x82, 0x82, 0x82 ; A230
-	.db 0xF9, 0x31, 0x55, 0x43, 0xA1, 0x69, 0xE3, 0x03, 0x39, 0x55, 0x63, 0x81, 0x79, 0xC3, 0x54, 0x72 ; A240
-	.db 0x4A, 0xFA, 0x11, 0x79, 0x41, 0x49, 0x59, 0x61, 0x59, 0x49, 0x41, 0xF9, 0x14, 0x42, 0x19, 0x74 ; A250
-	.db 0x79, 0xC9, 0x14, 0x73, 0x81, 0x4A, 0x52, 0xF4, 0x14, 0x72, 0x7A, 0x4A, 0xD2, 0x14, 0x73, 0x79 ; A260
-	.db 0x49, 0x53, 0x73, 0x79, 0x49, 0xD3, 0x4C, 0x24, 0xFC, 0x39, 0x42, 0x84, 0x72, 0xA2, 0x59, 0xD2 ; A270
-	.db 0x14, 0x44, 0x6C, 0xC4, 0xC0, 0xC0, 0xC0, 0x13, 0x49, 0x7A, 0xC9 ; A280
+	.db 0x01, 0x05, 0x0A, 0x13, 0x7F, 0x8B, 0x94, 0x95, 0x99, 0x9D, 0xA4, 0xA8, 0xAE, 0xB0, 0xB6 ; A021               21H ! to 2FH /
+	.db 0xB8, 0xBF, 0xC4, 0xCA, 0xD3, 0xD8, 0xDF, 0xE6, 0xE9, 0xF5, 0xFD, 0x07, 0x12, 0x15, 0x19, 0x1C ; A030               30H 0 to 3FH ?  (from 3BH: $A1xx)
+	.db 0x25, 0x30, 0x36, 0x3D, 0x43, 0x47, 0x4D, 0x52, 0x5C, 0x61, 0x67, 0x6D, 0x72, 0x75, 0x79, 0x7E ; A040               40H @ to 4FH O
+	.db 0x84, 0x89, 0x90, 0x96, 0x9E, 0xA2, 0xA7, 0xAC, 0xB3, 0xBA, 0xC1, 0xC7, 0xCB, 0xD4, 0xDB, 0xE0 ; A050               50H P to 5FH; 5B root, 5C yen, 5D pi
+	.db 0xE1, 0xE2, 0xE9, 0xF0, 0xF7, 0xFF, 0x05, 0x0D, 0x14, 0x1A, 0x1E, 0x25, 0x2B, 0x2D, 0x35, 0x3B ; A060               60H to 6FH o  (from 66H: $A2xx)
+	.db 0x41, 0x47, 0x4E, 0x52, 0x5C, 0x62, 0x68, 0x6D, 0x76, 0x79, 0x80, 0x84, 0x85, 0x86, 0x87, 0x11 ; A070               70H p to 7EH ~; then % from 7F
+	.db 0x4C, 0x24, 0x51, 0x41, 0x71, 0x61, 0x3C, 0x61, 0x71, 0x41, 0xD1, 0x04, 0x5C, 0x51, 0xA1, 0x79 ; A080               8B &
+	.db 0x6B, 0x71, 0x81, 0xCA, 0xC0, 0x03, 0x5A, 0x52, 0xCA, 0x01, 0x4A, 0x52, 0xDA, 0x02, 0x56, 0x21 ; A090               94 '  95 (  99 )  9D *
+	.db 0x29, 0x7C, 0x14, 0xEC, 0x13, 0x44, 0x1A, 0xF4, 0x31, 0x49, 0x52, 0x61, 0x71, 0xC1, 0x13, 0xC4 ; A0A0               A4 +  A8 ,  AE -
+	.db 0x01, 0x41, 0x51, 0x61, 0x71, 0xC1, 0x11, 0xCC, 0x11, 0x79, 0x42, 0x84, 0x82, 0x84, 0xCC, 0x01 ; A0B0               B0 .  B6 /  B8 0  BF 1
+	.db 0x42, 0x61, 0x56, 0xE9, 0x4C, 0x51, 0x82, 0x69, 0x35, 0xC4, 0x11, 0x79, 0x42, 0x81, 0x82, 0x42 ; A0C0               C4 2  CA 3
+	.db 0x81, 0x82, 0xE9, 0x03, 0x56, 0x6B, 0x71, 0xC4, 0x11, 0x79, 0x42, 0x82, 0x83, 0x52, 0xC4, 0x13 ; A0D0               D3 4  D8 5  DF 6
+	.db 0xA2, 0xA2, 0xA2, 0xA4, 0xA2, 0xF9, 0x4C, 0x52, 0xE4, 0x01, 0x42, 0x81, 0x82, 0x42, 0x81, 0x82 ; A0E0               E6 7  E9 8
+	.db 0x81, 0x79, 0x69, 0x71, 0xF9, 0x11, 0x79, 0x42, 0x84, 0x82, 0x81, 0x82, 0xC9, 0x09, 0x41, 0x51 ; A0F0               F5 9  FD :
+	.db 0x61, 0x71, 0x13, 0x41, 0x51, 0x61, 0xF1, 0x39, 0x49, 0x52, 0x61, 0x71, 0x41, 0x13, 0x51, 0x61 ; A100               07 ;
+	.db 0x71, 0xC1, 0x03, 0x5B, 0xCB, 0x12, 0x44, 0x12, 0xE4, 0x01, 0x4B, 0xDB, 0x02, 0x51, 0x11, 0x51 ; A110               12 <  15 =  19 >  1C ?
+	.db 0x41, 0x81, 0x82, 0x69, 0xF1, 0x04, 0x63, 0xA4, 0xA2, 0xA4, 0x59, 0x52, 0x61, 0x81, 0x81, 0xC9 ; A120               25 @
+	.db 0x54, 0x4A, 0x7A, 0x74, 0x52, 0xE4, 0x43, 0x81, 0x83, 0x43, 0x81, 0x83, 0xF6, 0x0C, 0x11, 0x82 ; A130               30 A  36 B  3D C
+	.db 0x84, 0x82, 0xC9, 0x43, 0x84, 0x83, 0xF6, 0x44, 0x16, 0x64, 0x76, 0x53, 0xC3, 0x56, 0x44, 0x33 ; A140               43 D  47 E  4D F
+	.db 0x21, 0xE3, 0x0A, 0x11, 0x42, 0x73, 0x51, 0x69, 0x62, 0xA4, 0xA2, 0xF9, 0x56, 0x73, 0x44, 0x53 ; A150               52 G  5C H
+	.db 0xF6, 0x01, 0x42, 0x61, 0x56, 0x41, 0xE2, 0x11, 0x79, 0x41, 0x85, 0x41, 0xE2, 0x56, 0x04, 0x6C ; A160               61 I  67 J  6D K
+	.db 0x49, 0xFB, 0x44, 0x64, 0xD6, 0x56, 0x7A, 0x4A, 0xF6, 0x56, 0x71, 0x7C, 0x71, 0xD6, 0x11, 0x54 ; A170               72 L  75 M  79 N  7E O
+	.db 0xA2, 0xA4, 0xA2, 0xD9, 0x56, 0x43, 0xA1, 0x69, 0xE3, 0x0A, 0x7A, 0x55, 0x82, 0x84, 0x82, 0xC9 ; A180               84 P  89 Q
+	.db 0x56, 0x43, 0xA1, 0xA3, 0x41, 0xFB, 0x11, 0x79, 0x42, 0x81, 0x82, 0xA1, 0xA2, 0xF9, 0x02, 0x56 ; A190               90 R  96 S  9E T
+	.db 0x42, 0xE4, 0x16, 0x75, 0x82, 0x49, 0xD5, 0x16, 0x74, 0x7A, 0x4A, 0xD4, 0x16, 0x76, 0x4A, 0x51 ; A1A0               A2 U  A7 V  AC W
+	.db 0x71, 0x7A, 0xD6, 0x51, 0x4C, 0x51, 0x36, 0x51, 0x5C, 0xD1, 0x02, 0x53, 0x5A, 0x51, 0x04, 0x71 ; A1B0               B3 X  BA Y
+	.db 0xEA, 0x04, 0x64, 0x51, 0x4C, 0x51, 0xE4, 0x12, 0x7A, 0x56, 0xC2, 0x02, 0x54, 0x5A, 0x04, 0x6A ; A1C0               C1 Z  C7 ROOT  CB YEN
+	.db 0x62, 0x44, 0x32, 0xE4, 0x49, 0x55, 0x61, 0x44, 0x61, 0x75, 0xF9, 0x12, 0x51, 0x4A, 0x7A, 0xF1 ; A1D0               D4 PI  DB ^
+	.db 0xC0, 0xC0, 0x04, 0x59, 0x53, 0x62, 0x82, 0x81, 0xC9, 0x56, 0x74, 0x4A, 0x41, 0xA2, 0x69, 0xE3 ; A1E0               E0 _  E1 `  E2 a  E9 b
+	.db 0x0B, 0x01, 0x59, 0x62, 0x82, 0x82, 0xC9, 0x13, 0x72, 0x83, 0x56, 0x74, 0x5A, 0x61, 0xE9, 0x03 ; A1F0               F0 c  F7 d  FF e
+	.db 0x62, 0xA2, 0xA1, 0xA1, 0xE3, 0x02, 0x53, 0x41, 0x62, 0x41, 0x52, 0x49, 0xF9, 0x31, 0x42, 0x83 ; A200               05 f  0D g
+	.db 0x81, 0x81, 0x81, 0xC9, 0x56, 0x73, 0x49, 0x41, 0x79, 0xF3, 0x02, 0x53, 0x12, 0xD1, 0x79, 0x41 ; A210               14 h  1A i  1E j
+	.db 0x49, 0x54, 0x61, 0x12, 0xC1, 0x56, 0x01, 0x3A, 0x6B, 0x49, 0xFA, 0x02, 0xD6, 0x53, 0x49, 0x79 ; A220               25 k  2B l  2D m
+	.db 0x73, 0x53, 0x49, 0x79, 0xF3, 0x54, 0x72, 0x4A, 0x41, 0x79, 0xF3, 0x01, 0x42, 0x82, 0x82, 0x82 ; A230               35 n  3B o
+	.db 0xF9, 0x31, 0x55, 0x43, 0xA1, 0x69, 0xE3, 0x03, 0x39, 0x55, 0x63, 0x81, 0x79, 0xC3, 0x54, 0x72 ; A240               41 p  47 q  4E r
+	.db 0x4A, 0xFA, 0x11, 0x79, 0x41, 0x49, 0x59, 0x61, 0x59, 0x49, 0x41, 0xF9, 0x14, 0x42, 0x19, 0x74 ; A250               52 s  5C t
+	.db 0x79, 0xC9, 0x14, 0x73, 0x81, 0x4A, 0x52, 0xF4, 0x14, 0x72, 0x7A, 0x4A, 0xD2, 0x14, 0x73, 0x79 ; A260               62 u  68 v  6D w
+	.db 0x49, 0x53, 0x73, 0x79, 0x49, 0xD3, 0x4C, 0x24, 0xFC, 0x39, 0x42, 0x84, 0x72, 0xA2, 0x59, 0xD2 ; A270               76 x  79 y
+	.db 0x14, 0x44, 0x6C, 0xC4, 0xC0, 0xC0, 0xC0, 0x13, 0x49, 0x7A, 0xC9 ; A280               80 z  84 {  85 |  86 }  87 ~
 
 
 
 ;------------------------------------------------------------------------------
-; $A28B - Start of MGP 1 program block
+; $A28B - Moves the pen XL steps to the left (ABS_POSX decreasing)
+; First code of the plotter driver.  XMOVE with C = 1.
+;
+;   Entry parameters: XL = number of steps, 0 = none
+; Modified registers: A, XL; the cells of XMOVE
+;   Error conditions: see XMOVE
 ;------------------------------------------------------------------------------
-MGP1_150:
+XMOVE_L:
 	sec                             ; A28B  fb
 	bch XMOVE                       ; A28C  8e01
 
 
 
 ;------------------------------------------------------------------------------
-; $A28E - Moves the pen XL steps in X, ABS_POSX increasing (C = 0)
+; $A28E - Moves the pen XL steps to the right (ABS_POSX increasing)
+;
+;   Entry parameters: XL = number of steps, 0 = none
+; Modified registers: A, XL; the cells and errors of XMOVE
+;   Error conditions: see XMOVE
 ;------------------------------------------------------------------------------
 XMOVE_R:
 	rec                             ; A28E  f9
@@ -157,32 +197,44 @@ XMOVE_R:
 
 
 ;------------------------------------------------------------------------------
-; $A28F - Moves the pen XL steps in X: C = 1 decreasing ABS_POSX, C = 0 increasing. Nothing if the printer is disabled
+; $A28F - Moves the pen XL steps sideways, without scissoring and user counters
+; The caller lifts the pen and keeps ABS_POSX within 0-216.  Only the X motor
+; gets current; one step = 0.2 mm takes about 4.5 ms.
+;
+;   Entry parameters: XL = number of steps, 0 = none; C = 1 left, C = 0 right
+; Modified registers: XL = 0, A, ABS_POSX, MTR_PHASE; the X motor stays on
+;                     (call MOTOFF afterwards); C = 1 if all steps were done
+;   Error conditions: low battery: ERROR 80, or while PRNT_PWRINT is set
+;                     return with C = 0 after the steps done so far, ABS_POSX
+;                     as if all were done.  Nothing moves (C = 0) while a high
+;                     bit of PRNT_DISABLE is set (low battery seen before).
 ;------------------------------------------------------------------------------
 XMOVE:
-	bii (PRNT_DISABLE),0xF0         ; A28F  ed79f1f0
-	bzr SUB_A362_3                  ; A293  89f4
+	bii (PRNT_DISABLE),0xF0         ; A28F  ed79f1f0     printer off because of a low battery?
+	bzr CLIP_Y_3                    ; A293  89f4         yes: nothing to do
 	lda xl                          ; A295  04
-	bzs PAPER_FEED_3                ; A296  8b6d
+	bzs PAPER_FEED_3                ; A296  8b6d         no steps: return
 	psh u                           ; A298  fda8
 	lda (ABS_POSX)                  ; A29A  a579e6
 	bcs XMOVE_1                     ; A29D  8305
-	ldi uh,0x00                     ; A29F  6800
-	adc xl                          ; A2A1  02
+	ldi uh,0x00                     ; A29F  6800         direction for XPHASE: right
+	adc xl                          ; A2A1  02           C = 0 here: new position
 	bch XMOVE_2                     ; A2A2  8e03
 XMOVE_1:
-	ldi uh,0xFF                     ; A2A4  68ff
-	sbc xl                          ; A2A6  00
+	ldi uh,0xFF                     ; A2A4  68ff         direction for XPHASE: left
+	sbc xl                          ; A2A6  00           C = 1 here: new position
 XMOVE_2:
 	sta (ABS_POSX)                  ; A2A7  ae79e6
+
+; One step per pass.
 XMOVE_3:
 	sjp XPHASE                      ; A2AA  bea316
-	sjp BATT_CHK                    ; A2AD  bea600
-	bcr XMOVE_4                     ; A2B0  810f
+	sjp BATT_CHK                    ; A2AD  bea600       returns C = 0 only with PRNT_PWRINT set
+	bcr XMOVE_4                     ; A2B0  810f         battery low: stop here
 	lda (MTR_PHASE)                 ; A2B2  a579ee
-	ani a,0x0F                      ; A2B5  b90f
-	sta #(CE150_PRT_C)              ; A2B7  fdaeb008
-	sjp WAIT2                       ; A2BB  bea5e9
+	ani a,0x0F                      ; A2B5  b90f         X motor only, Y motor without current
+	sta #(CE150_PRT_C)              ; A2B7  fdaeb008     LH5810 port C b0-b3: X motor coils
+	sjp WAIT2                       ; A2BB  bea5e9       about 4.2 ms
 	dec xl                          ; A2BE  42
 	bzr XMOVE_3                     ; A2BF  9917
 XMOVE_4:
@@ -193,36 +245,50 @@ XMOVE_5:
 
 
 ;------------------------------------------------------------------------------
-; $A2C4 - Feeds the paper XL steps, counting the Y scissoring counter (79E4) down, not below 1
+; $A2C4 - Feeds the paper forward XL steps
+; SCIS_CTRY, the distance the paper may still go forward to its foremost position,
+; is counted down with it, but not below 1.  It starts from 1FFH if the counter
+; was 200H or more (paper held at the back limit).  Only the Y motor gets current;
+; one step = 0.2 mm takes about 4.5 ms.
+;
+;   Entry parameters: XL = number of steps, 0 = none
+; Modified registers: XL = 0, Y-Reg = SCIS_CTRY, UH = FFH, UL, A, MTR_PHASE;
+;                     the Y motor stays on (call MOTOFF afterwards); C = 1 if
+;                     all steps were done
+;   Error conditions: low battery: ERROR 80, or while PRNT_PWRINT is set
+;                     return with C = 0, SCIS_CTRY not updated.  Nothing moves
+;                     (C = 0) while PRNT_DISABLE is not 0.
 ;------------------------------------------------------------------------------
 PAPER_FEED:
 	lda (PRNT_DISABLE)              ; A2C4  a579f1
-	bzr SUB_A362_3                  ; A2C7  89c0
+	bzr CLIP_Y_3                    ; A2C7  89c0         pen exchange or low battery: nothing to do
 	lda xl                          ; A2C9  04
-	bzs PAPER_FEED_3                ; A2CA  8b39
-	ldi uh,0xFF                     ; A2CC  68ff
+	bzs PAPER_FEED_3                ; A2CA  8b39         no steps: return
+	ldi uh,0xFF                     ; A2CC  68ff         direction for YPHASE: paper forward
 	lda (SCIS_CTRY_L)               ; A2CE  a579e5
 	sta yl                          ; A2D1  1a
 	lda (SCIS_CTRY_H)               ; A2D2  a579e4
 	sta yh                          ; A2D5  18
 	cpi a,0x02                      ; A2D6  b702
-	bcr PAPER_FEED_1                ; A2D8  8104
-	ldi yh,0x01                     ; A2DA  5801
+	bcr PAPER_FEED_1                ; A2D8  8104         below 200H: as it is
+	ldi yh,0x01                     ; A2DA  5801         motor never went beyond 1FFH
 	ldi yl,0xFF                     ; A2DC  5aff
+
+; One step per pass.
 PAPER_FEED_1:
 	sjp BATT_CHK                    ; A2DE  bea600
-	bcr XMOVE_5                     ; A2E1  9120
+	bcr XMOVE_5                     ; A2E1  9120         battery low: stop here
 	sjp YPHASE                      ; A2E3  bea33c
-	dec y                           ; A2E6  56
+	dec y                           ; A2E6  56           one step less behind
 	lda (MTR_PHASE)                 ; A2E7  a579ee
-	ani a,0xF0                      ; A2EA  b9f0
-	sta #(CE150_PRT_C)              ; A2EC  fdaeb008
-	sjp WAIT2                       ; A2F0  bea5e9
+	ani a,0xF0                      ; A2EA  b9f0         Y motor only, X motor without current
+	sta #(CE150_PRT_C)              ; A2EC  fdaeb008     LH5810 port C b4-b7: Y motor coils
+	sjp WAIT2                       ; A2F0  bea5e9       about 4.2 ms
 	lda yl                          ; A2F3  14
 	bzr PAPER_FEED_2                ; A2F4  8904
 	lda yh                          ; A2F6  94
 	bzr PAPER_FEED_2                ; A2F7  8901
-	inc y                           ; A2F9  54
+	inc y                           ; A2F9  54           counter reached 0: stays at 1
 PAPER_FEED_2:
 	dec xl                          ; A2FA  42
 	bzr PAPER_FEED_1                ; A2FB  991f
@@ -236,597 +302,863 @@ PAPER_FEED_3:
 
 
 ;------------------------------------------------------------------------------
-; $A306 - LH5810 mask register = 01H
+; $A306 - Allows the interrupt input IRQ only: the PAPER FEED key is off
+; For the time a command uses the motors; MOTOFF allows the key again.
+;
+;   Entry parameters: None
+; Modified registers: A = 01H
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LH5810_MSK1:
-	ldi a,0x01                      ; A306  b501
+	ldi a,0x01                      ; A306  b501         b0 = IRQ input on, b1 = PB7 (PAPER FEED) off
 	bch LH5810_MSK3_1               ; A308  8e07
 
 
 
 ;------------------------------------------------------------------------------
-; $A30A - Clears the LH5810 interrupt flags; mask register = 03H
+; $A30A - Clears the LH5810's interrupt flags and allows both of its interrupts
+;
+;   Entry parameters: None
+; Modified registers: A = 03H
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LH5810_MSK3:
-	ani #(CE150_IF_REG),0x00        ; A30A  fde9b00b00
-	ldi a,0x03                      ; A30F  b503
+	ani #(CE150_IF_REG),0x00        ; A30A  fde9b00b00   flags of IRQ and PB7 (PAPER FEED) off
+	ldi a,0x03                      ; A30F  b503         b0 = IRQ input, b1 = PB7 (PAPER FEED)
 LH5810_MSK3_1:
-	sta #(CE150_MSK_REG)            ; A311  fdaeb00a
+	sta #(CE150_MSK_REG)            ; A311  fdaeb00a     LH5810 interrupt mask register
 	rtn                             ; A315  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A316 - Next X-motor phase in MTR_PHASE bits 0-3 (UH = 0: one direction, else the other)
+; $A316 - Advances the X motor by one phase
+; Rotates b0-b3 of MTR_PHASE (coils A-D); the caller writes them to port C.
+;
+;   Entry parameters: UH = 0: pen to the right, else to the left
+; Modified registers: MTR_PHASE, UL = old phases, A = new phases
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 XPHASE:
 	lda (MTR_PHASE)                 ; A316  a579ee
 	sta ul                          ; A319  2a
-	ani (MTR_PHASE),0xF0            ; A31A  e979eef0
+	ani (MTR_PHASE),0xF0            ; A31A  e979eef0     keep the Y phases
 	lda uh                          ; A31E  a4
 	bzr XPHASE_2                    ; A31F  890c
+
+; Right: rotate b3-b0 down by one.
 	lda ul                          ; A321  24
 	shr                             ; A322  d5
-	bcr XPHASE_1                    ; A323  8104
-	ori a,0x08                      ; A325  bb08
+	bcr XPHASE_1                    ; A323  8104         b0 was 0
+	ori a,0x08                      ; A325  bb08         b0 goes to b3
 	bch XPHASE_3                    ; A327  8e0a
 XPHASE_1:
-	ani a,0x07                      ; A329  b907
+	ani a,0x07                      ; A329  b907         drop the Y bit that came into b3
 	bch XPHASE_3                    ; A32B  8e06
+
+; Left: rotate b3-b0 up by one.
 XPHASE_2:
 	lda ul                          ; A32D  24
 	shl                             ; A32E  d9
-	bhr XPHASE_3                    ; A32F  8502
-	ori a,0x01                      ; A331  bb01
+	bhr XPHASE_3                    ; A32F  8502         H = the old b3
+	ori a,0x01                      ; A331  bb01         b3 goes to b0
 XPHASE_3:
 	ani a,0x0F                      ; A333  b90f
-	ora (MTR_PHASE)                 ; A335  ab79ee
+	ora (MTR_PHASE)                 ; A335  ab79ee       together with the Y phases
 	sta (MTR_PHASE)                 ; A338  ae79ee
 	rtn                             ; A33B  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A33C - Next Y-motor phase in MTR_PHASE bits 4-7 (UH = 0: one direction, else the other)
+; $A33C - Advances the Y motor by one phase
+; Rotates b4-b7 of MTR_PHASE (coils A-D); the caller writes them to port C.
+;
+;   Entry parameters: UH = 0: y up (paper back), else y down (paper forward)
+; Modified registers: MTR_PHASE, UL = old phases, A = new phases
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 YPHASE:
 	lda (MTR_PHASE)                 ; A33C  a579ee
 	sta ul                          ; A33F  2a
-	ani (MTR_PHASE),0x0F            ; A340  e979ee0f
+	ani (MTR_PHASE),0x0F            ; A340  e979ee0f     keep the X phases
 	lda uh                          ; A344  a4
 	bzr YPHASE_1                    ; A345  8908
+
+; Paper back: rotate b7-b4 down by one.
 	lda ul                          ; A347  24
 	shr                             ; A348  d5
-	bhr YPHASE_3                    ; A349  850e
-	ori a,0x80                      ; A34B  bb80
+	bhr YPHASE_3                    ; A349  850e         H = the old b4
+	ori a,0x80                      ; A34B  bb80         b4 goes to b7
 	bch YPHASE_3                    ; A34D  8e0a
+
+; Paper forward: rotate b7-b4 up by one.
 YPHASE_1:
 	lda ul                          ; A34F  24
 	shl                             ; A350  d9
-	bcs YPHASE_2                    ; A351  8304
-	ani a,0xE0                      ; A353  b9e0
+	bcs YPHASE_2                    ; A351  8304         C = the old b7
+	ani a,0xE0                      ; A353  b9e0         drop the X bit that came into b4
 	bch YPHASE_3                    ; A355  8e02
 YPHASE_2:
-	ori a,0x10                      ; A357  bb10
+	ori a,0x10                      ; A357  bb10         b7 goes to b4
 YPHASE_3:
 	ani a,0xF0                      ; A359  b9f0
-	ora (MTR_PHASE)                 ; A35B  ab79ee
+	ora (MTR_PHASE)                 ; A35B  ab79ee       together with the X phases
 	sta (MTR_PHASE)                 ; A35E  ae79ee
 	rtn                             ; A361  9a
-SUB_A362:
+
+
+
+;------------------------------------------------------------------------------
+; $A362 - Counts a y step in SCIS_CTRY and cancels it outside the paper range
+; SCIS_CTRY tells how many steps the paper lies behind its foremost position
+; (1 = not at all).  The paper can be taken back 200H steps = 10.24 cm: from 200H
+; on the motor stands still and the pen is lifted, the counter goes on, so that the
+; drawing continues at the right place.  Forward there is no limit.
+; *** Quirk: the sign is tested without the step flag.  A step in x only whose y
+; sign is FFH (character strokes to the left or right, MOTDRV lines that go down)
+; is reported as outside when the counter is exactly 1FFH, though nothing is wrong.
+; With PRNT_MODE = F0H nothing is counted or checked; this ROM stores only 00H and
+; FFH there.
+;
+;   Entry parameters: X-Reg -> step flag of y (0 = none), then its sign
+;                     (0 = paper back, else forward); Y-Reg = 79E4
+; Modified registers: Y-Reg = 79E6, UH, UL, A; X-Reg unchanged; C = 0: inside
+;   Error conditions: C = 1: outside; step flag := 0, inside bits of
+;                     PEN_UPDOWN (b0-b3) := 0, which lifts the pen
+;------------------------------------------------------------------------------
+CLIP_Y:
 	lda (PRNT_MODE)                 ; A362  a579f0
 	cpi a,0xF0                      ; A365  b7f0
-	bzs SUB_A362_5                  ; A367  8b32
-	sjp SUB_A413                    ; A369  bea413
+	bzs CLIP_Y_5                    ; A367  8b32         yes: no limits
+	sjp COUNT_STEP                  ; A369  bea413       count the step
 	inc x                           ; A36C  44
-	lde x                           ; A36D  47
-	bzr SUB_A362_2                  ; A36E  8910
+	lde x                           ; A36D  47           X -> step flag again
+	bzr CLIP_Y_2                    ; A36E  8910         sign not 0: forward, even without a y step
 	lda (y)                         ; A370  15
-	cpi a,0x02                      ; A371  b702
-	bcr SUB_A362_5                  ; A373  8126
-SUB_A362_1:
-	ldi a,0x00                      ; A375  b500
+	cpi a,0x02                      ; A371  b702         200H steps behind or more?
+	bcr CLIP_Y_5                    ; A373  8126
+CLIP_Y_1:
+	ldi a,0x00                      ; A375  b500         step flag := 0, the motor stands still
 	sta (x)                         ; A377  0e
-	ani (PEN_UPDOWN),0xF0           ; A378  e979e9f0
+	ani (PEN_UPDOWN),0xF0           ; A378  e979e9f0     outside: no drawing
 	sec                             ; A37C  fb
 	inc y                           ; A37D  54
 	inc y                           ; A37E  54
 	rtn                             ; A37F  9a
-SUB_A362_2:
+
+; Paper forward.  Counter at 0: the foremost position moves along.
+CLIP_Y_2:
 	lin y                           ; A380  55
-	bzr SUB_A362_4                  ; A381  8908
+	bzr CLIP_Y_4                    ; A381  8908
 	lda (y)                         ; A383  15
-	bzr SUB_A362_4                  ; A384  8905
-	ldi a,0x01                      ; A386  b501
+	bzr CLIP_Y_4                    ; A384  8905
+	ldi a,0x01                      ; A386  b501         counter := 1
 	sin y                           ; A388  51
-SUB_A362_3:
+
+; Also the common C = 0 exit of XMOVE and PAPER_FEED.
+CLIP_Y_3:
 	rec                             ; A389  f9
 	rtn                             ; A38A  9a
-SUB_A362_4:
+CLIP_Y_4:
 	dec y                           ; A38B  56
 	lda (y)                         ; A38C  15
-	cpi a,0x02                      ; A38D  b702
-	bcs SUB_A362_1                  ; A38F  931c
+	cpi a,0x02                      ; A38D  b702         still 200H or more: outside
+	bcs CLIP_Y_1                    ; A38F  931c
 	cpi a,0x01                      ; A391  b701
-	bzr SUB_A362_5                  ; A393  8906
+	bzr CLIP_Y_5                    ; A393  8906         below 100H: inside
 	inc y                           ; A395  54
 	lde y                           ; A396  57
-	cpi a,0xFF                      ; A397  b7ff
-	bzs SUB_A362_1                  ; A399  9b26
-SUB_A362_5:
+	cpi a,0xFF                      ; A397  b7ff         1FFH: taken as a step back from 200H ***
+	bzs CLIP_Y_1                    ; A399  9b26         yes: the motor had not made it, cancel
+CLIP_Y_5:
 	inc y                           ; A39B  54
 	inc y                           ; A39C  54
 	rec                             ; A39D  f9
 	rtn                             ; A39E  9a
-SUB_A39F:
+
+
+
+;------------------------------------------------------------------------------
+; $A39F - Counts an x step in ABS_POSX or, beyond the ends, in the x overrun counter
+; ABS_POSX is the position of the pen holder, 0-216.  A step beyond either end is
+; cancelled and counted in 79E7/79E8 (low byte first) instead, a step back reduces
+; that count first.  While it is not 0 the pen is lifted.  Coming back from the
+; right the holder already moves to 215 and waits there; nothing is drawn, and the
+; count ends at the right position.
+; In TEXT mode the step is cancelled but not counted.  *** Y-Reg is then one too
+; low at A3DF, so ABS_POSX is tested in place of the overrun: the pen is lifted at
+; the right end (216), but not at the left end (0).
+;
+;   Entry parameters: X-Reg -> step flag of x (0 = none), then its sign
+;                     (0 = right, else left); Y-Reg = 79E6 (ABS_POSX);
+;                     UH = 0 (else ABS_POSX is counted without limits, not used)
+; Modified registers: Y-Reg = 79E9 (in TEXT mode beyond an end 79E8), A; X-Reg
+;                     and U-Reg unchanged; step flag := 0 at the ends;
+;                     b0-b3 of PEN_UPDOWN := 0 outside
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CLIP_X:
 	lda (x)                         ; A39F  05
-	bzr SUB_A39F_1                  ; A3A0  8903
-	inc y                           ; A3A2  54
-	bch SUB_A39F_9                  ; A3A3  8e3a
-SUB_A39F_1:
+	bzr CLIP_X_1                    ; A3A0  8903         x step?
+	inc y                           ; A3A2  54           none: only test the overrun
+	bch CLIP_X_9                    ; A3A3  8e3a
+CLIP_X_1:
 	inc x                           ; A3A5  44
 	lde x                           ; A3A6  47
-	bzr SUB_A39F_5                  ; A3A7  891c
+	bzr CLIP_X_5                    ; A3A7  891c         left
+
+; To the right.
 	lda uh                          ; A3A9  a4
-	bzs SUB_A39F_3                  ; A3AA  8b05
-SUB_A39F_2:
+	bzs CLIP_X_3                    ; A3AA  8b05
+CLIP_X_2:
 	lda (y)                         ; A3AC  15
 	inc a                           ; A3AD  dd
 	sin y                           ; A3AE  51
-	bch SUB_A39F_9                  ; A3AF  8e2e
-SUB_A39F_3:
+	bch CLIP_X_9                    ; A3AF  8e2e
+CLIP_X_3:
 	lda (y)                         ; A3B1  15
-	bzs SUB_A39F_4                  ; A3B2  8b09
-	cpi a,0xD8                      ; A3B4  b7d8
-	bzr SUB_A39F_2                  ; A3B6  990c
-	sjp SUB_A3EB                    ; A3B8  bea3eb
-	bch SUB_A39F_9                  ; A3BB  8e22
-SUB_A39F_4:
-	sjp SUB_A3FB                    ; A3BD  bea3fb
-	bcr SUB_A39F_9                  ; A3C0  811d
+	bzs CLIP_X_4                    ; A3B2  8b09         at the left end
+	cpi a,0xD8                      ; A3B4  b7d8         216 = right end?
+	bzr CLIP_X_2                    ; A3B6  990c
+	sjp CLIP_X_OUT                  ; A3B8  bea3eb       yes: one step more beyond it
+	bch CLIP_X_9                    ; A3BB  8e22
+CLIP_X_4:
+	sjp CLIP_X_BACK                 ; A3BD  bea3fb       back towards the left end?
+	bcr CLIP_X_9                    ; A3C0  811d         yes: counted there, holder stays
 	dec y                           ; A3C2  56
-	bch SUB_A39F_2                  ; A3C3  9e19
-SUB_A39F_5:
+	bch CLIP_X_2                    ; A3C3  9e19
+
+; To the left.
+CLIP_X_5:
 	lda uh                          ; A3C5  a4
-	bzs SUB_A39F_7                  ; A3C6  8b05
-SUB_A39F_6:
+	bzs CLIP_X_7                    ; A3C6  8b05
+CLIP_X_6:
 	lda (y)                         ; A3C8  15
 	dec a                           ; A3C9  df
 	sin y                           ; A3CA  51
-	bch SUB_A39F_9                  ; A3CB  8e12
-SUB_A39F_7:
+	bch CLIP_X_9                    ; A3CB  8e12
+CLIP_X_7:
 	lda (y)                         ; A3CD  15
-	bzs SUB_A39F_8                  ; A3CE  8b0c
-	cpi a,0xD7                      ; A3D0  b7d7
-	bzr SUB_A39F_6                  ; A3D2  990c
-	sjp SUB_A3FB                    ; A3D4  bea3fb
-	bcr SUB_A39F_9                  ; A3D7  8106
+	bzs CLIP_X_8                    ; A3CE  8b0c         at the left end
+	cpi a,0xD7                      ; A3D0  b7d7         215: maybe coming back from the right
+	bzr CLIP_X_6                    ; A3D2  990c
+	sjp CLIP_X_BACK                 ; A3D4  bea3fb       overrun left to take back?
+	bcr CLIP_X_9                    ; A3D7  8106         yes: counted there, holder stays
 	dec y                           ; A3D9  56
-	bch SUB_A39F_6                  ; A3DA  9e14
-SUB_A39F_8:
-	sjp SUB_A3EB                    ; A3DC  bea3eb
-SUB_A39F_9:
+	bch CLIP_X_6                    ; A3DA  9e14
+CLIP_X_8:
+	sjp CLIP_X_OUT                  ; A3DC  bea3eb       one step more beyond the left end
+
+; Pen up as long as there is an overrun.
+CLIP_X_9:
 	lin y                           ; A3DF  55
-	bzr SUB_A39F_10                 ; A3E0  8903
+	bzr CLIP_X_10                   ; A3E0  8903
 	lda (y)                         ; A3E2  15
-	bzs SUB_A39F_11                 ; A3E3  8b04
-SUB_A39F_10:
-	ani (PEN_UPDOWN),0xF0           ; A3E5  e979e9f0
-SUB_A39F_11:
+	bzs CLIP_X_11                   ; A3E3  8b04
+CLIP_X_10:
+	ani (PEN_UPDOWN),0xF0           ; A3E5  e979e9f0     outside: no drawing
+CLIP_X_11:
 	inc y                           ; A3E9  54
 	rtn                             ; A3EA  9a
-SUB_A3EB:
+
+
+
+;------------------------------------------------------------------------------
+; $A3EB - Cancels an x step and adds it to the overrun counter (not in TEXT mode)
+; Continues in CLIP_X_BACK.
+;
+;   Entry parameters: X-Reg -> step flag of x, Y-Reg = 79E6
+; Modified registers: step flag := 0; Y-Reg = 79E7 (TEXT mode 79E6), A, C = 0
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CLIP_X_OUT:
 	inc y                           ; A3EB  54
 	lda (PRNT_MODE)                 ; A3EC  a579f0
-	bzs SUB_A3FB_2                  ; A3EF  8b16
+	bzs CLIP_X_BACK_2               ; A3EF  8b16         TEXT: do not count
 	lda (y)                         ; A3F1  15
-	inc a                           ; A3F2  dd
+	inc a                           ; A3F2  dd           79E7 = low byte
 	sin y                           ; A3F3  51
-	bcr SUB_A3FB_2                  ; A3F4  8111
+	bcr CLIP_X_BACK_2               ; A3F4  8111
 	lda (y)                         ; A3F6  15
-	inc a                           ; A3F7  dd
+	inc a                           ; A3F7  dd           carry into 79E8 = high byte
 	sta (y)                         ; A3F8  1e
-	bch SUB_A3FB_2                  ; A3F9  8e0c
-SUB_A3FB:
+	bch CLIP_X_BACK_2               ; A3F9  8e0c
+
+
+
+;------------------------------------------------------------------------------
+; $A3FB - Cancels an x step and takes it off the overrun counter
+;
+;   Entry parameters: X-Reg -> step flag of x, Y-Reg = 79E6
+; Modified registers: Y-Reg = 79E7, A;
+;                     C = 0: step flag := 0, counter reduced by 1;
+;                     C = 1: counter was 0, the holder has to move
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CLIP_X_BACK:
 	inc y                           ; A3FB  54
 	lda (y)                         ; A3FC  15
-	bzs SUB_A3FB_3                  ; A3FD  8b0e
-SUB_A3FB_1:
+	bzs CLIP_X_BACK_3               ; A3FD  8b0e         low byte 0: look at the high byte
+CLIP_X_BACK_1:
 	lda (y)                         ; A3FF  15
 	dec a                           ; A400  df
 	sin y                           ; A401  51
-	bcs SUB_A3FB_2                  ; A402  8303
-	lda (y)                         ; A404  15
+	bcs CLIP_X_BACK_2               ; A402  8303         no borrow
+	lda (y)                         ; A404  15           borrow from 79E8 = high byte
 	dec a                           ; A405  df
 	sta (y)                         ; A406  1e
-SUB_A3FB_2:
+CLIP_X_BACK_2:
 	dec y                           ; A407  56
-	ldi a,0x00                      ; A408  b500
+	ldi a,0x00                      ; A408  b500         cancel the step: the holder stays
 	sta (x)                         ; A40A  0e
 	rec                             ; A40B  f9
 	rtn                             ; A40C  9a
-SUB_A3FB_3:
+
+; Low byte 0.
+CLIP_X_BACK_3:
 	inc y                           ; A40D  54
 	lde y                           ; A40E  57
-	bzr SUB_A3FB_1                  ; A40F  9912
-	sec                             ; A411  fb
+	bzr CLIP_X_BACK_1               ; A40F  9912         overrun of 256 or more: reduce it
+	sec                             ; A411  fb           no overrun
 	rtn                             ; A412  9a
-SUB_A413:
+
+
+
+;------------------------------------------------------------------------------
+; $A413 - Adds one step to a 16-bit position counter
+;
+;   Entry parameters: X-Reg -> step flag (0 = none), then its sign (0 = +1,
+;                     else -1); Y-Reg -> counter, high byte first
+; Modified registers: A; after a step U-Reg = new counter and C = 1 for +1,
+;                     C = 0 for -1 (no caller uses C); X-Reg, Y-Reg unchanged
+;   Error conditions: None
+;------------------------------------------------------------------------------
+COUNT_STEP:
 	lin x                           ; A413  45
-	bzs SUB_A413_3                  ; A414  8b11
+	bzs COUNT_STEP_3                ; A414  8b11         no step in this axis
 	lin y                           ; A416  55
 	sta uh                          ; A417  28
 	lde y                           ; A418  57
 	sta ul                          ; A419  2a
 	lda (x)                         ; A41A  05
-	bzr SUB_A413_1                  ; A41B  8904
+	bzr COUNT_STEP_1                ; A41B  8904
 	inc u                           ; A41D  64
 	sec                             ; A41E  fb
-	bch SUB_A413_2                  ; A41F  8e02
-SUB_A413_1:
+	bch COUNT_STEP_2                ; A41F  8e02
+COUNT_STEP_1:
 	dec u                           ; A421  66
 	rec                             ; A422  f9
-SUB_A413_2:
+COUNT_STEP_2:
 	lda uh                          ; A423  a4
 	sin y                           ; A424  51
 	lda ul                          ; A425  24
 	sde y                           ; A426  53
-SUB_A413_3:
+COUNT_STEP_3:
 	dec x                           ; A427  46
 	rtn                             ; A428  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A429 - One pen step in GRAPH mode: user counters (79E0-79E3) and scissoring counters, then the motors
+; $A429 - Makes one step in GRAPH mode: counters, limits, line type, motors
+; Counts the user coordinates (USER_CTRX, USER_CTRY), cancels the part of the step
+; that leaves the paper range, finds out from the line type whether this step is
+; drawn, and goes on in STEP_MOTORS.  Also used in TEXT mode by MOTDRV: then the
+; user coordinates are not counted.
+; PEN_UPDOWN decides in PENUPDOWN: the pen is down if b7 b6 (drawing wanted) and
+; b3-b0 (inside the range) are set, and for a dashed line also b5 b4 (dash).
+; LINE_TYPE: 0 = solid, 1-8 = dashes and gaps of LINE_TYPE + 1 steps each,
+; 9 = pen up.
+; *** In TEXT mode a step beyond the left or right end returns from CLIP_X with
+; Y-Reg = 79E8 instead of 79E9: LINE_TYPE and the cells behind it are then mixed
+; up, see A456.  A program calling MOTDRV in TEXT mode has to stay within 0-216.
+;
+;   Entry parameters: X-Reg -> step vector of 4 bytes: x flag, x sign, y flag,
+;                     y sign (flag 0 = no step; sign 0 = right / up, else
+;                     left / down); b7 b6 of PEN_UPDOWN = draw
+; Modified registers: X-Reg + 3 (-> y sign), Y-Reg = 79EE, U-Reg, A; the flags
+;                     of cancelled steps := 0; the motors stay on
+;   Error conditions: ERROR 70: user coordinate outside -2048..2047;
+;                     ERROR 80: low battery
 ;------------------------------------------------------------------------------
 STEP_GRAPH:
 	ldi yh,0x79                     ; A429  5879
 	ldi yl,0xE4                     ; A42B  5ae4
-	ori (PEN_UPDOWN),0x0F           ; A42D  eb79e90f
+	ori (PEN_UPDOWN),0x0F           ; A42D  eb79e90f     assume: inside the range
 	lda (PRNT_MODE)                 ; A431  a579f0
-	bzs STEP_GRAPH_1                ; A434  8b14
+	bzs STEP_GRAPH_1                ; A434  8b14         TEXT: no user coordinates
 	dec y                           ; A436  56
 	dec y                           ; A437  56
 	dec y                           ; A438  56
 	dec y                           ; A439  56
-	sjp SUB_A413                    ; A43A  bea413
-	sjp CHK_RANGE                   ; A43D  bea4b8
-	inc x                           ; A440  44
+	sjp COUNT_STEP                  ; A43A  bea413       USER_CTRX
+	sjp CHK_RANGE                   ; A43D  bea4b8       Y-Reg -> USER_CTRY
+	inc x                           ; A440  44           X-Reg -> y flag
 	inc x                           ; A441  44
-	sjp SUB_A413                    ; A442  bea413
-	sjp CHK_RANGE                   ; A445  bea4b8
+	sjp COUNT_STEP                  ; A442  bea413
+	sjp CHK_RANGE                   ; A445  bea4b8       Y-Reg -> SCIS_CTRY
 	bch STEP_GRAPH_2                ; A448  8e02
 STEP_GRAPH_1:
 	inc x                           ; A44A  44
 	inc x                           ; A44B  44
 STEP_GRAPH_2:
-	sjp SUB_A362                    ; A44C  bea362
+	sjp CLIP_Y                      ; A44C  bea362
 	dec x                           ; A44F  46
 	dec x                           ; A450  46
-	ldi uh,0x00                     ; A451  6800
-	sjp SUB_A39F                    ; A453  bea39f
+	ldi uh,0x00                     ; A451  6800         for CLIP_X: with limits
+	sjp CLIP_X                      ; A453  bea39f       Y-Reg -> PEN_UPDOWN
+
+; Line type: is the pen down on this step?
 	bii (y),0xC0                    ; A456  5dc0
-	bzs STEP_GRAPH_5                ; A458  8b2c
+	bzs STEP_GRAPH_5                ; A458  8b2c         move only: restart the dash pattern
 	lin y                           ; A45A  55
-	ani a,0x0F                      ; A45B  b90f
-	bzs STEP_GRAPH_6                ; A45D  8b28
+	ani a,0x0F                      ; A45B  b90f         inside the range?
+	bzs STEP_GRAPH_6                ; A45D  8b28         no: restart the dash pattern
 	lin y                           ; A45F  55
-	bzs STEP_GRAPH_9                ; A460  8b2e
-	cpi a,0x09                      ; A462  b709
+	bzs STEP_GRAPH_9                ; A460  8b2e         type 0: solid
+	cpi a,0x09                      ; A462  b709         type 9: pen up
 	bzs STEP_GRAPH_4                ; A464  8b1a
 	sta ul                          ; A466  2a
 	lin y                           ; A467  55
-	bzr STEP_GRAPH_3                ; A468  8910
+	bzr STEP_GRAPH_3                ; A468  8910         dash or gap not finished
+
+; End of a dash or gap: invert b5 b4, reload the counter with the line type.
 	dec y                           ; A46A  56
 	dec y                           ; A46B  56
-	dec y                           ; A46C  56
+	dec y                           ; A46C  56           Y-Reg -> PEN_UPDOWN
 	lda (y)                         ; A46D  15
 	eai a,0xFF                      ; A46E  bdff
 	ani a,0x30                      ; A470  b930
 	ani (y),0xCF                    ; A472  59cf
 	ora (y)                         ; A474  1b
-	sin y                           ; A475  51
+	sin y                           ; A475  51           Y-Reg -> LINE_TYPE
 	lin y                           ; A476  55
-	sin y                           ; A477  51
+	sin y                           ; A477  51           DOT_LINE_CTR := LINE_TYPE
 	bch STEP_GRAPH_8                ; A478  8e11
 STEP_GRAPH_3:
 	dec y                           ; A47A  56
 	lda (y)                         ; A47B  15
 	dec a                           ; A47C  df
-	sin y                           ; A47D  51
+	sin y                           ; A47D  51           one step less in this dash or gap
 	bch STEP_GRAPH_8                ; A47E  8e0b
 STEP_GRAPH_4:
-	ani (PEN_UPDOWN),0x3F           ; A480  e979e93f
+	ani (PEN_UPDOWN),0x3F           ; A480  e979e93f     drawing not wanted
 	bch STEP_GRAPH_7                ; A484  8e02
 STEP_GRAPH_5:
 	inc y                           ; A486  54
 STEP_GRAPH_6:
 	inc y                           ; A487  54
 STEP_GRAPH_7:
-	ldi a,0x00                      ; A488  b500
+	ldi a,0x00                      ; A488  b500         DOT_LINE_CTR := 0
 	sin y                           ; A48A  51
 STEP_GRAPH_8:
-	inc y                           ; A48B  54
+	inc y                           ; A48B  54           Y-Reg -> MTR_PHASE
 	inc y                           ; A48C  54
-	jmp CHK_RANGE_5                 ; A48D  baa4d2
+	jmp STEP_MOTORS                 ; A48D  baa4d2
 STEP_GRAPH_9:
-	ori (PEN_UPDOWN),0xC0           ; A490  eb79e9c0
+	ori (PEN_UPDOWN),0xC0           ; A490  eb79e9c0     draw
 	bch STEP_GRAPH_7                ; A494  9e0e
 
 
 
 ;------------------------------------------------------------------------------
-; $A496 - One pen step in TEXT mode: scissoring counters (ERROR 71 if the paper backs up too far), then the motors
+; $A496 - Makes one step in TEXT mode: limits, motors
+; Like STEP_GRAPH, without user coordinates and line type.
+;
+;   Entry parameters: X-Reg -> step vector of 4 bytes (see STEP_GRAPH);
+;                     b7 b6 of PEN_UPDOWN = draw; LINE_TYPE = 0
+; Modified registers: X-Reg + 3 (-> y sign), Y-Reg = 79EE, U-Reg, A; the motors
+;                     stay on
+;   Error conditions: ERROR 71: paper taken back more than 10.24 cm;
+;                     ERROR 80: low battery
 ;------------------------------------------------------------------------------
 STEP_TEXT:
-	inc x                           ; A496  44
+	inc x                           ; A496  44           X-Reg -> y flag
 	inc x                           ; A497  44
-	ori (PEN_UPDOWN),0x0F           ; A498  eb79e90f
+	ori (PEN_UPDOWN),0x0F           ; A498  eb79e90f     assume: inside the range
 	ldi yh,0x79                     ; A49C  5879
 	ldi yl,0xE4                     ; A49E  5ae4
-	sjp SUB_A362                    ; A4A0  bea362
-	bcs STEP_TEXT_1                 ; A4A3  830e
+	sjp CLIP_Y                      ; A4A0  bea362
+	bcs STEP_TEXT_1                 ; A4A3  830e         outside: ERROR 71
 	dec x                           ; A4A5  46
 	dec x                           ; A4A6  46
-	ldi uh,0x00                     ; A4A7  6800
-	sjp SUB_A39F                    ; A4A9  bea39f
-	ldi yh,0x79                     ; A4AC  5879
+	ldi uh,0x00                     ; A4A7  6800         for CLIP_X: with limits
+	sjp CLIP_X                      ; A4A9  bea39f
+	ldi yh,0x79                     ; A4AC  5879         Y-Reg -> MTR_PHASE
 	ldi yl,0xEE                     ; A4AE  5aee
-	jmp CHK_RANGE_5                 ; A4B0  baa4d2
+	jmp STEP_MOTORS                 ; A4B0  baa4d2
+
+; Common error exit: UH = error number.
 STEP_TEXT_1:
-	ldi uh,0x47                     ; A4B3  6847
+	ldi uh,0x47                     ; A4B3  6847         ERROR 71
 STEP_TEXT_2:
 	jmp ERROR_150                   ; A4B5  baa742
 
 
 
 ;------------------------------------------------------------------------------
-; $A4B8 - ERROR 70 if the counter at Y leaves -2048..2047
+; $A4B8 - Checks a user coordinate: ERROR 70 outside -2048..2047
+; Before the error the value is to be set back to the limit.  That works just above
+; the upper end (0800H -> 07FFH).  *** Just below the lower end F7FFH becomes F6FFH
+; instead of F800H: the BZR at A4C3 still has the flags of CPI F8H and always
+; branches, so A4C5 is never reached (and would not give F800H either).  The wrong
+; coordinate stays: every further step gives ERROR 70 until it is set anew.
+;
+;   Entry parameters: Y-Reg -> coordinate, high byte first
+; Modified registers: Y-Reg + 2, A
+;   Error conditions: ERROR 70 (no return)
 ;------------------------------------------------------------------------------
 CHK_RANGE:
 	lin y                           ; A4B8  55
 	cpi a,0x08                      ; A4B9  b708
-	bcr CHK_RANGE_1                 ; A4BB  8104
+	bcr CHK_RANGE_1                 ; A4BB  8104         0 to 2047
 	cpi a,0xF8                      ; A4BD  b7f8
-	bcr CHK_RANGE_2                 ; A4BF  8102
+	bcr CHK_RANGE_2                 ; A4BF  8102         0800H-F7FFH: out of range
 CHK_RANGE_1:
 	inc y                           ; A4C1  54
 	rtn                             ; A4C2  9a
 CHK_RANGE_2:
-	bzr CHK_RANGE_3                 ; A4C3  8904
+	bzr CHK_RANGE_3                 ; A4C3  8904         always taken: Z = 0 here
 	ani (y),0x00                    ; A4C5  5900
 	bch CHK_RANGE_4                 ; A4C7  8e05
 CHK_RANGE_3:
-	ori (y),0xFF                    ; A4C9  5bff
+	ori (y),0xFF                    ; A4C9  5bff         low byte := FFH
 	dec y                           ; A4CB  56
-	adi (y),0xFF                    ; A4CC  5fff
+	adi (y),0xFF                    ; A4CC  5fff         high byte - 1
 CHK_RANGE_4:
-	ldi uh,0x46                     ; A4CE  6846
+	ldi uh,0x46                     ; A4CE  6846         ERROR 70
 	bch STEP_TEXT_2                 ; A4D0  9e1d
-CHK_RANGE_5:
+
+
+
+;------------------------------------------------------------------------------
+; $A4D2 - Makes the step: pen, next motor phases, coils
+; An axis without a step keeps its coil current for two more steps (hold counters
+; XMTR_HLD_CTR and YMTR_HLD_CTR, set to 3 by each step), then it is switched off.
+; The caller waits for the motor (WAIT_F8, about 3 ms).
+;
+;   Entry parameters: X-Reg -> step vector of 4 bytes (see STEP_GRAPH);
+;                     Y-Reg = 79EE (MTR_PHASE)
+; Modified registers: X-Reg + 3 (-> y sign), Y-Reg = 79EE, U-Reg, A
+;   Error conditions: ERROR 80: low battery
+;------------------------------------------------------------------------------
+STEP_MOTORS:
 	sjp BATT_CHK                    ; A4D2  bea600
 	sjp PENUPDOWN                   ; A4D5  beaae3
-	dec y                           ; A4D8  56
-	lin x                           ; A4D9  45
-	bzr CHK_RANGE_7                 ; A4DA  8908
+
+; X axis.
+	dec y                           ; A4D8  56           Y-Reg -> XMTR_HLD_CTR
+	lin x                           ; A4D9  45           x flag
+	bzr STEP_MOTORS_2               ; A4DA  8908
 	lda (y)                         ; A4DC  15
-	bzs CHK_RANGE_6                 ; A4DD  8b01
+	bzs STEP_MOTORS_1               ; A4DD  8b01
 	dec a                           ; A4DF  df
-CHK_RANGE_6:
-	sin y                           ; A4E0  51
+STEP_MOTORS_1:
+	sin y                           ; A4E0  51           no x step: hold time - 1
 	inc x                           ; A4E1  44
-	bch CHK_RANGE_8                 ; A4E2  8e08
-CHK_RANGE_7:
+	bch STEP_MOTORS_3               ; A4E2  8e08
+STEP_MOTORS_2:
 	lin x                           ; A4E4  45
-	sta uh                          ; A4E5  28
+	sta uh                          ; A4E5  28           UH = direction
 	sjp XPHASE                      ; A4E6  bea316
 	ldi a,0x03                      ; A4E9  b503
-	sin y                           ; A4EB  51
-CHK_RANGE_8:
-	lin x                           ; A4EC  45
-	inc y                           ; A4ED  54
-	bzr CHK_RANGE_10                ; A4EE  8907
+	sin y                           ; A4EB  51           hold for two more steps
+
+; Y axis.
+STEP_MOTORS_3:
+	lin x                           ; A4EC  45           y flag
+	inc y                           ; A4ED  54           Y-Reg -> YMTR_HLD_CTR
+	bzr STEP_MOTORS_5               ; A4EE  8907
 	lda (y)                         ; A4F0  15
-	bzs CHK_RANGE_9                 ; A4F1  8b01
+	bzs STEP_MOTORS_4               ; A4F1  8b01
 	dec a                           ; A4F3  df
-CHK_RANGE_9:
-	sde y                           ; A4F4  53
-	bch CHK_RANGE_11                ; A4F5  8e08
-CHK_RANGE_10:
+STEP_MOTORS_4:
+	sde y                           ; A4F4  53           no y step: hold time - 1
+	bch STEP_MOTORS_6               ; A4F5  8e08
+STEP_MOTORS_5:
 	lda (x)                         ; A4F7  05
-	sta uh                          ; A4F8  28
+	sta uh                          ; A4F8  28           UH = direction
 	sjp YPHASE                      ; A4F9  bea33c
 	ldi a,0x03                      ; A4FC  b503
-	sde y                           ; A4FE  53
-CHK_RANGE_11:
+	sde y                           ; A4FE  53           hold for two more steps
+
+; Coil pattern for port C.
+STEP_MOTORS_6:
 	lin y                           ; A4FF  55
 	sta ul                          ; A500  2a
 	lde y                           ; A501  57
-	bzr CHK_RANGE_12                ; A502  8904
+	bzr STEP_MOTORS_7               ; A502  8904         Y motor still held
 	lda ul                          ; A504  24
-	ani a,0x0F                      ; A505  b90f
+	ani a,0x0F                      ; A505  b90f         no current for Y
 	sta ul                          ; A507  2a
-CHK_RANGE_12:
+STEP_MOTORS_7:
 	dec y                           ; A508  56
 	lin y                           ; A509  55
-	bzr CHK_RANGE_13                ; A50A  8904
+	bzr STEP_MOTORS_8               ; A50A  8904         X motor still held
 	lda ul                          ; A50C  24
-	ani a,0xF0                      ; A50D  b9f0
+	ani a,0xF0                      ; A50D  b9f0         no current for X
 	sta ul                          ; A50F  2a
-CHK_RANGE_13:
+STEP_MOTORS_8:
 	sjp PENUPDOWN                   ; A510  beaae3
 	lda ul                          ; A513  24
-	sta #(CE150_PRT_C)              ; A514  fdaeb008
-CHK_RANGE_14:
+	sta #(CE150_PRT_C)              ; A514  fdaeb008     port C: b0-b3 X coils, b4-b7 Y coils
+STEP_MOTORS_9:
 	rtn                             ; A518  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A519 - CE-150 Color Designation (TRM 5-4-6: A519H; A4F7H in ROM version 0)
+; $A519 - Selects a pen (COLOR): turns the pen holder until it is in front
+; TRM 5-4-6 (A4F7 in ROM version 0).  The holder goes to the left end, where
+; PEN_NEXT turns it by one pen at a time, and then back to its position.
+; Call MOTOFF afterwards.
+;
 ;   Entry parameters: UL = color 0-3
-;   Exit: motor on -- call MOTOFF afterwards
-; Example: LDI UL,color / SJP COLDES / SJP MOTOFF / RTN
+; Modified registers: PRNT_COLOR = UL, PRNT_TEMPM = ABS_POSX, XL, A, UH; pen up;
+;                     the motors stay on.  None, if the color is selected already
+;   Error conditions: ERROR 79: color not found after 5 turns (the sixth gives the
+;                     error in any case), or no color signal;
+;                     ERROR 80: low battery
 ;------------------------------------------------------------------------------
 COLDES:
 	lda (PRNT_COLOR)                ; A519  a579f3
 	cpa ul                          ; A51C  26
-	bzs CHK_RANGE_14                ; A51D  9b07
+	bzs STEP_MOTORS_9               ; A51D  9b07         the pen is already in front
 	sjp PEN_UP                      ; A51F  beaad9
 	lda (ABS_POSX)                  ; A522  a579e6
-	sta (PRNT_TEMPM)                ; A525  ae79f6
-	ldi uh,0x06                     ; A528  6806
+	sta (PRNT_TEMPM)                ; A525  ae79f6       remember the position
+	ldi uh,0x06                     ; A528  6806         6: the sixth turn gives the error
 	psh u                           ; A52A  fda8
 	sta xl                          ; A52C  0a
-	sec                             ; A52D  fb
+	sec                             ; A52D  fb           C = 1: to the left end
 	sjp XMOVE                       ; A52E  bea28f
 	pop u                           ; A531  fd2a
 COLDES_1:
 	psh u                           ; A533  fda8
-	sjp PEN_NEXT                    ; A535  bea629
+	sjp PEN_NEXT                    ; A535  bea629       next pen, PRNT_COLOR follows
 	pop u                           ; A538  fd2a
 	dec uh                          ; A53A  fd62
-	bzs WAIT2_1                     ; A53C  8bb1
+	bzs ERROR_79                    ; A53C  8bb1         ERROR 79
 	lda (PRNT_COLOR)                ; A53E  a579f3
 	cpa ul                          ; A541  26
 	bzr COLDES_1                    ; A542  9911
 	lda (PRNT_TEMPM)                ; A544  a579f6
-	sta xl                          ; A547  0a
+	sta xl                          ; A547  0a           back to the old position
 	jmp XMOVE_R                     ; A548  baa28e
 
 
 
 ;------------------------------------------------------------------------------
-; $A54B - Power-on initialisation (B00A): LH5810 ports, pen up, pen to the left end, pens checked (COLOR_SIG), paper feed
+; $A54B - Power-on initialization of the CE-150 (header B00A)
+; Sets the LH5810 ports, lifts the pen, pushes the pen holder against the left end,
+; turns it until the color signal shows pen 0, moves to position 0, feeds the paper
+; 100 steps (20 mm) and clears the plotter variables: TEXT mode, COLOR 0, CSIZE 2,
+; SCIS_CTRY = 1.  When the computer was switched on after an automatic power-off
+; (7A20 b0) only the ports are set: position and settings are still valid.
+;
+;   Entry parameters: ARV (7A20) = start code
+; Modified registers: X-Reg, Y-Reg, U-Reg (UH = 02H), A, plotter variables
+;                     79E0-79F9; motors off, PAPER FEED key allowed
+;   Error conditions: low battery or no color signal: b6 of 7A21 := 1 (shown as
+;                     CHECK 6) and PRNT_DISABLE = FFH
 ;------------------------------------------------------------------------------
 INIT_150:
 	ldi a,0x00                      ; A54B  b500
-	sta #(CE150_PRT_B)              ; A54D  fdaeb00f
-	sta #(CE150_IF_REG)             ; A551  fdaeb00b
-	sta #(CE150_PRT_C)              ; A555  fdaeb008
-	ldi a,0xDF                      ; A559  b5df
+	sta #(CE150_PRT_B)              ; A54D  fdaeb00f     solenoid off
+	sta #(CE150_IF_REG)             ; A551  fdaeb00b     clear the interrupt flags
+	sta #(CE150_PRT_C)              ; A555  fdaeb008     motor coils off
+	ldi a,0xDF                      ; A559  b5df         port A: PA5 (PRINT switch) input, rest output
 	sta #(CE150_PRT_A_DIR)          ; A55B  fdaeb00c
-	ldi a,0x3B                      ; A55F  b53b
+	ldi a,0x3B                      ; A55F  b53b         inputs: PB2 color, PB6 battery, PB7 feed key
 	sta #(CE150_PRT_B_DIR)          ; A561  fdaeb00d
-	bii (ARV),0x01                  ; A565  ed7a2001
-	bzr WAIT2_3                     ; A569  8990
-	sjp LH5810_MSK1                 ; A56B  bea306
+	bii (ARV),0x01                  ; A565  ed7a2001     start after automatic power-off?
+	bzr INIT_END                    ; A569  8990         yes: position still known, finish
+	sjp LH5810_MSK1                 ; A56B  bea306       PAPER FEED key off
 	ani (PRNT_DISABLE),0x00         ; A56E  e979f100
-	ori (CURR_PEN),0x01             ; A572  eb79ec01
-	ori (PRNT_PWRINT),0xFF          ; A576  eb79f9ff
+	ori (CURR_PEN),0x01             ; A572  eb79ec01     pretend it is down, so that PEN_UP acts
+	ori (PRNT_PWRINT),0xFF          ; A576  eb79f9ff     on error BATT_CHK returns with C = 0
 	sjp PEN_UP                      ; A57A  beaad9
-	ldi a,0x03                      ; A57D  b503
+
+; Left end, 240 + 32 steps: more than the full width, against the stop.
+	ldi a,0x03                      ; A57D  b503         X coils A and B on, Y motor off
 	sta (MTR_PHASE)                 ; A57F  ae79ee
 	sta #(CE150_PRT_C)              ; A582  fdaeb008
 	sjp WAIT2                       ; A586  bea5e9
 	ldi xl,0xF0                     ; A589  4af0
-	sjp MGP1_150                    ; A58B  bea28b
+	sjp XMOVE_L                     ; A58B  bea28b
 	ldi xl,0x20                     ; A58E  4a20
-	sjp MGP1_150                    ; A590  bea28b
-	ldi ul,0x0E                     ; A593  6a0e
+	sjp XMOVE_L                     ; A590  bea28b
+	ldi ul,0x0E                     ; A593  6a0e         at most 13 looks for the color signal
 INIT_150_1:
 	psh u                           ; A595  fda8
-	sjp XJOG                        ; A597  bea665
+	sjp XJOG                        ; A597  bea665       turn the pen holder
 	pop u                           ; A59A  fd2a
 	dec ul                          ; A59C  62
-	bzs WAIT2_2                     ; A59D  8b54
+	bzs INIT_FAIL                   ; A59D  8b54         no color signal: CHECK 6
 	psh u                           ; A59F  fda8
 	sjp COLOR_SIG                   ; A5A1  bea66f
 	pop u                           ; A5A4  fd2a
-	bcr INIT_150_1                  ; A5A6  9113
+	bcr INIT_150_1                  ; A5A6  9113         not pen 0 yet
+
+; 45 steps right: position 0.  Then start the Y motor and feed 20 mm.
 	ldi xl,0x2D                     ; A5A8  4a2d
 	sjp XMOVE_R                     ; A5AA  bea28e
-	ani (MTR_PHASE),0x9F            ; A5AD  e979ee9f
+	ani (MTR_PHASE),0x9F            ; A5AD  e979ee9f     Y phases := coils A and B
 	lda (MTR_PHASE)                 ; A5B1  a579ee
 	ori a,0x30                      ; A5B4  bb30
 	sta (MTR_PHASE)                 ; A5B6  ae79ee
-	sta #(CE150_PRT_C)              ; A5B9  fdaeb008
+	sta #(CE150_PRT_C)              ; A5B9  fdaeb008     port C: coils of both motors on
 	ldi xl,0x64                     ; A5BD  4a64
 	sjp PAPER_FEED                  ; A5BF  bea2c4
-	bcr WAIT2_2                     ; A5C2  812f
+	bcr INIT_FAIL                   ; A5C2  812f         battery low: CHECK 6
+
+; Clear 79E0-79F9, the motor phases excepted.
 	ldi uh,0x79                     ; A5C4  6879
 	ldi ul,0xE0                     ; A5C6  6ae0
 	lda (MTR_PHASE)                 ; A5C8  a579ee
 	psh a                           ; A5CB  fdc8
 	ldi a,0x00                      ; A5CD  b500
-	ldi yl,0x19                     ; A5CF  5a19
+	ldi yl,0x19                     ; A5CF  5a19         25 bytes, the last one is cleared at A5D5
 INIT_150_2:
 	sin u                           ; A5D1  61
 	dec yl                          ; A5D2  52
 	bzr INIT_150_2                  ; A5D3  9904
-	sta (u)                         ; A5D5  2e
-	sta #(CE150_IF_REG)             ; A5D6  fdaeb00b
+	sta (u)                         ; A5D5  2e           PRNT_PWRINT := 0
+	sta #(CE150_IF_REG)             ; A5D6  fdaeb00b     clear the interrupt flags
 	inc a                           ; A5DA  dd
-	sta (SCIS_CTRY_L)               ; A5DB  ae79e5
+	sta (SCIS_CTRY_L)               ; A5DB  ae79e5       foremost paper position = 1
 	inc a                           ; A5DE  dd
-	sta (PRNT_CSIZE)                ; A5DF  ae79f4
+	sta (PRNT_CSIZE)                ; A5DF  ae79f4       CSIZE 2
 	pop a                           ; A5E2  fd8a
 	sta (MTR_PHASE)                 ; A5E4  ae79ee
-	bch WAIT2_3                     ; A5E7  8e12
+	bch INIT_END                    ; A5E7  8e12
 
 
 
 ;------------------------------------------------------------------------------
-; $A5E9 - Two WAIT_A8 delays: one motor step
+; $A5E9 - Waits for one motor step: 2 x WAIT_A8, about 4.2 ms
+;
+;   Entry parameters: None
+; Modified registers: A = 0, Z = 1
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 WAIT2:
 	sjp WAIT_A8                     ; A5E9  beab32
 	jmp WAIT_A8                     ; A5EC  baab32
-WAIT2_1:
+
+
+
+;------------------------------------------------------------------------------
+; $A5EF - ERROR 79: the color signal did not come
+; See PRT_FAIL.
+;------------------------------------------------------------------------------
+ERROR_79:
 	ldi uh,0x4F                     ; A5EF  684f
-	bch BATT_CHK_3                  ; A5F1  8e2a
-WAIT2_2:
+	bch PRT_FAIL                    ; A5F1  8e2a
+
+
+
+;------------------------------------------------------------------------------
+; $A5F3 - Initialization failed: reports CHECK 6 and disables the printer
+; 7A21 b6 makes the system ROM show the digit 6 behind CHECK.
+;------------------------------------------------------------------------------
+INIT_FAIL:
 	ori (0x7A21),0x40               ; A5F3  eb7a2140
 	ori (PRNT_DISABLE),0xFF         ; A5F7  eb79f1ff
-WAIT2_3:
-	ldi uh,0x02                     ; A5FB  6802
+
+
+
+;------------------------------------------------------------------------------
+; $A5FB - End of the initialization: motors off
+; UH = 02H is for the system ROM's search (BC), which goes on to the next
+; peripheral ROM after this routine: its pass counter in UH, 2 = the pass with
+; PV = 0.  RESET itself has overwritten it with the return address.
+;
+;   Entry parameters: None
+; Modified registers: UH = 02H, A = 03H, PRNT_PWRINT = 0
+;   Error conditions: None
+;------------------------------------------------------------------------------
+INIT_END:
+	ldi uh,0x02                     ; A5FB  6802         pass counter for (BC): PV = 0
 	jmp MOTOFF                      ; A5FD  baa769
 
 
 
 ;------------------------------------------------------------------------------
-; $A600 - Low-battery check: samples port B bit 6 four times; ERROR 80 unless it was 0 at least three times
+; $A600 - Checks the battery: ERROR 80 if it is low
+; Samples PB6 five times; 0 = good, three good samples are enough.  Also switches
+; the solenoid off.  After an error every plotter command gives ERROR 78 until the
+; CE-150 is initialized again (PRNT_DISABLE = FFH).
+;
+;   Entry parameters: PRNT_PWRINT: 0 = error message, else return
+; Modified registers: A, C = 1 battery good; U-Reg, X-Reg, Y-Reg are kept
+;   Error conditions: ERROR 80 (no return), or C = 0 and UH = 50H with
+;                     PRNT_PWRINT set
 ;------------------------------------------------------------------------------
 BATT_CHK:
 	psh u                           ; A600  fda8
 	ldi a,0x00                      ; A602  b500
-	ldi ul,0x04                     ; A604  6a04
+	ldi ul,0x04                     ; A604  6a04         LOP: 5 samples
 BATT_CHK_1:
-	bii #(CE150_PRT_B),0x40         ; A606  fdedb00f40
+	bii #(CE150_PRT_B),0x40         ; A606  fdedb00f40   port B b6: 1 = battery low
 	bzr BATT_CHK_2                  ; A60B  8901
-	inc a                           ; A60D  dd
+	inc a                           ; A60D  dd           one more good sample
 BATT_CHK_2:
 	lop ul,BATT_CHK_1               ; A60E  880a
-	ani #(CE150_PRT_B),0x00         ; A610  fde9b00f00
-	cpi a,0x03                      ; A615  b703
+	ani #(CE150_PRT_B),0x00         ; A610  fde9b00f00   port B: solenoid off
+	cpi a,0x03                      ; A615  b703         C = 1: at least 3 good samples
 	pop u                           ; A617  fd2a
-	bcs PEN_NEXT_5                  ; A619  8349
-	ldi uh,0x50                     ; A61B  6850
-BATT_CHK_3:
+	bcs PEN_NEXT_5                  ; A619  8349         return, C = 1
+	ldi uh,0x50                     ; A61B  6850         ERROR 80
+
+
+
+;------------------------------------------------------------------------------
+; $A61D - Disables the printer and raises ERROR UH
+; During power-on and in the interrupt (PRNT_PWRINT set) it only returns.
+;
+;   Entry parameters: UH = error number
+; Modified registers: PRNT_DISABLE = FFH, A; C = 0 if it returns
+;   Error conditions: ERROR UH
+;------------------------------------------------------------------------------
+PRT_FAIL:
 	ori (PRNT_DISABLE),0xFF         ; A61D  eb79f1ff
 	lda (PRNT_PWRINT)               ; A621  a579f9
-	bzr PEN_NEXT_1                  ; A624  8907
+	bzr PEN_NEXT_1                  ; A624  8907         no message now: return with C = 0
 	jmp ERROR_150                   ; A626  baa742
 
 
 
 ;------------------------------------------------------------------------------
-; $A629 - Turns the pen holder to the next pen (PRNT_COLOR + 1, mod 4); ERROR 79 if the color signal does not come
+; $A629 - Turns the pen holder to the next pen
+; The holder moves 45 steps beyond position 0 to the left, where two jogs of XJOG
+; turn it by one pen.  After pen 3 it goes on until the color signal confirms
+; pen 0, at most 14 tries.
+;
+;   Entry parameters: pen up, holder at position 0 (ABS_POSX is not looked at)
+; Modified registers: PRNT_COLOR = new pen, ABS_POSX = 0, XL, UL, A;
+;                     C = 1 done, C = 0 printer disabled or an error
+;   Error conditions: ERROR 79: no color signal; ERROR 80: low battery; only
+;                     C = 0 if PRNT_PWRINT is set
 ;------------------------------------------------------------------------------
 PEN_NEXT:
-	bii (PRNT_DISABLE),0xF0         ; A629  ed79f1f0
+	bii (PRNT_DISABLE),0xF0         ; A629  ed79f1f0     low battery seen before?
+
+; Also the exit of PRT_FAIL (Z = 0 there).
 PEN_NEXT_1:
-	bzr KEY_TWICE_8                 ; A62D  89f9
+	bzr PEN_XCHG_NEXT_3             ; A62D  89f9         yes: return with C = 0
 	ldi xl,0x2D                     ; A62F  4a2d
-	sjp MGP1_150                    ; A631  bea28b
-	sjp XJOG                        ; A634  bea665
+	sjp XMOVE_L                     ; A631  bea28b
+	sjp XJOG                        ; A634  bea665       one pen = 2 jogs
 	sjp XJOG                        ; A637  bea665
 	lda (PRNT_COLOR)                ; A63A  a579f3
 	inc a                           ; A63D  dd
 	cpi a,0x04                      ; A63E  b704
-	bcr PEN_NEXT_4                  ; A640  8115
-	ldi ul,0x0E                     ; A642  6a0e
+	bcr PEN_NEXT_4                  ; A640  8115         pens 1-3 are only counted
+
+; Pen 0 must show the color signal.
+	ldi ul,0x0E                     ; A642  6a0e         at most 14 tries
 PEN_NEXT_2:
 	psh u                           ; A644  fda8
 	sjp COLOR_SIG                   ; A646  bea66f
@@ -834,13 +1166,13 @@ PEN_NEXT_2:
 	bcs PEN_NEXT_3                  ; A64B  8308
 	sjp XJOG                        ; A64D  bea665
 	dec ul                          ; A650  62
-	bzs WAIT2_1                     ; A651  9b64
+	bzs ERROR_79                    ; A651  9b64         ERROR 79
 	bch PEN_NEXT_2                  ; A653  9e11
 PEN_NEXT_3:
-	ldi a,0x00                      ; A655  b500
+	ldi a,0x00                      ; A655  b500         pen 0
 PEN_NEXT_4:
 	sta (PRNT_COLOR)                ; A657  ae79f3
-	ldi xl,0x2D                     ; A65A  4a2d
+	ldi xl,0x2D                     ; A65A  4a2d         back to position 0
 	sjp XMOVE_R                     ; A65C  bea28e
 	ldi a,0x00                      ; A65F  b500
 	sta (ABS_POSX)                  ; A661  ae79e6
@@ -850,85 +1182,116 @@ PEN_NEXT_5:
 
 
 ;------------------------------------------------------------------------------
-; $A665 - 30 steps to the right and back
+; $A665 - Turns the pen holder by half a pen: 30 steps to the right and back
+; At the left stop this moves the turning lever of the holder.
+;
+;   Entry parameters: None
+; Modified registers: XL = 0, A; ABS_POSX as before
+;   Error conditions: ERROR 80: low battery (see XMOVE)
 ;------------------------------------------------------------------------------
 XJOG:
 	ldi xl,0x1E                     ; A665  4a1e
 	sjp XMOVE_R                     ; A667  bea28e
 	ldi xl,0x1E                     ; A66A  4a1e
-	jmp MGP1_150                    ; A66C  baa28b
+	jmp XMOVE_L                     ; A66C  baa28b
 
 
 
 ;------------------------------------------------------------------------------
-; $A66F - Reads the color signal (port B bit 2) three times after a delay: C = 1 if it was set at least twice
+; $A66F - Reads the color signal: is pen 0 in front?
+; Motors off, about 80 ms for the signal to settle, then three samples of PB2.
+;
+;   Entry parameters: None
+; Modified registers: C = 1 signal present (at least 2 of 3), UL = number of
+;                     samples with the signal, A = 0; motors off
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 COLOR_SIG:
 	sjp MOTORS_OFF                  ; A66F  bea773
-	ldi ul,0x13                     ; A672  6a13
+	ldi ul,0x13                     ; A672  6a13         19 x 4.2 ms
 COLOR_SIG_1:
 	sjp WAIT2                       ; A674  bea5e9
 	dec ul                          ; A677  62
 	bzr COLOR_SIG_1                 ; A678  9906
 	ldi a,0x03                      ; A67A  b503
 COLOR_SIG_2:
-	bii #(CE150_PRT_B),0x04         ; A67C  fdedb00f04
+	bii #(CE150_PRT_B),0x04         ; A67C  fdedb00f04   port B b2: color signal
 	bzs COLOR_SIG_3                 ; A681  8b01
 	inc ul                          ; A683  60
 COLOR_SIG_3:
 	dec a                           ; A684  df
 	bzr COLOR_SIG_2                 ; A685  990b
-	cpi ul,0x02                     ; A687  6e02
+	cpi ul,0x02                     ; A687  6e02         C = 1: at least 2 of 3
 	rtn                             ; A689  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A68A - CE-150 interrupt handler (via B013). Unless FEED_KEY (the PAPER FEED touch key) is set it
-; clears the LH5810 interrupt flags and returns. Otherwise PRNT_PWRINT = FFH and, together
-; with a key of the PC-1500 (KEY_TWICE), as in the CE-150 Service Manual:
-;   PAPER FEED alone        feeds the paper while held;
-;   PAPER FEED + [0] (30H)  pen exchange mode: pen holder to the left end, turned to the next
-;                           pen, then to the right end; PRNT_DISABLE = 0FH (ERROR 78);
-;   PAPER FEED in that mode next pen
-;   PAPER FEED + [CL] (18H) ends the mode (PRNT_DISABLE = 0), pen holder back to the left
-; With PRNT_DISABLE high nibble set (low battery) the keys do nothing.
+; $A68A - Interrupt of the CE-150: the PAPER FEED key (header B013)
+; The system ROM's interrupt handler calls it.  The key has these uses:
+;   PAPER FEED       feeds the paper while held; the holder goes to the left end
+;   PAPER FEED + 0   starts the pen exchange mode: the holder goes to the left
+;                    end, turns to the next pen and moves to the right end;
+;                    PRNT_DISABLE = 0FH, plotter commands give ERROR 78
+;   PAPER FEED       in this mode: next pen
+;   PAPER FEED + CL  ends the mode: four pens on, which synchronizes with the
+;                    color signal; PRNT_DISABLE = 0
+; After a low battery (high nibble of PRNT_DISABLE) the key does nothing.
+; In GRAPH mode the holder returns to its place; the user coordinates do not
+; follow the paper feed.
+; The system ROM clears only IF b0 (IRQ input), so the flag of the key, IF b1, is
+; cleared here: at A68F or through MOTOFF.  The return after a low battery (A6D7)
+; leaves it set until the next MOTOFF.
+;
+;   Entry parameters: None
+; Modified registers: X-Reg, Y-Reg, U-Reg, A (the system ROM saves them);
+;                     PRNT_TEMPP = ABS_POSX
+;   Error conditions: None: low battery only sets PRNT_DISABLE = FFH
 ;------------------------------------------------------------------------------
 ISR_150:
 	sjp FEED_KEY                    ; A68A  bea72a
-	bcs ISR_150_1                   ; A68D  8305
-	sta #(CE150_IF_REG)             ; A68F  fdaeb00b
+	bcs ISR_150_1                   ; A68D  8305         key really pressed
+	sta #(CE150_IF_REG)             ; A68F  fdaeb00b     released or a bounce: IF := 0 (A = 0 here)
 	rtn                             ; A693  9a
 ISR_150_1:
-	ori (PRNT_PWRINT),0xFF          ; A694  eb79f9ff
+	ori (PRNT_PWRINT),0xFF          ; A694  eb79f9ff     errors return instead of a message
 	lda (PRNT_DISABLE)              ; A698  a579f1
-	bzr KEY_TWICE_1                 ; A69B  8938
+	bzr PEN_XCHG                    ; A69B  8938         pen exchange mode or low battery
 	lda (ABS_POSX)                  ; A69D  a579e6
-	sta (PRNT_TEMPP)                ; A6A0  ae79f8
+	sta (PRNT_TEMPP)                ; A6A0  ae79f8       to come back later (GRAPH)
 	sjp PEN_UP                      ; A6A3  beaad9
 	sjp KEY_TWICE                   ; A6A6  bea6cc
-	bzr ISR_150_2                   ; A6A9  8904
-	cpi a,0x30                      ; A6AB  b730
-	bzs KEY_TWICE_5                 ; A6AD  8b58
+	bzr ISR_150_2                   ; A6A9  8904         no stable key: plain paper feed
+	cpi a,0x30                      ; A6AB  b730         key 0?
+	bzs PEN_XCHG_NEXT               ; A6AD  8b58         yes: start the pen exchange mode
+
+; Paper feed: holder to the left end and 11 steps beyond.
 ISR_150_2:
 	lda (ABS_POSX)                  ; A6AF  a579e6
 	sta xl                          ; A6B2  0a
-	sjp MGP1_150                    ; A6B3  bea28b
+	sjp XMOVE_L                     ; A6B3  bea28b
 	ldi xl,0x0B                     ; A6B6  4a0b
-	sjp MGP1_150                    ; A6B8  bea28b
+	sjp XMOVE_L                     ; A6B8  bea28b
+
+; 10 steps = 2 mm at a time as long as the key is held.
 ISR_150_3:
 	ldi xl,0x0A                     ; A6BB  4a0a
 	sjp PAPER_FEED                  ; A6BD  bea2c4
 	sjp FEED_KEY                    ; A6C0  bea72a
 	bcs ISR_150_3                   ; A6C3  930a
 	ldi xl,0x0B                     ; A6C5  4a0b
-	sjp XMOVE_R                     ; A6C7  bea28e
-	bch KEY_TWICE_3                 ; A6CA  8e2c
+	sjp XMOVE_R                     ; A6C7  bea28e       back to position 0
+	bch ISR_150_END                 ; A6CA  8e2c
 
 
 
 ;------------------------------------------------------------------------------
-; $A6CC - Reads the PC-1500 keyboard twice (KEY_2_ASCII): Z = 1 if both agree
+; $A6CC - Reads the keyboard of the PC-1500 twice
+;
+;   Entry parameters: None
+; Modified registers: Z = 1: both agree, A = YH = key code (0 = no key);
+;                     X-Reg, UL
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 KEY_TWICE:
 	sjp KEY_2_ASCII                 ; A6CC  bee42c
@@ -936,105 +1299,161 @@ KEY_TWICE:
 	sjp KEY_2_ASCII                 ; A6D0  bee42c
 	cpa yh                          ; A6D3  96
 	rtn                             ; A6D4  9a
-KEY_TWICE_1:
+
+
+
+;------------------------------------------------------------------------------
+; $A6D5 - PAPER FEED key while the printer is disabled: pen exchange mode
+; Part of ISR_150.  Plain PAPER FEED turns to the next pen, with CL the mode ends.
+;
+;   Entry parameters: A = PRNT_DISABLE (not 0)
+; Modified registers: as ISR_150
+;   Error conditions: None
+;------------------------------------------------------------------------------
+PEN_XCHG:
 	ani a,0xF0                      ; A6D5  b9f0
-	bzr KEY_TWICE_9                 ; A6D7  8950
+	bzr PEN_XCHG_NEXT_4             ; A6D7  8950         low battery: return, IF b1 not cleared
 	sjp KEY_TWICE                   ; A6D9  bea6cc
-	bzr KEY_TWICE_5                 ; A6DC  8929
-	cpi a,0x18                      ; A6DE  b718
-	bzr KEY_TWICE_5                 ; A6E0  8925
+	bzr PEN_XCHG_NEXT               ; A6DC  8929         no stable key: next pen
+	cpi a,0x18                      ; A6DE  b718         key CL?
+	bzr PEN_XCHG_NEXT               ; A6E0  8925         no: next pen
+
+; End of the mode: holder to the left end, then one full turn (4 pens), in which
+; PEN_NEXT checks pen 0.
 	ldi a,0x00                      ; A6E2  b500
-	sta (PRNT_DISABLE)              ; A6E4  ae79f1
-	ldi xl,0xE7                     ; A6E7  4ae7
-	sjp MGP1_150                    ; A6E9  bea28b
+	sta (PRNT_DISABLE)              ; A6E4  ae79f1       printer ready again
+	ldi xl,0xE7                     ; A6E7  4ae7         231 steps: right end was 223
+	sjp XMOVE_L                     ; A6E9  bea28b
 	ldi xl,0x04                     ; A6EC  4a04
-KEY_TWICE_2:
+PEN_XCHG_1:
 	psh x                           ; A6EE  fd88
 	sjp PEN_NEXT                    ; A6F0  bea629
 	pop x                           ; A6F3  fd0a
 	dec xl                          ; A6F5  42
-	bzr KEY_TWICE_2                 ; A6F6  990a
-KEY_TWICE_3:
+	bzr PEN_XCHG_1                  ; A6F6  990a
+
+
+
+;------------------------------------------------------------------------------
+; $A6F8 - End of the interrupt: in GRAPH mode the holder returns to PRNT_TEMPP
+; In TEXT mode it stays at position 0.
+;------------------------------------------------------------------------------
+ISR_150_END:
 	lda (PRNT_MODE)                 ; A6F8  a579f0
-	bzs KEY_TWICE_4                 ; A6FB  8b07
+	bzs ISR_150_END_1               ; A6FB  8b07         TEXT mode
 	lda (PRNT_TEMPP)                ; A6FD  a579f8
 	sta xl                          ; A700  0a
 	sjp XMOVE_R                     ; A701  bea28e
-KEY_TWICE_4:
+ISR_150_END_1:
 	jmp MOTOFF                      ; A704  baa769
-KEY_TWICE_5:
-	ldi xl,0xDF                     ; A707  4adf
-	sjp MGP1_150                    ; A709  bea28b
+
+
+
+;------------------------------------------------------------------------------
+; $A707 - Pen exchange mode: next pen, holder to the right end
+; Waits until the PAPER FEED key is released.
+;
+;   Entry parameters: None
+; Modified registers: PRNT_DISABLE = 0FH (FFH after an error); as ISR_150
+;   Error conditions: None
+;------------------------------------------------------------------------------
+PEN_XCHG_NEXT:
+	ldi xl,0xDF                     ; A707  4adf         223 steps: against the left stop
+	sjp XMOVE_L                     ; A709  bea28b
 	sjp PEN_NEXT                    ; A70C  bea629
-	ldi xl,0xDF                     ; A70F  4adf
+	ldi xl,0xDF                     ; A70F  4adf         223 steps: right end, the pen can be changed
 	sjp XMOVE_R                     ; A711  bea28e
-	bcr KEY_TWICE_6                 ; A714  8105
-	ldi a,0x0F                      ; A716  b50f
+	bcr PEN_XCHG_NEXT_1             ; A714  8105         error: PRNT_DISABLE stays FFH
+	ldi a,0x0F                      ; A716  b50f         ERROR 78 for plotter commands
 	sta (PRNT_DISABLE)              ; A718  ae79f1
-KEY_TWICE_6:
+PEN_XCHG_NEXT_1:
 	sjp MOTOFF                      ; A71B  bea769
-KEY_TWICE_7:
+PEN_XCHG_NEXT_2:
 	sjp FEED_KEY                    ; A71E  bea72a
-	bcs KEY_TWICE_7                 ; A721  9305
-	sjp FEED_KEY                    ; A723  bea72a
-	bcs KEY_TWICE_7                 ; A726  930a
-KEY_TWICE_8:
+	bcs PEN_XCHG_NEXT_2             ; A721  9305
+	sjp FEED_KEY                    ; A723  bea72a       released: look once more
+	bcs PEN_XCHG_NEXT_2             ; A726  930a
+
+; Also the C = 0 exit of PEN_NEXT.
+PEN_XCHG_NEXT_3:
 	rec                             ; A728  f9
-KEY_TWICE_9:
+PEN_XCHG_NEXT_4:
 	rtn                             ; A729  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A72A - Samples LH5810 mask-register bit 5, the PAPER FEED touch key, three times after a delay: C = 1 if set at least twice
+; $A72A - Reads the PAPER FEED key
+; About 21 ms against bouncing, then three samples.
+;
+;   Entry parameters: None
+; Modified registers: C = 1 pressed (at least 2 of 3), YL = number of samples
+;                     with the key down, A = 0
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FEED_KEY:
-	ldi yl,0x05                     ; A72A  5a05
+	ldi yl,0x05                     ; A72A  5a05         5 x 4.2 ms
 FEED_KEY_1:
 	sjp WAIT2                       ; A72C  bea5e9
 	dec yl                          ; A72F  52
 	bzr FEED_KEY_1                  ; A730  9906
 	ldi a,0x03                      ; A732  b503
 FEED_KEY_2:
-	bii #(CE150_MSK_REG),0x20       ; A734  fdedb00a20
+	bii #(CE150_MSK_REG),0x20       ; A734  fdedb00a20   MSK b5 = level of PB7: 1 = key pressed
 	bzs FEED_KEY_3                  ; A739  8b01
 	inc yl                          ; A73B  50
 FEED_KEY_3:
 	dec a                           ; A73C  df
 	bzr FEED_KEY_2                  ; A73D  990b
-	cpi yl,0x02                     ; A73F  5e02
+	cpi yl,0x02                     ; A73F  5e02         C = 1: at least 2 of 3
 	rtn                             ; A741  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A742 - RESTORE_Y, then ERROR UH
+; $A742 - Stops the plotter and raises ERROR UH
+;
+;   Entry parameters: UH = error number
+; Modified registers: does not return
+;   Error conditions: ERROR UH
 ;------------------------------------------------------------------------------
 ERROR_150:
 	sjp RESTORE_Y                   ; A742  bea750
-	vej 0xE0                        ; A745  e0
+	vej 0xE0                        ; A745  e0           (E0) error UH
 
 
 
 ;------------------------------------------------------------------------------
-; $A746 - VMJ (A6): if BREAK, pen up, motor off and continue at BCMD_DATA
+; $A746 - BREAK key: stops the plotter and ends the statement
+;
+;   Entry parameters: None
+; Modified registers: A; returns only if the key was not pressed
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 BRK_150:
-	vmj 0xA6                        ; A746  cda6
-	bzs KEY_TWICE_9                 ; A748  9b21
+	vmj 0xA6                        ; A746  cda6         (A6) Z = 1: BREAK not pressed
+	bzs PEN_XCHG_NEXT_4             ; A748  9b21         not pressed: return
 	sjp RESTORE_Y                   ; A74A  bea750
-	jmp BCMD_DATA                   ; A74D  bac684
+	jmp BCMD_DATA                   ; A74D  bac684       skips the rest; next statement breaks
 
 
 
 ;------------------------------------------------------------------------------
-; $A750 - Pen up; Y from 7BAE (from 7A26 during LLIST); motor off
+; $A750 - Pen up, BASIC pointer back, motors off
+; The plotter commands save Y in 7BAE/7BAF, LLIST in 7A26/7A27 (high nibble of
+; PRNT_LLPARAM set).  Continues in MOTOFF.
+;
+;   Entry parameters: None
+; Modified registers: Y-Reg = saved value, PRNT_LLPARAM = 0, PRNT_PWRINT = 0,
+;                     X-Reg, A = 03H
+;   Error conditions: ERROR 80, if the battery is low after lifting a pen that was
+;                     down; ERROR_150 then comes here once more with the pen up
 ;------------------------------------------------------------------------------
 RESTORE_Y:
 	sjp PEN_UP                      ; A750  beaad9
 	ldi xh,0x7B                     ; A753  487b
 	ldi xl,0xAE                     ; A755  4aae
-	bii (PRNT_LLPARAM),0xF0         ; A757  ed79f5f0
+	bii (PRNT_LLPARAM),0xF0         ; A757  ed79f5f0     LLIST?
 	bzs RESTORE_Y_1                 ; A75B  8b04
 	ldi xh,0x7A                     ; A75D  487a
 	ldi xl,0x26                     ; A75F  4a26
@@ -1048,286 +1467,400 @@ RESTORE_Y_1:
 
 
 ;------------------------------------------------------------------------------
-; $A769 - CE-150 Printer motor OFF (TRM 5-4-6: A769H; A747H in ROM version 0)
-;   Entry parameters: none
-;   Exit: motor off
+; $A769 - Switches the motors off and allows the PAPER FEED key
+; TRM 5-4-6 (A747 in ROM version 0).  To be called after the routines that leave the
+; motors on.  Takes about 12.5 ms.
+;
+;   Entry parameters: None
+; Modified registers: A = 03H, PRNT_PWRINT = 0, LH5810 interrupt flags cleared
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 MOTOFF:
 	sjp MOTORS_OFF                  ; A769  bea773
-	sta (PRNT_PWRINT)               ; A76C  ae79f9
+	sta (PRNT_PWRINT)               ; A76C  ae79f9       A = 0: power-on or interrupt is over
 	nop                             ; A76F  38
 	jmp LH5810_MSK3                 ; A770  baa30a
 
 
 
 ;------------------------------------------------------------------------------
-; $A773 - Three delays, then 00H to port C: motor coils off
+; $A773 - Waits for the last step to settle, then switches the motor coils off
+;
+;   Entry parameters: None
+; Modified registers: A = 0
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 MOTORS_OFF:
-	sjp WAIT2                       ; A773  bea5e9
+	sjp WAIT2                       ; A773  bea5e9       3 x 4.2 ms
 	sjp WAIT2                       ; A776  bea5e9
 	sjp WAIT2                       ; A779  bea5e9
-	sta #(CE150_PRT_C)              ; A77C  fdaeb008
+	sta #(CE150_PRT_C)              ; A77C  fdaeb008     port C := 0: all coils off
 	rtn                             ; A780  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A781 - CE-150 Print one character, no line feed (TRM 5-4-6: A781H; A75BH in ROM version 0)
-;   Entry parameters: LINE_TYPE (79EA) = 0; character at (X); X-10..X+1 are a work area
-;                     (X = 7A20H uses 7A08H-7A37H)
-;   Exit: motor on -- call MOTOFF afterwards; ABS_POSX (79E6) advanced by 6 x CSIZE
+; $A781 - Draws one character at the pen position (no line feed)
+; TRM 5-4-6 (A75B in ROM version 0).  Interprets the stroke data; the format is
+; described at A000.  Each unit is CSIZE motor steps.  Afterwards the pen is lifted
+; and moves to the base line 6 units to the right, the start of the next character
+; (turned by ROTATE).  Call MOTOFF afterwards.
+; Work area around the character address X0, all in one page:
+;   X0-7 ... X0-4  step vector: x flag, x sign, y flag, y sign (X0-4 also
+;                  takes the direction for STROKE_DIR)
+;   X0-3 last stroke flag (the pen loops call this cell F), X0-2 = F+1 direction
+;   X0-1 = F+2 x and X0 = F+3 y: pen position in the cell, in motor steps
+;
+;   Entry parameters: X-Reg -> character (overwritten); PRNT_CSIZE, PRNT_ROTATE;
+;                     LINE_TYPE = 0
+; Modified registers: X-Reg + 1, A; Y-Reg and U-Reg are kept; the motors stay on
+;   Error conditions: ERROR 70, 71, 80 as STEP_GRAPH / STEP_TEXT; BREAK ends the
+;                     statement (BRK_150)
 ;------------------------------------------------------------------------------
 PRINT_150:
 	psh y                           ; A781  fd98
 	psh u                           ; A783  fda8
-	sjp CHR_STROKES                 ; A785  beab38
-	ldi a,0x00                      ; A788  b500
+	sjp CHR_STROKES                 ; A785  beab38       Y-Reg -> stroke data
+	ldi a,0x00                      ; A788  b500         F ... F+3 := 0
 	sde x                           ; A78A  43
 	sde x                           ; A78B  43
 	sde x                           ; A78C  43
 	sta (x)                         ; A78D  0e
+
+; Next stroke: b7 b6 tell the kind.
 PRINT_150_1:
 	lda (y)                         ; A78E  15
-	rol                             ; A78F  db
-	bcr PRINT_150_2                 ; A790  810d
-	rol                             ; A792  db
-	bcr PRINT_150_5                 ; A793  8118
+	rol                             ; A78F  db           C = b7
+	bcr PRINT_150_2                 ; A790  810d         b7 = 0: 00 or 01
+	rol                             ; A792  db           C = b6
+	bcr PRINT_150_5                 ; A793  8118         10: rounded corner
 	ldi a,0xFF                      ; A795  b5ff
-	sta (x)                         ; A797  0e
+	sta (x)                         ; A797  0e           11: last stroke, F := FFH
 	lda (y)                         ; A798  15
-	cpi a,0xC0                      ; A799  b7c0
+	cpi a,0xC0                      ; A799  b7c0         C0H: end without a stroke
 	bzr PRINT_150_3                 ; A79B  8909
 	bch PRINT_150_10                ; A79D  8e53
 PRINT_150_2:
-	rol                             ; A79F  db
+	rol                             ; A79F  db           C = b6: 1 = draw
 	bcs PRINT_150_3                 ; A7A0  8304
-	ldi a,0x00                      ; A7A2  b500
+	ldi a,0x00                      ; A7A2  b500         pen up
 	bch PRINT_150_4                 ; A7A4  8e02
 PRINT_150_3:
-	ldi a,0xFF                      ; A7A6  b5ff
+	ldi a,0xFF                      ; A7A6  b5ff         pen down
 PRINT_150_4:
-	sta (PEN_UPDOWN)                ; A7A8  ae79e9
+	sta (PEN_UPDOWN)                ; A7A8  ae79e9       PENUPDOWN acts on it at the next step
 	bch PRINT_150_7                 ; A7AB  8e22
+
+; 10: rounded corner.  Turn 45 degrees, draw one unit.
 PRINT_150_5:
-	inc x                           ; A7AD  44
+	inc x                           ; A7AD  44           X-Reg -> direction (F+1)
 	sjp PEN_DOWN                    ; A7AE  beaadf
 	lda (PRNT_CSIZE)                ; A7B1  a579f4
 	sta ul                          ; A7B4  2a
-	sjp SUB_A845                    ; A7B5  bea845
+	sjp STROKE_TURN                 ; A7B5  bea845
 PRINT_150_6:
-	sjp SUB_A855                    ; A7B8  bea855
+	sjp STROKE_STEP                 ; A7B8  bea855
 	dec ul                          ; A7BB  62
 	bzr PRINT_150_6                 ; A7BC  9906
-	sjp SUB_A8CD                    ; A7BE  bea8cd
+	sjp STROKE_LEN                  ; A7BE  bea8cd       not needed: UH is set again at A7CA
 	ori (PEN_UPDOWN),0xC0           ; A7C1  eb79e9c0
+
+; Turn 45 degrees again, then n units as for the other strokes.
 	inc x                           ; A7C5  44
 	inc x                           ; A7C6  44
-	sjp SUB_A845                    ; A7C7  bea845
-	sjp SUB_A8CD                    ; A7CA  bea8cd
+	sjp STROKE_TURN                 ; A7C7  bea845
+	sjp STROKE_LEN                  ; A7CA  bea8cd       UH = length
 	bch PRINT_150_8                 ; A7CD  8e0d
+
+; Plain stroke: length and new direction.
 PRINT_150_7:
-	sjp SUB_A8CD                    ; A7CF  bea8cd
+	sjp STROKE_LEN                  ; A7CF  bea8cd       UH = length
 	inc x                           ; A7D2  44
 	lda (y)                         ; A7D3  15
-	ani a,0x38                      ; A7D4  b938
-	shl                             ; A7D6  d9
-	aex                             ; A7D7  f1
+	ani a,0x38                      ; A7D4  b938         b5-b3 = direction
+	shl                             ; A7D6  d9           shifted to b6-b4 ...
+	aex                             ; A7D7  f1           ... and to b2-b0
 	ani a,0x07                      ; A7D8  b907
-	sde x                           ; A7DA  43
+	sde x                           ; A7DA  43           new direction, X-Reg -> F
 	dec x                           ; A7DB  46
+
+; Draw UH units of CSIZE steps in the direction (F+1).
 PRINT_150_8:
 	lda (PRNT_CSIZE)                ; A7DC  a579f4
 	sta ul                          ; A7DF  2a
 PRINT_150_9:
-	sjp SUB_A855                    ; A7E0  bea855
+	sjp STROKE_STEP                 ; A7E0  bea855
 	dec ul                          ; A7E3  62
 	bzr PRINT_150_9                 ; A7E4  9906
-	dec uh                          ; A7E6  fd62
+	dec uh                          ; A7E6  fd62         next unit
 	bzr PRINT_150_8                 ; A7E8  990e
 	inc y                           ; A7EA  54
 	inc x                           ; A7EB  44
-	lda (x)                         ; A7EC  05
-	bzs PRINT_150_1                 ; A7ED  9b61
+	lda (x)                         ; A7EC  05           last stroke flag
+	bzs PRINT_150_1                 ; A7ED  9b61         no: next stroke
 	sjp PEN_UP                      ; A7EF  beaad9
+
+; Go to the start of the next character: 6 * CSIZE - x to the right and y down.
 PRINT_150_10:
 	inc x                           ; A7F2  44
 	inc x                           ; A7F3  44
-	lin x                           ; A7F4  45
+	lin x                           ; A7F4  45           x reached in the cell
 	sta yh                          ; A7F5  18
-	lda (x)                         ; A7F6  05
+	lda (x)                         ; A7F6  05           y reached in the cell
 	sta yl                          ; A7F7  1a
 	psh y                           ; A7F8  fd98
-	ldi uh,0x06                     ; A7FA  6806
+	ldi uh,0x06                     ; A7FA  6806         width of the cell in units
 	lda (PRNT_CSIZE)                ; A7FC  a579f4
 	sta ul                          ; A7FF  2a
-	sjp MUL8                        ; A800  beaa5d
+	sjp MUL8                        ; A800  beaa5d       YL = 6 * CSIZE
 	lda yl                          ; A803  14
-	pop y                           ; A804  fd1a
+	pop y                           ; A804  fd1a         YH = x, YL = y
 	sec                             ; A806  fb
 	sbc yh                          ; A807  90
-	sta yh                          ; A808  18
+	sta yh                          ; A808  18           YH = steps to the right, YL = steps down
+
+; One step on each axis that is not finished yet.
 PRINT_150_11:
 	ldi a,0xFF                      ; A809  b5ff
-	sde x                           ; A80B  43
+	sde x                           ; A80B  43           y sign: down
 	lda yl                          ; A80C  14
-	bzs PRINT_150_12                ; A80D  8b04
+	bzs PRINT_150_12                ; A80D  8b04         y finished: flag 0
 	ldi a,0xFF                      ; A80F  b5ff
 	bch PRINT_150_13                ; A811  8e02
 PRINT_150_12:
 	ldi a,0x00                      ; A813  b500
 PRINT_150_13:
-	sde x                           ; A815  43
+	sde x                           ; A815  43           y flag
 	ldi a,0x00                      ; A816  b500
-	sde x                           ; A818  43
+	sde x                           ; A818  43           x sign: right
 	lda yh                          ; A819  94
-	bzr PRINT_150_14                ; A81A  8904
+	bzr PRINT_150_14                ; A81A  8904         x not finished
 	ldi a,0x00                      ; A81C  b500
 	bch PRINT_150_15                ; A81E  8e02
 PRINT_150_14:
 	ldi a,0xFF                      ; A820  b5ff
 PRINT_150_15:
-	sta (x)                         ; A822  0e
+	sta (x)                         ; A822  0e           x flag
 	psh y                           ; A823  fd98
-	inc x                           ; A825  44
+	inc x                           ; A825  44           X-Reg -> y sign
 	inc x                           ; A826  44
 	inc x                           ; A827  44
 	sjp ROT_STEP                    ; A828  bea877
 	pop y                           ; A82B  fd1a
 	lda yl                          ; A82D  14
-	bzs PRINT_150_16                ; A82E  8b01
+	bzs PRINT_150_16                ; A82E  8b01         count down to 0
 	dec a                           ; A830  df
 PRINT_150_16:
 	sta yl                          ; A831  1a
 	lda yh                          ; A832  94
-	bzs PRINT_150_17                ; A833  8b01
+	bzs PRINT_150_17                ; A833  8b01         count down to 0
 	dec a                           ; A835  df
 PRINT_150_17:
 	sta yh                          ; A836  18
-	bzr PRINT_150_11                ; A837  9930
+	bzr PRINT_150_11                ; A837  9930         x not finished
 	lda yl                          ; A839  14
-	bzr PRINT_150_11                ; A83A  9933
-	inc x                           ; A83C  44
+	bzr PRINT_150_11                ; A83A  9933         y not finished
+	inc x                           ; A83C  44           X-Reg behind the character
 	pop u                           ; A83D  fd2a
-	sjp BRK_150                     ; A83F  bea746
+	sjp BRK_150                     ; A83F  bea746       BREAK: no return
 	pop y                           ; A842  fd1a
 	rtn                             ; A844  9a
-SUB_A845:
+
+
+
+;------------------------------------------------------------------------------
+; $A845 - Turns the stroke direction by 45 degrees
+; The result is not reduced to 0-7; STROKE_DIR takes only b0-b2.
+;
+;   Entry parameters: Y-Reg -> stroke byte: b5 = 0 left, 1 right;
+;                     X-Reg -> direction (F+1)
+; Modified registers: (F+1) = UH = new direction, also in F-1; X-Reg - 2 (-> F-1),
+;                     A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+STROKE_TURN:
 	lda (y)                         ; A845  15
 	ani a,0x20                      ; A846  b920
-	bzs SUB_A845_1                  ; A848  8b04
+	bzs STROKE_TURN_1               ; A848  8b04         left turn
 	lda (x)                         ; A84A  05
-	dec a                           ; A84B  df
-	bch SUB_A845_2                  ; A84C  8e02
-SUB_A845_1:
+	dec a                           ; A84B  df           right: direction - 1
+	bch STROKE_TURN_2               ; A84C  8e02
+STROKE_TURN_1:
 	lda (x)                         ; A84E  05
-	inc a                           ; A84F  dd
-SUB_A845_2:
+	inc a                           ; A84F  dd           left: direction + 1
+STROKE_TURN_2:
 	sde x                           ; A850  43
 	sta uh                          ; A851  28
 	dec x                           ; A852  46
 	sta (x)                         ; A853  0e
 	rtn                             ; A854  9a
-SUB_A855:
+
+
+
+;------------------------------------------------------------------------------
+; $A855 - Makes one motor step in the stroke direction
+;
+;   Entry parameters: X-Reg -> F-1, direction in F+1
+; Modified registers: step vector F-4 ... F-1, position F+2, F+3, A; X-Reg, Y-Reg
+;                     and U-Reg are kept
+;   Error conditions: as ROT_STEP
+;------------------------------------------------------------------------------
+STROKE_STEP:
 	inc x                           ; A855  44
 	inc x                           ; A856  44
-	lde x                           ; A857  47
+	lde x                           ; A857  47           direction
 	dec x                           ; A858  46
 	sta (x)                         ; A859  0e
 	psh u                           ; A85A  fda8
 	psh y                           ; A85C  fd98
-	sjp STROKE_DIR                  ; A85E  beaa78
-	sjp SUB_A869                    ; A861  bea869
+	sjp STROKE_DIR                  ; A85E  beaa78       fills the step vector, X-Reg -> its start
+	sjp GLYPH_STEP                  ; A861  bea869
 	pop y                           ; A864  fd1a
 	pop u                           ; A866  fd2a
 	rtn                             ; A868  9a
-SUB_A869:
+
+
+
+;------------------------------------------------------------------------------
+; $A869 - Counts the step in the character cell and makes it
+; Runs into ROT_STEP, so the count is in the directions of the character.
+;
+;   Entry parameters: X-Reg -> step vector (F-4)
+; Modified registers: X-Reg + 3, Y-Reg, U-Reg, A
+;   Error conditions: as ROT_STEP
+;------------------------------------------------------------------------------
+GLYPH_STEP:
 	stx u                           ; A869  fd6a
 	rec                             ; A86B  f9
 	lda ul                          ; A86C  24
-	adi a,0x06                      ; A86D  b306
+	adi a,0x06                      ; A86D  b306         U-Reg -> F+2, must not cross a page
 	sta ul                          ; A86F  2a
-	sjp SUB_A8BD                    ; A870  bea8bd
-	sjp SUB_A8BD                    ; A873  bea8bd
-	dec x                           ; A876  46
+	sjp GLYPH_COUNT                 ; A870  bea8bd       x
+	sjp GLYPH_COUNT                 ; A873  bea8bd       y
+	dec x                           ; A876  46           X-Reg -> y sign
 
 
 
 ;------------------------------------------------------------------------------
-; $A877 - Rotates the step vector at X by PRNT_ROTATE and makes the step
+; $A877 - Turns a step by ROTATE and makes it
+; ROTATE 1 = 90 degrees clockwise (writes downward): x := y, y := -x;
+; 2 = upside down: x := -x, y := -y; 3 = 90 degrees counterclockwise: x := -y,
+; y := x.  The signs are inverted with EAI FFH.
+;
+;   Entry parameters: X-Reg -> last byte (y sign) of the step vector
+; Modified registers: step vector, Y-Reg, U-Reg, A = 0; X-Reg is kept
+;   Error conditions: ERROR 70 or 71 (limits), ERROR 80 (battery)
 ;------------------------------------------------------------------------------
 ROT_STEP:
 	lda (PRNT_ROTATE)               ; A877  a579f2
-	bzs ROT_STEP_3                  ; A87A  8b2d
+	bzs ROT_STEP_3                  ; A87A  8b2d         ROTATE 0: as it is
 	sta yl                          ; A87C  1a
 	cpi yl,0x01                     ; A87D  5e01
 	bzs ROT_STEP_2                  ; A87F  8b1d
 	cpi yl,0x02                     ; A881  5e02
 	bzs ROT_STEP_1                  ; A883  8b0d
-	sjp SUB_A8D2                    ; A885  bea8d2
+	sjp SWAP_AXES                   ; A885  bea8d2       ROTATE 3: x flag := y flag
 	lda yh                          ; A888  94
 	eai a,0xFF                      ; A889  bdff
-	sin x                           ; A88B  41
+	sin x                           ; A88B  41           x sign := opposite of the y sign
 	lda ul                          ; A88C  24
-	sin x                           ; A88D  41
+	sin x                           ; A88D  41           y flag := x flag
 	lda yl                          ; A88E  14
-	sta (x)                         ; A88F  0e
+	sta (x)                         ; A88F  0e           y sign := x sign
 	bch ROT_STEP_3                  ; A890  8e17
+
+; ROTATE 2: invert both signs.
 ROT_STEP_1:
 	lda (x)                         ; A892  05
 	eai a,0xFF                      ; A893  bdff
-	sde x                           ; A895  43
+	sde x                           ; A895  43           y sign
 	dec x                           ; A896  46
 	lda (x)                         ; A897  05
 	eai a,0xFF                      ; A898  bdff
-	sin x                           ; A89A  41
+	sin x                           ; A89A  41           x sign
 	inc x                           ; A89B  44
 	bch ROT_STEP_3                  ; A89C  8e0b
+
+; ROTATE 1.
 ROT_STEP_2:
-	sjp SUB_A8D2                    ; A89E  bea8d2
+	sjp SWAP_AXES                   ; A89E  bea8d2       x flag := y flag
 	lda yh                          ; A8A1  94
-	sin x                           ; A8A2  41
+	sin x                           ; A8A2  41           x sign := y sign
 	lda ul                          ; A8A3  24
-	sin x                           ; A8A4  41
+	sin x                           ; A8A4  41           y flag := x flag
 	lda yl                          ; A8A5  14
 	eai a,0xFF                      ; A8A6  bdff
-	sta (x)                         ; A8A8  0e
+	sta (x)                         ; A8A8  0e           y sign := opposite of the x sign
+
+; Make the step; afterwards X-Reg -> y sign again.
 ROT_STEP_3:
 	dec x                           ; A8A9  46
 	dec x                           ; A8AA  46
 	dec x                           ; A8AB  46
 	lda (PRNT_MODE)                 ; A8AC  a579f0
-	bzs ROT_STEP_4                  ; A8AF  8b05
+	bzs ROT_STEP_4                  ; A8AF  8b05         TEXT mode
 	sjp STEP_GRAPH                  ; A8B1  bea429
 	bch ROT_STEP_5                  ; A8B4  8e03
 ROT_STEP_4:
 	sjp STEP_TEXT                   ; A8B6  bea496
 ROT_STEP_5:
-	sjp WAIT_F8                     ; A8B9  beab2a
+	sjp WAIT_F8                     ; A8B9  beab2a       about 3.1 ms for the motors
 	rtn                             ; A8BC  9a
-SUB_A8BD:
+
+
+
+;------------------------------------------------------------------------------
+; $A8BD - Adds a step of one axis to the position in the character cell
+;
+;   Entry parameters: X-Reg -> step flag (0 = none), then its sign (0 = +1,
+;                     else -1); U-Reg -> position byte
+; Modified registers: X-Reg + 2, U-Reg + 1 (next axis), A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+GLYPH_COUNT:
 	lin x                           ; A8BD  45
-	bzs SUB_A8BD_3                  ; A8BE  8b0a
+	bzs GLYPH_COUNT_3               ; A8BE  8b0a         no step in this axis
 	lda (x)                         ; A8C0  05
-	bzs SUB_A8BD_1                  ; A8C1  8b04
+	bzs GLYPH_COUNT_1               ; A8C1  8b04
 	lda (u)                         ; A8C3  25
 	dec a                           ; A8C4  df
-	bch SUB_A8BD_2                  ; A8C5  8e02
-SUB_A8BD_1:
+	bch GLYPH_COUNT_2               ; A8C5  8e02
+GLYPH_COUNT_1:
 	lda (u)                         ; A8C7  25
 	inc a                           ; A8C8  dd
-SUB_A8BD_2:
+GLYPH_COUNT_2:
 	sta (u)                         ; A8C9  2e
-SUB_A8BD_3:
+GLYPH_COUNT_3:
 	inc x                           ; A8CA  44
 	inc u                           ; A8CB  64
 	rtn                             ; A8CC  9a
-SUB_A8CD:
+
+
+
+;------------------------------------------------------------------------------
+; $A8CD - Gets the length of the stroke (b2-b0 of the stroke byte)
+;
+;   Entry parameters: Y-Reg -> stroke byte
+; Modified registers: UH = A = length in units
+;   Error conditions: None
+;------------------------------------------------------------------------------
+STROKE_LEN:
 	lda (y)                         ; A8CD  15
 	ani a,0x07                      ; A8CE  b907
 	sta uh                          ; A8D0  28
 	rtn                             ; A8D1  9a
-SUB_A8D2:
+
+
+
+;------------------------------------------------------------------------------
+; $A8D2 - Prepares a 90-degree turn of the step vector: x flag := y flag
+;
+;   Entry parameters: X-Reg -> y sign, the last byte of the step vector
+; Modified registers: X-Reg - 2 (-> x sign), YH = y sign, UH = y flag,
+;                     YL = x sign, UL = x flag, A = y flag
+;   Error conditions: None
+;------------------------------------------------------------------------------
+SWAP_AXES:
 	lde x                           ; A8D2  47
 	sta yh                          ; A8D3  18
 	lde x                           ; A8D4  47
@@ -1337,237 +1870,280 @@ SUB_A8D2:
 	lda (x)                         ; A8D8  05
 	sta ul                          ; A8D9  2a
 	lda uh                          ; A8DA  a4
-	sin x                           ; A8DB  41
+	sin x                           ; A8DB  41           x flag := y flag
 	rtn                             ; A8DC  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A8DD - CE-150 Motor Drive, move pen (TRM 5-4-6: A8DDH; A8B7H in ROM version 0)
-;   Entry parameters: relative movement at X: (X) = dX high, (X+1) = dY high,
-;                     (X+2) = dX low, (X+3) = dY low; negative as two's complement,
-;                     -32768..32767
-;   Exit: motor on -- call MOTOFF afterwards
-; CE-150.lib's LFEED = A951H is an address inside this routine; the line feed is A9F1H.
+; $A8DD - CE-150 Motor Drive: moves the pen by dX, dY in a straight line
+; Bresenham: one STEP_GRAPH per step of the longer axis (the major axis); the running
+; error decides whether the shorter (minor) axis steps as well.  The pen draws if
+; PEN_UPDOWN says so.  BREAK leaves through BRK_150.  TRM 5-4-6 gives the same
+; address; A8B7 in ROM version 0.
+;
+;   Work area, relative to X at entry (at P); P-6 to P+3 must lie in one page:
+;     P+0 dX high, P+1 dY high, P+2 dX low, P+3 dY low: replaced by |dX|, |dY|
+;     P-2/P-1 major axis distance, P-4/P-3 running error, P-6/P-5 minor axis distance
+;     P-10 to P-7 step record for STEP_GRAPH: X step, X direction, Y step, Y
+;     direction (step: FF = yes, 00 = no; direction: FF = minus, 00 = plus)
+;
+;   Entry parameters: X-Reg -> dX high, dY high, dX low, dY low (two's complement,
+;                     -32768..32767)
+; Modified registers: X-Reg := entry + 3, U-Reg := 0, A, Y-Reg, PRNT_TEMPM (79F6),
+;                     the work area, the pen counters.  The motor stays on: call
+;                     MOTOFF afterwards.
+;   Error conditions: 70 in GRAPH mode (user coordinate out of range), 80.  In TEXT
+;                     mode steps beyond the paper limits are left out, no error 71.
 ;------------------------------------------------------------------------------
 MOTDRV:
-	ldi yl,0x00                     ; A8DD  5a00
+	ldi yl,0x00                     ; A8DD  5a00         not used, overwritten at A90D
 	inc x                           ; A8DF  44
-	lin x                           ; A8E0  45
-	rol                             ; A8E1  db
+	lin x                           ; A8E0  45           dY high
+	rol                             ; A8E1  db           sign -> Carry
 	bcr MOTDRV_1                    ; A8E2  8105
-	sjp NEG_X                       ; A8E4  bea9c3
-	bch MOTDRV_2                    ; A8E7  8e02
+	sjp NEG_X                       ; A8E4  bea9c3       dY := |dY|, UL b0 := 1
+	bch MOTDRV_2                    ; A8E7  8e02         to the X distance
 MOTDRV_1:
-	rol                             ; A8E9  db
-	sta ul                          ; A8EA  2a
+	rol                             ; A8E9  db           Carry=0 from the sign
+	sta ul                          ; A8EA  2a           UL b0 := 0: dY positive
 MOTDRV_2:
 	dec x                           ; A8EB  46
-	dec x                           ; A8EC  46
-	lin x                           ; A8ED  45
-	rol                             ; A8EE  db
+	dec x                           ; A8EC  46           X-Reg -> dX high
+	lin x                           ; A8ED  45           dX high
+	rol                             ; A8EE  db           sign -> Carry
 	bcr MOTDRV_3                    ; A8EF  8105
-	sjp NEG_X                       ; A8F1  bea9c3
+	sjp NEG_X                       ; A8F1  bea9c3       dX := |dX|, UL := UL * 2 + 1
 	bch MOTDRV_4                    ; A8F4  8e03
 MOTDRV_3:
 	lda ul                          ; A8F6  24
 	rol                             ; A8F7  db
-	sta ul                          ; A8F8  2a
+	sta ul                          ; A8F8  2a           UL := UL * 2: dX positive
+
+; Compare the distances.  Direction byte in PRNT_TEMPM: b2 = dY negative,
+; b1 = dX negative, b0 = |dY| > |dX|, i.e. Y is the major axis.
 MOTDRV_4:
 	inc x                           ; A8F9  44
-	inc x                           ; A8FA  44
+	inc x                           ; A8FA  44           X-Reg -> |dY| low
 	lde x                           ; A8FB  47
-	rec                             ; A8FC  f9
-	sbc (x)                         ; A8FD  01
+	rec                             ; A8FC  f9           borrow first: equal gives Carry=0
+	sbc (x)                         ; A8FD  01           |dY| low - |dX| low - 1
 	dec x                           ; A8FE  46
 	lde x                           ; A8FF  47
-	sbc (x)                         ; A900  01
+	sbc (x)                         ; A900  01           Carry=1: |dY| > |dX|
 	lda ul                          ; A901  24
 	rol                             ; A902  db
-	sta (PRNT_TEMPM)                ; A903  ae79f6
+	sta (PRNT_TEMPM)                ; A903  ae79f6       directions and major axis
 	sta ul                          ; A906  2a
+
+; Y-Reg := P - 6.  Copy the smaller distance to P-6/P-5, the larger to P-2/P-1.
 	lda xh                          ; A907  84
 	sta yh                          ; A908  18
 	lda xl                          ; A909  04
 	sec                             ; A90A  fb
-	sbi a,0x06                      ; A90B  b106
+	sbi a,0x06                      ; A90B  b106         no borrow into YH: one page only
 	sta yl                          ; A90D  1a
 	lda ul                          ; A90E  24
-	ror                             ; A90F  d1
-	bcs MOTDRV_5                    ; A910  830f
+	ror                             ; A90F  d1           b0: Y the major axis?
+	bcs MOTDRV_5                    ; A910  830f         yes
 	inc x                           ; A912  44
-	tin                             ; A913  f5
+	tin                             ; A913  f5           P-6 := |dY| high
 	inc x                           ; A914  44
-	tin                             ; A915  f5
+	tin                             ; A915  f5           P-5 := |dY| low
 	inc y                           ; A916  54
 	inc y                           ; A917  54
 	dec x                           ; A918  46
 	dec x                           ; A919  46
 	dec x                           ; A91A  46
 	dec x                           ; A91B  46
-	tin                             ; A91C  f5
+	tin                             ; A91C  f5           P-2 := |dX| high
 	inc x                           ; A91D  44
-	tin                             ; A91E  f5
+	tin                             ; A91E  f5           P-1 := |dX| low
 	bch MOTDRV_6                    ; A91F  8e0a
 MOTDRV_5:
-	tin                             ; A921  f5
+	tin                             ; A921  f5           P-6 := |dX| high
 	inc x                           ; A922  44
-	tin                             ; A923  f5
+	tin                             ; A923  f5           P-5 := |dX| low
 	inc y                           ; A924  54
 	inc y                           ; A925  54
 	dec x                           ; A926  46
 	dec x                           ; A927  46
-	tin                             ; A928  f5
+	tin                             ; A928  f5           P-2 := |dY| high
 	inc x                           ; A929  44
-	tin                             ; A92A  f5
+	tin                             ; A92A  f5           P-1 := |dY| low
+
+; Start value of the running error: half the major distance.  *** The high byte is
+; taken from P+0, not from P-2, so it is |dX| high also if Y is the major axis.
+; Harmless: the value is still between 0 and the major distance, so the number of
+; minor steps is right.  With |dY| > 255 they may come up to half a step early.
 MOTDRV_6:
-	ldx y                           ; A92B  fd18
+	ldx y                           ; A92B  fd18         X-Reg := P
 	dec y                           ; A92D  56
-	lde x                           ; A92E  47
+	lde x                           ; A92E  47           (P+0) ***
 	sta uh                          ; A92F  28
-	lde y                           ; A930  57
+	lde y                           ; A930  57           (P-1) major distance, low byte
 	sta ul                          ; A931  2a
 	lda uh                          ; A932  a4
-	shr                             ; A933  d5
+	shr                             ; A933  d5           halve, b0 -> Carry
 	dec x                           ; A934  46
 	dec x                           ; A935  46
 	dec x                           ; A936  46
-	sin x                           ; A937  41
+	sin x                           ; A937  41           P-4 := error high
 	lda ul                          ; A938  24
 	ror                             ; A939  d1
-	sta (x)                         ; A93A  0e
+	sta (x)                         ; A93A  0e           P-3 := error low
 	inc x                           ; A93B  44
 	lin x                           ; A93C  45
-	sta uh                          ; A93D  28
+	sta uh                          ; A93D  28           U-Reg := major distance = number of steps
 	lde x                           ; A93E  47
 	sta ul                          ; A93F  2a
 	dec x                           ; A940  46
+
+; One turn per step of the major axis; X-Reg -> P-3, U-Reg = steps left.
 MOTDRV_7:
-	lda uh                          ; A941  a4
+	lda uh                          ; A941  a4           all steps done?
 	bzr MOTDRV_8                    ; A942  8903
 	lda ul                          ; A944  24
-	bzs MOTDRV_15                   ; A945  8b6a
+	bzs MOTDRV_15                   ; A945  8b6a         yes
 MOTDRV_8:
 	psh u                           ; A947  fda8
+
+; Running error := error - minor distance.
 	lde x                           ; A949  47
-	sta yl                          ; A94A  1a
+	sta yl                          ; A94A  1a           YH/YL := running error
 	lde x                           ; A94B  47
 	sta yh                          ; A94C  18
 	sec                             ; A94D  fb
 	lda yl                          ; A94E  14
-	sbc (x)                         ; A94F  01
+	sbc (x)                         ; A94F  01           minus minor distance, low
 	sta yl                          ; A950  1a
 	dec x                           ; A951  46
 	lda yh                          ; A952  94
-	sbc (x)                         ; A953  01
+	sbc (x)                         ; A953  01           high
 	inc x                           ; A954  44
 	sta yh                          ; A955  18
-	bcs MOTDRV_9                    ; A956  830e
+	bcs MOTDRV_9                    ; A956  830e         not below 0: no step of the minor axis
 	inc x                           ; A958  44
 	inc x                           ; A959  44
 	inc x                           ; A95A  44
-	inc x                           ; A95B  44
+	inc x                           ; A95B  44           X-Reg -> major distance low
 	lda yl                          ; A95C  14
-	adc (x)                         ; A95D  03
+	adc (x)                         ; A95D  03           below 0: add the major distance
 	sta yl                          ; A95E  1a
 	lda yh                          ; A95F  94
 	dec x                           ; A960  46
-	adc (x)                         ; A961  03
+	adc (x)                         ; A961  03           high
 	sta yh                          ; A962  18
-	sec                             ; A963  fb
+	sec                             ; A963  fb           Carry=1: the minor axis steps
 	bch MOTDRV_10                   ; A964  8e04
 MOTDRV_9:
 	inc x                           ; A966  44
 	inc x                           ; A967  44
 	inc x                           ; A968  44
-	rec                             ; A969  f9
+	rec                             ; A969  f9           Carry=0: it does not
 MOTDRV_10:
 	dec x                           ; A96A  46
 	lda yl                          ; A96B  14
-	sde x                           ; A96C  43
+	sde x                           ; A96C  43           P-3 := new error low
 	lda yh                          ; A96D  94
-	sta (x)                         ; A96E  0e
+	sta (x)                         ; A96E  0e           P-4 := new error high
 	bcs MOTDRV_11                   ; A96F  8304
 	ldi a,0x00                      ; A971  b500
 	bch MOTDRV_12                   ; A973  8e02
 MOTDRV_11:
 	ldi a,0xFF                      ; A975  b5ff
 MOTDRV_12:
-	sta yh                          ; A977  18
+	sta yh                          ; A977  18           YH := step flag of the minor axis
+
+; Build the step record at P-10 to P-7.
 	dec x                           ; A978  46
 	dec x                           ; A979  46
 	dec x                           ; A97A  46
 	lda (PRNT_TEMPM)                ; A97B  a579f6
 	sta yl                          ; A97E  1a
-	ani a,0x04                      ; A97F  b904
-	sjp SUB_A9B9                    ; A981  bea9b9
+	ani a,0x04                      ; A97F  b904         b2: dY negative?
+	sjp DIR_BYTE                    ; A981  bea9b9       P-7 := Y direction
 	dec x                           ; A984  46
 	lda yl                          ; A985  14
-	ani a,0x02                      ; A986  b902
-	sjp SUB_A9B9                    ; A988  bea9b9
+	ani a,0x02                      ; A986  b902         b1: dX negative?
+	sjp DIR_BYTE                    ; A988  bea9b9       P-9 := X direction
 	lda yl                          ; A98B  14
-	ror                             ; A98C  d1
+	ror                             ; A98C  d1           b0: Y the major axis?
 	bcs MOTDRV_13                   ; A98D  8309
-	ldi a,0xFF                      ; A98F  b5ff
-	sin x                           ; A991  41
+	ldi a,0xFF                      ; A98F  b5ff         X is the major axis
+	sin x                           ; A991  41           P-10: X steps in every turn
 	inc x                           ; A992  44
 	lda yh                          ; A993  94
-	sde x                           ; A994  43
+	sde x                           ; A994  43           P-8: Y as the error says
 	dec x                           ; A995  46
-	bch MOTDRV_14                   ; A996  8e07
+	bch MOTDRV_14                   ; A996  8e07         make the step
 MOTDRV_13:
 	lda yh                          ; A998  94
-	sin x                           ; A999  41
+	sin x                           ; A999  41           P-10: X as the error says
 	inc x                           ; A99A  44
 	ldi a,0xFF                      ; A99B  b5ff
-	sde x                           ; A99D  43
+	sde x                           ; A99D  43           P-8: Y steps in every turn
 	dec x                           ; A99E  46
 MOTDRV_14:
-	sjp STEP_GRAPH                  ; A99F  bea429
-	sjp WAIT_F8                     ; A9A2  beab2a
-	sjp BRK_150                     ; A9A5  bea746
-	pop u                           ; A9A8  fd2a
+	sjp STEP_GRAPH                  ; A99F  bea429       X-Reg := X-Reg + 3 = P-7
+	sjp WAIT_F8                     ; A9A2  beab2a       3.1 ms per step
+	sjp BRK_150                     ; A9A5  bea746       BREAK: pen up, motor off, abort
+	pop u                           ; A9A8  fd2a         steps left
 	dec u                           ; A9AA  66
 	inc x                           ; A9AB  44
 	inc x                           ; A9AC  44
 	inc x                           ; A9AD  44
-	inc x                           ; A9AE  44
+	inc x                           ; A9AE  44           X-Reg -> P-3 again
 	bch MOTDRV_7                    ; A9AF  9e70
 MOTDRV_15:
 	lda xl                          ; A9B1  04
 	rec                             ; A9B2  f9
-	adi a,0x06                      ; A9B3  b306
+	adi a,0x06                      ; A9B3  b306         X-Reg := P + 3, XL only
 	sta xl                          ; A9B5  0a
 	rtn                             ; A9B6  9a
-	.db 0x38, 0x38                  ; A9B7  3838
-SUB_A9B9:
-	bzs SUB_A9B9_1                  ; A9B9  8b04
+	.db 0x38, 0x38                  ; A9B7  3838         filler (NOP)
+
+
+
+;------------------------------------------------------------------------------
+; $A9B9 - Stores a direction byte: 00 = plus, FF = minus
+;   Entry parameters: Z = 0: negative (from the sign test), X-Reg -> byte
+; Modified registers: X-Reg := X-Reg - 1, A = the stored byte
+;   Error conditions: None
+;------------------------------------------------------------------------------
+DIR_BYTE:
+	bzs DIR_BYTE_1                  ; A9B9  8b04
 	ldi a,0xFF                      ; A9BB  b5ff
-	bch SUB_A9B9_2                  ; A9BD  8e02
-SUB_A9B9_1:
+	bch DIR_BYTE_2                  ; A9BD  8e02
+DIR_BYTE_1:
 	ldi a,0x00                      ; A9BF  b500
-SUB_A9B9_2:
+DIR_BYTE_2:
 	sde x                           ; A9C1  43
 	rtn                             ; A9C2  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A9C3 - Negates the 16-bit value at X-1, X; shifts a 1 into UL
+; $A9C3 - Negates a 16-bit value whose bytes are two apart and shifts a 1 into UL
+; High byte at X-1, low byte at X+1, as in the parameter block of MOTDRV.
+;
+;   Entry parameters: X-Reg -> byte between high and low
+; Modified registers: the value negated, UL := UL * 2 + 1, A, flags; X-Reg kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 NEG_X:
 	inc x                           ; A9C3  44
 	lda (x)                         ; A9C4  05
-	dec a                           ; A9C5  df
+	dec a                           ; A9C5  df           -n = NOT (n - 1); low byte was 0: borrow
 	eai a,0xFF                      ; A9C6  bdff
-	sde x                           ; A9C8  43
+	sde x                           ; A9C8  43           low byte
 	dec x                           ; A9C9  46
 	lda (x)                         ; A9CA  05
-	sbi a,0x00                      ; A9CB  b100
+	sbi a,0x00                      ; A9CB  b100         take the borrow
 	eai a,0xFF                      ; A9CD  bdff
-	sin x                           ; A9CF  41
+	sin x                           ; A9CF  41           high byte
 	lda ul                          ; A9D0  24
-	sec                             ; A9D1  fb
+	sec                             ; A9D1  fb           sign bit for the direction byte
 	rol                             ; A9D2  db
 	sta ul                          ; A9D3  2a
 	rtn                             ; A9D4  9a
@@ -1575,45 +2151,61 @@ NEG_X:
 
 
 ;------------------------------------------------------------------------------
-; $A9D5 - Carriage return: pen up, pen to the left margin, X scissoring counter 0
+; $A9D5 - Carriage return: pen up, pen to the left margin
+;
+;   Entry parameters: None
+; Modified registers: A, flags; ABS_POSX := 0, SCIS_EXTX (79E7/79E8) := 0,
+;                     PEN_UPDOWN := 0.  The motor stays on.
+;   Error conditions: 80
 ;------------------------------------------------------------------------------
 CR_150:
 	sjp PEN_UP                      ; A9D5  beaad9
-	sjp XHOME                       ; A9D8  bea9e4
+	sjp XHOME                       ; A9D8  bea9e4       ABS_POSX steps to the left
 	ldi a,0x00                      ; A9DB  b500
-	sta (SCIS_EXTY_H)               ; A9DD  ae79e7
-	sta (SCIS_EXTY_L)               ; A9E0  ae79e8
+	sta (SCIS_EXTX_L)               ; A9DD  ae79e7       X dir scissoring counter := 0
+	sta (SCIS_EXTX_H)               ; A9E0  ae79e8
 	rtn                             ; A9E3  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A9E4 - Moves the pen left by ABS_POSX steps, to the left margin
+; $A9E4 - Moves the pen left to the margin by ABS_POSX steps
+; The pen position (up or down) is not touched.  No movement while the printer is
+; disabled.
+;
+;   Entry parameters: None
+; Modified registers: ABS_POSX := 0, A, flags.  The motor stays on.
+;   Error conditions: 80
 ;------------------------------------------------------------------------------
 XHOME:
-	lda (ABS_POSX)                  ; A9E4  a579e6
+	lda (ABS_POSX)                  ; A9E4  a579e6       distance from the left margin in steps
 	psh x                           ; A9E7  fd88
 	sta xl                          ; A9E9  0a
-	sec                             ; A9EA  fb
-	sjp XMOVE                       ; A9EB  bea28f
+	sec                             ; A9EA  fb           Carry=1: ABS_POSX decreasing
+	sjp XMOVE                       ; A9EB  bea28f       motor X
 	pop x                           ; A9EE  fd0a
 	rtn                             ; A9F0  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $A9F1 - CE-150 Line feed (TRM 5-4-6: A9F1H; A9CBH in ROM version 0)
-;   Entry parameters: LINE_TYPE (79EA) = 0; X points to a work area (X-10..X+1 are
-;                     overwritten)
-;   Exit: motor on -- call MOTOFF afterwards. The pitch depends on CSIZE.
+; $A9F1 - CE-150 Line feed: carriage return and one line of paper
+; The pitch is 10 steps (2 mm) times CSIZE.  TRM 5-4-6 gives the same address; A9CB
+; in ROM version 0.
+;
+;   Entry parameters: X-Reg -> end of a work area (X-3 to X are overwritten),
+;                     LINE_TYPE (79EA) = 0 (TRM)
+; Modified registers: A, U-Reg, the work area; X-Reg and Y-Reg are kept.  The motor
+;                     stays on: call MOTOFF afterwards.
+;   Error conditions: 80
 ;------------------------------------------------------------------------------
 LINEFEED:
 	psh y                           ; A9F1  fd98
 	sjp CR_150                      ; A9F3  bea9d5
-	sjp LF_PITCH                    ; A9F6  beaa51
-	ldi yh,0x00                     ; A9F9  5800
+	sjp LF_PITCH                    ; A9F6  beaa51       UL := steps per line
+	ldi yh,0x00                     ; A9F9  5800         Y-Reg := 1 line
 	ldi yl,0x01                     ; A9FB  5a01
-	dec x                           ; A9FD  46
+	dec x                           ; A9FD  46           YFEED ends with X-Reg + 1
 	sjp YFEED                       ; A9FE  beaa0e
 	pop y                           ; AA01  fd1a
 	rtn                             ; AA03  9a
@@ -1621,14 +2213,19 @@ LINEFEED:
 
 
 ;------------------------------------------------------------------------------
-; $AA04 - CE-150 Paper feed: n line feeds (TRM 5-4-6: AA04H; A9DEH in ROM version 0)
-;   Entry parameters: (X), (X+1) = count, negative as two's complement
-;   Exit: motor on -- call MOTOFF afterwards. The pitch depends on CSIZE.
+; $AA04 - CE-150 Paper feed by n lines
+; TRM 5-4-6 gives the same address; A9DE in ROM version 0.
+;
+;   Entry parameters: (X), (X+1) = n, high byte first; negative (two's complement)
+;                     pulls the paper back
+; Modified registers: A, U-Reg, Y-Reg := 0, X-Reg := X-Reg + 1, (X-2) to (X+1).  The
+;                     motor stays on: call MOTOFF afterwards.
+;   Error conditions: 71 (paper too far back), 80
 ;------------------------------------------------------------------------------
 NLFEED:
 	sjp PEN_UP                      ; AA04  beaad9
-	sjp LF_PITCH                    ; AA07  beaa51
-	lin x                           ; AA0A  45
+	sjp LF_PITCH                    ; AA07  beaa51       UL := steps per line
+	lin x                           ; AA0A  45           Y-Reg := number of lines
 	sta yh                          ; AA0B  18
 	lde x                           ; AA0C  47
 	sta yl                          ; AA0D  1a
@@ -1636,69 +2233,81 @@ NLFEED:
 
 
 ;------------------------------------------------------------------------------
-; $AA0E - Feeds Y (signed) steps: one STEP_TEXT per step, UL steps a line
+; $AA0E - Feeds the paper by Y lines of UL steps
+; Builds the step record (see STEP_TEXT) at X-2: no X step, Y step, Y direction, and
+; makes the same step again and again.  BREAK is tested after every line.
+;
+;   Entry parameters: Y-Reg = number of lines, negative = backwards; UL = steps per
+;                     line; X-Reg -> work area X-2 to X+1
+; Modified registers: A := FF, X-Reg := X-Reg + 1, Y-Reg := 0, UH := 0
+;   Error conditions: 71, 80
 ;------------------------------------------------------------------------------
 YFEED:
 	dec x                           ; AA0E  46
 	ldi a,0x00                      ; AA0F  b500
 	sde x                           ; AA11  43
-	sin x                           ; AA12  41
+	sin x                           ; AA12  41           X-1 := 0 X direction, X-2 := 0 no X step
 	inc x                           ; AA13  44
 	ldi a,0xFF                      ; AA14  b5ff
-	sin x                           ; AA16  41
+	sin x                           ; AA16  41           X := FF: Y step
+
+; One line per turn; UH counts its steps.
 YFEED_1:
 	ldi uh,0x00                     ; AA17  6800
 	lda yh                          ; AA19  94
 	bzr YFEED_2                     ; AA1A  8903
 	lda yl                          ; AA1C  14
-	bzs YFEED_8                     ; AA1D  8b2f
+	bzs YFEED_8                     ; AA1D  8b2f         no line left
 YFEED_2:
 	lda yh                          ; AA1F  94
-	shl                             ; AA20  d9
+	shl                             ; AA20  d9           sign -> Carry
 	bcr YFEED_3                     ; AA21  8104
-	ldi a,0x00                      ; AA23  b500
+	ldi a,0x00                      ; AA23  b500         negative: Y plus, paper back
 	bch YFEED_4                     ; AA25  8e02
 YFEED_3:
-	ldi a,0xFF                      ; AA27  b5ff
+	ldi a,0xFF                      ; AA27  b5ff         positive: Y minus, paper forward
 YFEED_4:
-	sta (x)                         ; AA29  0e
-	psh y                           ; AA2A  fd98
+	sta (x)                         ; AA29  0e           direction at X+1
+	psh y                           ; AA2A  fd98         keep the number of lines
 YFEED_5:
 	dec x                           ; AA2C  46
 	dec x                           ; AA2D  46
 	dec x                           ; AA2E  46
-	psh u                           ; AA2F  fda8
-	sjp STEP_TEXT                   ; AA31  bea496
-	sjp WAIT2                       ; AA34  bea5e9
+	psh u                           ; AA2F  fda8         X-Reg -> step record
+	sjp STEP_TEXT                   ; AA31  bea496       one step in Y
+	sjp WAIT2                       ; AA34  bea5e9       4.2 ms per step
 	pop u                           ; AA37  fd2a
 	inc uh                          ; AA39  fd60
 	lda ul                          ; AA3B  24
 	cpa uh                          ; AA3C  a6
-	bzr YFEED_5                     ; AA3D  9913
+	bzr YFEED_5                     ; AA3D  9913         line not finished
 	pop y                           ; AA3F  fd1a
 	lda yh                          ; AA41  94
 	shl                             ; AA42  d9
 	bcs YFEED_6                     ; AA43  8303
-	dec y                           ; AA45  56
+	dec y                           ; AA45  56           one line less (count positive)
 	bch YFEED_7                     ; AA46  8e01
 YFEED_6:
-	inc y                           ; AA48  54
+	inc y                           ; AA48  54           count negative: towards 0
 YFEED_7:
-	sjp BRK_150                     ; AA49  bea746
+	sjp BRK_150                     ; AA49  bea746       BREAK: pen up, motor off, abort
 	bch YFEED_1                     ; AA4C  9e37
 YFEED_8:
-	ldi a,0xFF                      ; AA4E  b5ff
+	ldi a,0xFF                      ; AA4E  b5ff         nothing left
 	rtn                             ; AA50  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $AA51 - UL = line pitch in steps: 10 x CSIZE
+; $AA51 - UL := line pitch in steps, 10 * CSIZE
+;   Entry parameters: None
+; Modified registers: UL = steps, A, UH, YL, flags
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LF_PITCH:
 	lda (PRNT_CSIZE)                ; AA51  a579f4
 	sta ul                          ; AA54  2a
-	ldi uh,0x0A                     ; AA55  680a
+	ldi uh,0x0A                     ; AA55  680a         2 mm for each unit of CSIZE
 	sjp MUL8                        ; AA57  beaa5d
 	lda yl                          ; AA5A  14
 	sta ul                          ; AA5B  2a
@@ -1707,30 +2316,35 @@ LF_PITCH:
 
 
 ;------------------------------------------------------------------------------
-; $AA5D - YL = UH x UL; C = 1 on overflow
+; $AA5D - YL := UH * UL (8 bits)
+; Shift and add, starting with bit 0 of UH.
+;
+;   Entry parameters: UH, UL = factors
+; Modified registers: YL = product, A, U-Reg, flags
+;   Error conditions: Carry=1: product above 255
 ;------------------------------------------------------------------------------
 MUL8:
 	ldi yl,0x00                     ; AA5D  5a00
 MUL8_1:
 	lda uh                          ; AA5F  a4
-	bzs MUL8_4                      ; AA60  8b14
-	shr                             ; AA62  d5
+	bzs MUL8_4                      ; AA60  8b14         no bit left: done, Carry=0
+	shr                             ; AA62  d5           next bit of UH -> Carry
 	sta uh                          ; AA63  28
 	bcr MUL8_2                      ; AA64  8106
-	lda ul                          ; AA66  24
+	lda ul                          ; AA66  24           bit set: add UL
 	rec                             ; AA67  f9
 	adc yl                          ; AA68  12
 	sta yl                          ; AA69  1a
-	bcs MUL8_5                      ; AA6A  830b
+	bcs MUL8_5                      ; AA6A  830b         sum above 255
 MUL8_2:
 	lda ul                          ; AA6C  24
 	shl                             ; AA6D  d9
-	sta ul                          ; AA6E  2a
+	sta ul                          ; AA6E  2a           UL := UL * 2
 	bcs MUL8_3                      ; AA6F  8302
-	bch MUL8_1                      ; AA71  9e14
+	bch MUL8_1                      ; AA71  9e14         next bit
 MUL8_3:
 	lda uh                          ; AA73  a4
-	bzr MUL8_5                      ; AA74  8901
+	bzr MUL8_5                      ; AA74  8901         UL overflowed and UH still has bits
 MUL8_4:
 	rec                             ; AA76  f9
 MUL8_5:
@@ -1739,53 +2353,64 @@ MUL8_5:
 
 
 ;------------------------------------------------------------------------------
-; $AA78 - Step vector at X-3..X from the direction code in bits 0-2 of (X)
+; $AA78 - Makes a step record from the direction code of a character stroke
+; Directions counted counterclockwise in steps of 45 degrees, before ROTATE:
+;     0  +X       4  -X
+;     1  +X +Y    5  -X -Y
+;     2  +Y       6  -Y
+;     3  -X +Y    7  +X -Y
+; Step record R+0 to R+3: X step, X direction, Y step, Y direction (step: FF = yes,
+; 00 = no; direction: FF = minus, 00 = plus).
+;
+;   Entry parameters: (X) b0-b2 = direction code; X-Reg -> R+3
+; Modified registers: X-Reg := X-Reg - 3 = R, (R+0) to (R+3), A, flags
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 STROKE_DIR:
 	psh y                           ; AA78  fd98
 	lda (x)                         ; AA7A  05
-	ani a,0x07                      ; AA7B  b907
+	ani a,0x07                      ; AA7B  b907         direction code
 	sta yl                          ; AA7D  1a
 	ldi a,0xFF                      ; AA7E  b5ff
-	sde x                           ; AA80  43
+	sde x                           ; AA80  43           start with FF, FF, FF, FF = -X -Y
 	sde x                           ; AA81  43
 	sde x                           ; AA82  43
 	sta (x)                         ; AA83  0e
 	lda yl                          ; AA84  14
-	bzs STROKE_DIR_6                ; AA85  8b49
+	bzs STROKE_DIR_6                ; AA85  8b49         code 0: +X
 	cpi a,0x01                      ; AA87  b701
-	bzs STROKE_DIR_5                ; AA89  8b3b
+	bzs STROKE_DIR_5                ; AA89  8b3b         code 1: +X +Y
 	cpi a,0x02                      ; AA8B  b702
-	bzs STROKE_DIR_3                ; AA8D  8b23
+	bzs STROKE_DIR_3                ; AA8D  8b23         code 2: +Y
 	cpi a,0x03                      ; AA8F  b703
-	bzs STROKE_DIR_4                ; AA91  8b29
+	bzs STROKE_DIR_4                ; AA91  8b29         code 3: -X +Y
 	cpi a,0x04                      ; AA93  b704
-	bzs STROKE_DIR_1                ; AA95  8b0e
+	bzs STROKE_DIR_1                ; AA95  8b0e         code 4: -X
 	cpi a,0x05                      ; AA97  b705
-	bzs STROKE_DIR_7                ; AA99  8b3b
+	bzs STROKE_DIR_7                ; AA99  8b3b         code 5: -X -Y, ready as it is
 	cpi a,0x06                      ; AA9B  b706
-	bzs STROKE_DIR_2                ; AA9D  8b0e
+	bzs STROKE_DIR_2                ; AA9D  8b0e         code 6: -Y
 	inc x                           ; AA9F  44
 	ldi a,0x00                      ; AAA0  b500
-	sde x                           ; AAA2  43
+	sde x                           ; AAA2  43           code 7: R+1 := 0: X plus
 	bch STROKE_DIR_7                ; AAA3  8e31
 STROKE_DIR_1:
 	inc x                           ; AAA5  44
 	inc x                           ; AAA6  44
 	ldi a,0x00                      ; AAA7  b500
-	sde x                           ; AAA9  43
+	sde x                           ; AAA9  43           code 4: R+2 := 0: no Y step
 	dec x                           ; AAAA  46
 	bch STROKE_DIR_7                ; AAAB  8e29
 STROKE_DIR_2:
 	ldi a,0x00                      ; AAAD  b500
-	sta (x)                         ; AAAF  0e
+	sta (x)                         ; AAAF  0e           code 6: R+0 := 0: no X step
 	bch STROKE_DIR_7                ; AAB0  8e24
 STROKE_DIR_3:
 	ldi a,0x00                      ; AAB2  b500
-	sin x                           ; AAB4  41
+	sin x                           ; AAB4  41           code 2: R+0 := 0: no X step
 	inc x                           ; AAB5  44
 	inc x                           ; AAB6  44
-	sde x                           ; AAB7  43
+	sde x                           ; AAB7  43           R+3 := 0: Y plus
 	dec x                           ; AAB8  46
 	dec x                           ; AAB9  46
 	bch STROKE_DIR_7                ; AABA  8e1a
@@ -1794,24 +2419,24 @@ STROKE_DIR_4:
 	inc x                           ; AABD  44
 	inc x                           ; AABE  44
 	ldi a,0x00                      ; AABF  b500
-	sde x                           ; AAC1  43
+	sde x                           ; AAC1  43           code 3: R+3 := 0: Y plus
 	dec x                           ; AAC2  46
 	dec x                           ; AAC3  46
 	bch STROKE_DIR_7                ; AAC4  8e10
 STROKE_DIR_5:
 	inc x                           ; AAC6  44
 	ldi a,0x00                      ; AAC7  b500
-	sin x                           ; AAC9  41
+	sin x                           ; AAC9  41           code 1: R+1 := 0: X plus
 	inc x                           ; AACA  44
-	sde x                           ; AACB  43
+	sde x                           ; AACB  43           R+3 := 0: Y plus
 	dec x                           ; AACC  46
 	dec x                           ; AACD  46
 	bch STROKE_DIR_7                ; AACE  8e06
 STROKE_DIR_6:
 	inc x                           ; AAD0  44
 	ldi a,0x00                      ; AAD1  b500
-	sin x                           ; AAD3  41
-	sde x                           ; AAD4  43
+	sin x                           ; AAD3  41           code 0: R+1 := 0: X plus
+	sde x                           ; AAD4  43           R+2 := 0: no Y step
 	dec x                           ; AAD5  46
 STROKE_DIR_7:
 	pop y                           ; AAD6  fd1a
@@ -1820,7 +2445,11 @@ STROKE_DIR_7:
 
 
 ;------------------------------------------------------------------------------
-; $AAD9 - Pen up (PEN_UPDOWN = 00H)
+; $AAD9 - Lifts the pen
+;   Entry parameters: None
+; Modified registers: PEN_UPDOWN := 0 (visible and dash bits too), CURR_PEN b0 := 0,
+;                     A, flags
+;   Error conditions: 80
 ;------------------------------------------------------------------------------
 PEN_UP:
 	ani (PEN_UPDOWN),0x00           ; AAD9  e979e900
@@ -1829,7 +2458,12 @@ PEN_UP:
 
 
 ;------------------------------------------------------------------------------
-; $AADF - Pen down (PEN_UPDOWN bits 6-7 set)
+; $AADF - Lowers the pen if the position is visible
+; Sets PEN_UPDOWN b6-b7 (pen wanted down); the rest of the decision is in PENUPDOWN.
+;
+;   Entry parameters: PEN_UPDOWN b0-b3, LINE_TYPE as for PENUPDOWN
+; Modified registers: as PENUPDOWN
+;   Error conditions: 80
 ;------------------------------------------------------------------------------
 PEN_DOWN:
 	ori (PEN_UPDOWN),0xC0           ; AADF  eb79e9c0
@@ -1837,43 +2471,56 @@ PEN_DOWN:
 
 
 ;------------------------------------------------------------------------------
-; $AAE3 - CE-150 Pen Up/Down (TRM 5-4-6: AAE3H; AABDH in ROM version 0)
-;   Entry parameters: PEN_UPDOWN (79E9) = 00H up, FFH down
-;   Exit: pen up or down, solenoid off
+; $AAE3 - CE-150 Pen Up/Down: brings the pen to the state asked for by PEN_UPDOWN
+; The pen goes down only if all of these hold:
+;   b6-b7 not 0: the program wants to draw
+;   b0-b3 not 0: the position is inside the paper (cleared by the clipping counters)
+;   b4-b5 not 0: in a dash, not in a gap; ignored for LINE_TYPE = 0 (solid line)
+; The magnet holds by itself: only a change of CURR_PEN b0 gives a pulse of 5.3 ms and
+; 2.7 ms to settle.  TRM 5-4-6 gives the same address; AABD in ROM version 0.
+;
+;   Entry parameters: PEN_UPDOWN (79E9) = 00 up, FF down; LINE_TYPE (79EA)
+; Modified registers: CURR_PEN b0 = 1 down, 0 up; A, flags; solenoid off
+;   Error conditions: 80 (battery checked only after a pulse)
 ;------------------------------------------------------------------------------
 PENUPDOWN:
 	bii (PEN_UPDOWN),0xC0           ; AAE3  ed79e9c0
-	bzs PENUPDOWN_2                 ; AAE7  8b1f
+	bzs PENUPDOWN_2                 ; AAE7  8b1f         not wanted: up
 	bii (PEN_UPDOWN),0x0F           ; AAE9  ed79e90f
-	bzs PENUPDOWN_2                 ; AAED  8b19
+	bzs PENUPDOWN_2                 ; AAED  8b19         clipped: up
 	lda (LINE_TYPE)                 ; AAEF  a579ea
-	bzs PENUPDOWN_1                 ; AAF2  8b06
+	bzs PENUPDOWN_1                 ; AAF2  8b06         solid line: no dashes
 	bii (PEN_UPDOWN),0x30           ; AAF4  ed79e930
-	bzs PENUPDOWN_2                 ; AAF8  8b0e
+	bzs PENUPDOWN_2                 ; AAF8  8b0e         gap of a dotted line: up
 PENUPDOWN_1:
-	bii (CURR_PEN),0x01             ; AAFA  ed79ec01
-	bzr WAIT_A8_2                   ; AAFE  8937
-	ori (CURR_PEN),0x01             ; AB00  eb79ec01
-	ldi a,0x02                      ; AB04  b502
+	bii (CURR_PEN),0x01             ; AAFA  ed79ec01     solid line or dash, visible: pen down
+	bzr WAIT_A8_2                   ; AAFE  8937         already down
+	ori (CURR_PEN),0x01             ; AB00  eb79ec01     pen state: down
+	ldi a,0x02                      ; AB04  b502         port B b1: pen down solenoid
 	bch PENUPDOWN_3                 ; AB06  8e0c
 PENUPDOWN_2:
-	bii (CURR_PEN),0x01             ; AB08  ed79ec01
-	bzs WAIT_A8_2                   ; AB0C  8b29
-	ani (CURR_PEN),0xFE             ; AB0E  e979ecfe
-	ldi a,0x01                      ; AB12  b501
+	bii (CURR_PEN),0x01             ; AB08  ed79ec01     pen not to draw
+	bzs WAIT_A8_2                   ; AB0C  8b29         already up
+	ani (CURR_PEN),0xFE             ; AB0E  e979ecfe     pen state: up
+	ldi a,0x01                      ; AB12  b501         port B b0: pen up solenoid
 PENUPDOWN_3:
-	sta #(CE150_PRT_B)              ; AB14  fdaeb00f
-	sjp WAIT_D8                     ; AB18  beab2e
+	sta #(CE150_PRT_B)              ; AB14  fdaeb00f     port B: current on
+	sjp WAIT_D8                     ; AB18  beab2e       5.3 ms with the next one
 	sjp WAIT_D8                     ; AB1B  beab2e
 	ldi a,0x00                      ; AB1E  b500
-	sta #(CE150_PRT_B)              ; AB20  fdaeb00f
-	sjp WAIT_D8                     ; AB24  beab2e
-	jmp BATT_CHK                    ; AB27  baa600
+	sta #(CE150_PRT_B)              ; AB20  fdaeb00f     port B: current off
+	sjp WAIT_D8                     ; AB24  beab2e       2.7 ms: pen settles
+	jmp BATT_CHK                    ; AB27  baa600       battery under load
 
 
 
 ;------------------------------------------------------------------------------
-; $AB2A - Delay loop, F8H counts
+; $AB2A - Delay of 3.1 ms: one pen step while drawing
+; 248 turns of 16 cycles at 1.3 MHz.
+;
+;   Entry parameters: None
+; Modified registers: A := 0, flags
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 WAIT_F8:
 	ldi a,0xF8                      ; AB2A  b5f8
@@ -1882,7 +2529,12 @@ WAIT_F8:
 
 
 ;------------------------------------------------------------------------------
-; $AB2E - Delay loop, D8H counts
+; $AB2E - Delay of 2.7 ms: pen solenoid
+; 216 turns of 16 cycles at 1.3 MHz.
+;
+;   Entry parameters: None
+; Modified registers: A := 0, flags
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 WAIT_D8:
 	ldi a,0xD8                      ; AB2E  b5d8
@@ -1891,12 +2543,17 @@ WAIT_D8:
 
 
 ;------------------------------------------------------------------------------
-; $AB32 - Delay loop, A8H counts
+; $AB32 - Delay of 2.1 ms: half a motor step (WAIT2 calls it twice)
+; 168 turns of 16 cycles at 1.3 MHz.
+;
+;   Entry parameters: None
+; Modified registers: A := 0, flags
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 WAIT_A8:
 	ldi a,0xA8                      ; AB32  b5a8
 WAIT_A8_1:
-	dec a                           ; AB34  df
+	dec a                           ; AB34  df           5 + 11 cycles per turn
 	bzr WAIT_A8_1                   ; AB35  9903
 WAIT_A8_2:
 	rtn                             ; AB37  9a
@@ -1904,7 +2561,15 @@ WAIT_A8_2:
 
 
 ;------------------------------------------------------------------------------
-; $AB38 - Y = stroke data of the character at (X): A0xxH-A2xxH for 21H-7EH (CHR_VEC_TBL), the system ROM's katakana font (KATACHAR) for 80H and up, A000H otherwise
+; $AB38 - Finds the stroke data of a character
+; 21-7E: low byte from CHR_VEC_TBL, high byte A0 for 21-3A, A1 for 3B-65, A2 for 66-7E.
+; 80-FF (katakana): pointer table of the font at page KATACHAR (785E); the word at
+; offset 0200 points to the table, one word per character.  If KATAFLAGS is not 0
+; there is no such font.  Everything else gets the empty strokes of the space (A000).
+;
+;   Entry parameters: (X) = character code
+; Modified registers: Y-Reg -> stroke data, UL = code, UH, A, flags; X-Reg kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CHR_STROKES:
 	lda (x)                         ; AB38  05
@@ -1912,14 +2577,14 @@ CHR_STROKES:
 	cpi a,0x80                      ; AB3A  b780
 	bcs CHR_STROKES_6               ; AB3C  8326
 	cpi a,0x21                      ; AB3E  b721
-	bcr CHR_STROKES_5               ; AB40  811d
+	bcr CHR_STROKES_5               ; AB40  811d         control codes and space
 	cpi a,0x3B                      ; AB42  b73b
-	bcr CHR_STROKES_1               ; AB44  810a
+	bcr CHR_STROKES_1               ; AB44  810a         21-3A
 	cpi a,0x66                      ; AB46  b766
-	bcr CHR_STROKES_2               ; AB48  810a
+	bcr CHR_STROKES_2               ; AB48  810a         3B-65
 	cpi a,0x7F                      ; AB4A  b77f
-	bcr CHR_STROKES_3               ; AB4C  810a
-	bch CHR_STROKES_5               ; AB4E  8e0f
+	bcr CHR_STROKES_3               ; AB4C  810a         66-7E
+	bch CHR_STROKES_5               ; AB4E  8e0f         7F: as space
 CHR_STROKES_1:
 	ldi yh,0xA0                     ; AB50  58a0
 	bch CHR_STROKES_4               ; AB52  8e06
@@ -1929,17 +2594,17 @@ CHR_STROKES_2:
 CHR_STROKES_3:
 	ldi yh,0xA2                     ; AB58  58a2
 CHR_STROKES_4:
-	ldi uh,0xA0                     ; AB5A  68a0
-	lda (u)                         ; AB5C  25
+	ldi uh,0xA0                     ; AB5A  68a0         U-Reg := A000 + code -> CHR_VEC_TBL
+	lda (u)                         ; AB5C  25           low byte from CHR_VEC_TBL
 	sta yl                          ; AB5D  1a
 	rtn                             ; AB5E  9a
 CHR_STROKES_5:
-	ldi yh,0xA0                     ; AB5F  58a0
+	ldi yh,0xA0                     ; AB5F  58a0         space: C0 = end of character
 	ldi yl,0x00                     ; AB61  5a00
 	rtn                             ; AB63  9a
 CHR_STROKES_6:
 	lda (KATAFLAGS)                 ; AB64  a5785d
-	bzr CHR_STROKES_5               ; AB67  990a
+	bzr CHR_STROKES_5               ; AB67  990a         no katakana set: space
 	psh x                           ; AB69  fd88
 	lda (KATACHAR)                  ; AB6B  a5785e
 	sta yh                          ; AB6E  18
@@ -1950,15 +2615,15 @@ CHR_STROKES_6:
 	sta yl                          ; AB75  1a
 	ldi a,0x02                      ; AB76  b502
 	adc yh                          ; AB78  92
-	sta yh                          ; AB79  18
+	sta yh                          ; AB79  18           Y-Reg := font + 0200
 	lin y                           ; AB7A  55
 	sta xh                          ; AB7B  08
 	lda (y)                         ; AB7C  15
-	sta xl                          ; AB7D  0a
+	sta xl                          ; AB7D  0a           X-Reg -> pointer table, high byte first
 	lda ul                          ; AB7E  24
 	sec                             ; AB7F  fb
 	sbi a,0x80                      ; AB80  b180
-	shl                             ; AB82  d9
+	shl                             ; AB82  d9           2 * (code - 80)
 	rec                             ; AB83  f9
 	adc xl                          ; AB84  02
 	sta xl                          ; AB85  0a
@@ -1966,58 +2631,72 @@ CHR_STROKES_6:
 	adc xh                          ; AB88  82
 	sta xh                          ; AB89  08
 	lin x                           ; AB8A  45
-	sta yh                          ; AB8B  18
+	sta yh                          ; AB8B  18           stroke data, high byte first
 	lda (x)                         ; AB8C  05
-	sta yl                          ; AB8D  1a
+	sta yl                          ; AB8D  1a           Y-Reg := pointer of the character
 	pop x                           ; AB8E  fd0a
 	rtn                             ; AB90  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $AB91 - CE-150 TEST (keyword F0BC)
+; $AB91 - Basic command TEST: draws a square in each of the four colors
+; Squares of 25 steps (5 mm), each drawn twice, their left sides 40 steps (8 mm) apart;
+; four lines of CSIZE 2 (16 mm) of paper before and after.  Leaves the printer in TEXT
+; mode, CSIZE 2, COLOR 0.
+;
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: All registers; 7B7C-7B7F and 7AEF-7B00 as work areas
+;   Error conditions: 78, 79, 80
 ;------------------------------------------------------------------------------
 TEST:
-	sjp PRT_READY                   ; AB91  beb0eb
-	sjp SAVE_Y_7B7F                 ; AB94  beb116
+	sjp PRT_READY                   ; AB91  beb0eb       error 78 if disabled; saves Y-Reg
+	sjp SAVE_Y_7B7F                 ; AB94  beb116       X-Reg := 7B7F, work area of LF4_CS2
 	psh y                           ; AB97  fd98
-	sjp TEXTPREP                    ; AB99  beacbb
+	sjp TEXTPREP                    ; AB99  beacbb       TEXT mode settings
 	ldi a,0x02                      ; AB9C  b502
-	sta (PRNT_CSIZE)                ; AB9E  ae79f4
+	sta (PRNT_CSIZE)                ; AB9E  ae79f4       CSIZE 2
 	sjp PEN_UP                      ; ABA1  beaad9
 	sjp XHOME                       ; ABA4  bea9e4
 	sjp LF4_CS2                     ; ABA7  beabe1
-	sjp LH5810_MSK1                 ; ABAA  bea306
-	ldi ul,0x00                     ; ABAD  6a00
-	ldi xl,0x00                     ; ABAF  4a00
+	sjp LH5810_MSK1                 ; ABAA  bea306       LH5810 MSK := 01
+	ldi ul,0x00                     ; ABAD  6a00         color 0
+	ldi xl,0x00                     ; ABAF  4a00         7B00: no movement, work area of MOVE_XY
 TEST_1:
-	sjp XMOVE_R                     ; ABB1  bea28e
+	sjp XMOVE_R                     ; ABB1  bea28e       to the left side of the square
 	psh u                           ; ABB4  fda8
-	sjp COLDES                      ; ABB6  bea519
+	sjp COLDES                      ; ABB6  bea519       color UL
 	psh y                           ; ABB9  fd98
-	ldi a,0x19                      ; ABBB  b519
-	sjp TEST_STROKE                 ; ABBD  beac2f
-	ldi a,0x19                      ; ABC0  b519
-	sjp TEST_STROKE                 ; ABC2  beac2f
+	ldi a,0x19                      ; ABBB  b519         first time around, 25 steps
+	sjp TEST_SQUARE                 ; ABBD  beac2f
+	ldi a,0x19                      ; ABC0  b519         second time
+	sjp TEST_SQUARE                 ; ABC2  beac2f
 	pop y                           ; ABC5  fd1a
 	pop u                           ; ABC7  fd2a
 	inc ul                          ; ABC9  60
 	cpi ul,0x04                     ; ABCA  6e04
-	bzs TEST_2                      ; ABCC  8b04
-	ldi xl,0x28                     ; ABCE  4a28
+	bzs TEST_2                      ; ABCC  8b04         all four colors done
+	ldi xl,0x28                     ; ABCE  4a28         40 steps to the right
 	bch TEST_1                      ; ABD0  9e21
+
+; Back to the margin with color 0.
 TEST_2:
 	sjp XHOME                       ; ABD2  bea9e4
 	ldi ul,0x00                     ; ABD5  6a00
-	sjp COLDES                      ; ABD7  bea519
-	sjp LF4_CS2                     ; ABDA  beabe1
+	sjp COLDES                      ; ABD7  bea519       black again
+	sjp LF4_CS2                     ; ABDA  beabe1       paper out of the mechanism
 	pop y                           ; ABDD  fd1a
-	bch TEXT_1                      ; ABDF  8ed6
+	bch TEXT_1                      ; ABDF  8ed6         motor off, next statement
 
 
 
 ;------------------------------------------------------------------------------
-; $ABE1 - CSIZE 2, then LF4
+; $ABE1 - Feeds four lines of CSIZE 2 (80 steps, 16 mm)
+;
+;   Entry parameters: X-Reg -> work area X-3 to X
+; Modified registers: PRNT_CSIZE := 2, A, U-Reg, Y-Reg := 0, PEN_UPDOWN := 0; X-Reg
+;                     kept.  The motor stays on.
+;   Error conditions: 80
 ;------------------------------------------------------------------------------
 LF4_CS2:
 	ldi a,0x02                      ; ABE1  b502
@@ -2026,11 +2705,16 @@ LF4_CS2:
 
 
 ;------------------------------------------------------------------------------
-; $ABE6 - Four line feeds (NLFEED with 0004H at X)
+; $ABE6 - Feeds four lines of the current CSIZE
+;
+;   Entry parameters: X-Reg -> work area X-3 to X
+; Modified registers: A, U-Reg, Y-Reg := 0, PEN_UPDOWN := 0; X-Reg kept.  The motor
+;                     stays on.
+;   Error conditions: 80
 ;------------------------------------------------------------------------------
 LF4:
 	ldi a,0x04                      ; ABE6  b504
-	sde x                           ; ABE8  43
+	sde x                           ; ABE8  43           (X-1), (X) := 0004 lines
 	ldi a,0x00                      ; ABE9  b500
 	sta (x)                         ; ABEB  0e
 	jmp NLFEED                      ; ABEC  baaa04
@@ -2038,17 +2722,21 @@ LF4:
 
 
 ;------------------------------------------------------------------------------
-; $ABEF - CE-150 GRAPH mode preparation (TRM 5-4-6: ABEFH; ABC6H in ROM version 0)
-;   Entry parameters: none
-;   Exit: LINE_TYPE (79EA), PRNT_ROTATE (79F2) and the user counters (79E0-79E3) = 0;
-;         PRNT_MODE (79F0) = 0 here too: store FFH there afterwards for GRAPH mode.
-;         CSIZE and the scissoring counters are not changed.
+; $ABEF - CE-150 GRAPH mode preparation: defaults of both modes
+; PRNT_MODE becomes 00 (TEXT) here too: for GRAPH mode store FF there afterwards.
+; CSIZE and the Y scissoring counter are not changed.  TRM 5-4-6 gives the same address;
+; ABC6 in ROM version 0.
+;
+;   Entry parameters: None
+; Modified registers: A := 0; user counters (79E0-79E3), SCIS_EXTX (79E7/79E8),
+;                     LINE_TYPE, DOT_LINE_CTR, PRNT_ROTATE, PRNT_MODE := 0
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 GRPHPREP:
 	sjp SORGN_CLR                   ; ABEF  beac97
 	ldi a,0x00                      ; ABF2  b500
-	sta (SCIS_EXTY_H)               ; ABF4  ae79e7
-	sta (SCIS_EXTY_L)               ; ABF7  ae79e8
+	sta (SCIS_EXTX_L)               ; ABF4  ae79e7
+	sta (SCIS_EXTX_H)               ; ABF7  ae79e8
 	sta (LINE_TYPE)                 ; ABFA  ae79ea
 	sta (DOT_LINE_CTR)              ; ABFD  ae79eb
 	sta (PRNT_ROTATE)               ; AC00  ae79f2
@@ -2058,70 +2746,87 @@ GRPHPREP:
 
 
 ;------------------------------------------------------------------------------
-; $AC07 - Moves the pen to the coordinates at X (absolute, relative to the user origin)
+; $AC07 - Moves the lifted pen to a point given in user coordinates
+;   Entry parameters: (X) to (X+3) = Y high, Y low, X high, X low; work area from
+;                     X-14 on
+; Modified registers: the point becomes the relative distance, X-Reg := X-Reg + 3,
+;                     Y-Reg := old X-Reg + 4, A, U-Reg, PEN_UPDOWN := 0, PRNT_TEMPM
+;   Error conditions: 70 (coordinate outside -2048..2047), 80
 ;------------------------------------------------------------------------------
 MOVE_TO:
-	lda (x)                         ; AC07  05
+	lda (x)                         ; AC07  05           loaded for nothing: CHK_RANGE reads (Y)
 	stx y                           ; AC08  fd5a
-	sjp CHK_RANGE                   ; AC0A  bea4b8
+	sjp CHK_RANGE                   ; AC0A  bea4b8       Y coordinate
 	inc x                           ; AC0D  44
-	sjp CHK_RANGE                   ; AC0E  bea4b8
+	sjp CHK_RANGE                   ; AC0E  bea4b8       X coordinate
 	inc x                           ; AC11  44
 	inc x                           ; AC12  44
-	sjp PEN_UP                      ; AC13  beaad9
+	sjp PEN_UP                      ; AC13  beaad9       pen up for the move
+
+; Distance := point - pen position (user counters).
 	lda (x)                         ; AC16  05
 	sec                             ; AC17  fb
-	sbc (USER_CTRX_L)               ; AC18  a179e1
+	sbc (USER_CTRX_L)               ; AC18  a179e1       X low
 	sde x                           ; AC1B  43
 	lda (x)                         ; AC1C  05
-	sbc (USER_CTRX_H)               ; AC1D  a179e0
-	sde x                           ; AC20  43
+	sbc (USER_CTRX_H)               ; AC1D  a179e0       X high
+	sde x                           ; AC20  43           X distance
 	lda (x)                         ; AC21  05
 	sec                             ; AC22  fb
-	sbc (USER_CTRY_L)               ; AC23  a179e3
+	sbc (USER_CTRY_L)               ; AC23  a179e3       Y low
 	sde x                           ; AC26  43
 	lda (x)                         ; AC27  05
-	sbc (USER_CTRY_H)               ; AC28  a179e2
-	sta (x)                         ; AC2B  0e
+	sbc (USER_CTRY_H)               ; AC28  a179e2       Y high
+	sta (x)                         ; AC2B  0e           Y distance
 	jmp MOVE_XY                     ; AC2C  baad78
 
 
 
 ;------------------------------------------------------------------------------
-; $AC2F - TEST: draws a stroke of A steps out and back
+; $AC2F - Draws a square with the pen (TEST)
+; +A in X, +A in Y, then -A in X, -A in Y; ends where it began.
+;
+;   Entry parameters: A = side in steps (1-255); X-Reg -> work area X-17 to X
+; Modified registers: A, U-Reg, Y-Reg, PRNT_TEMPM; X-Reg kept; pen up
+;   Error conditions: 80; 70 in GRAPH mode (TEST calls it in TEXT mode)
 ;------------------------------------------------------------------------------
-TEST_STROKE:
+TEST_SQUARE:
 	sta yl                          ; AC2F  1a
-	ldi yh,0x00                     ; AC30  5800
-	sjp PEN_DOWN                    ; AC32  beaadf
-TEST_STROKE_1:
+	ldi yh,0x00                     ; AC30  5800         Y-Reg = distance, positive first
+	sjp PEN_DOWN                    ; AC32  beaadf       draw
+TEST_SQUARE_1:
 	dec x                           ; AC35  46
 	lda yh                          ; AC36  94
-	sde x                           ; AC37  43
+	sde x                           ; AC37  43           X-1 := distance high (X)
 	dec x                           ; AC38  46
-	sin x                           ; AC39  41
+	sin x                           ; AC39  41           X-3 := distance high (Y)
 	inc x                           ; AC3A  44
 	inc x                           ; AC3B  44
 	lda yl                          ; AC3C  14
-	sde x                           ; AC3D  43
+	sde x                           ; AC3D  43           X := distance low (X)
 	dec x                           ; AC3E  46
-	sde x                           ; AC3F  43
-	sjp MOVE_XY                     ; AC40  bead78
+	sde x                           ; AC3F  43           X-2 := distance low (Y)
+	sjp MOVE_XY                     ; AC40  bead78       X-Reg -> Y high; comes back to X
 	lda yh                          ; AC43  94
-	bzr TEST_STROKE_2               ; AC44  8909
+	bzr TEST_SQUARE_2               ; AC44  8909         second half done
 	lda yl                          ; AC46  14
-	eai a,0xFF                      ; AC47  bdff
+	eai a,0xFF                      ; AC47  bdff         YL := -YL
 	inc a                           ; AC49  dd
 	sta yl                          ; AC4A  1a
-	ldi yh,0xFF                     ; AC4B  58ff
-	bch TEST_STROKE_1               ; AC4D  9e1a
-TEST_STROKE_2:
-	jmp PEN_UP                      ; AC4F  baaad9
+	ldi yh,0xFF                     ; AC4B  58ff         Y-Reg := - side
+	bch TEST_SQUARE_1               ; AC4D  9e1a
+TEST_SQUARE_2:
+	jmp PEN_UP                      ; AC4F  baaad9       one round done
 
 
 
 ;------------------------------------------------------------------------------
-; $AC52 - Moves the pen to column XL (6 x CSIZE steps each); ERROR 19 if that is beyond the line
+; $AC52 - Moves the lifted pen to a character column (LCURSOR, TAB)
+; A column is 6 * CSIZE steps wide.
+;
+;   Entry parameters: XL = column, XH b7 = 1 (*** see AC7A)
+; Modified registers: A, X-Reg, YL, U-Reg, ABS_POSX; pen up.  The motor stays on.
+;   Error conditions: 19 (column beyond the line), 80
 ;------------------------------------------------------------------------------
 XCOLUMN:
 	sjp PEN_UP                      ; AC52  beaad9
@@ -2129,48 +2834,56 @@ XCOLUMN:
 	sta ul                          ; AC58  2a
 	lda xl                          ; AC59  04
 	sta uh                          ; AC5A  28
-	sjp MUL8                        ; AC5B  beaa5d
-	bcs XCOLUMN_4                   ; AC5E  8332
+	sjp MUL8                        ; AC5B  beaa5d       column * CSIZE
+	bcs XCOLUMN_4                   ; AC5E  8332         column * CSIZE above 255: error 19
 	lda yl                          ; AC60  14
 	sta ul                          ; AC61  2a
 	ldi uh,0x06                     ; AC62  6806
-	sjp MUL8                        ; AC64  beaa5d
-	bcs XCOLUMN_4                   ; AC67  8329
-	sjp LINE_END_X                  ; AC69  beb55e
-	dec a                           ; AC6C  df
+	sjp MUL8                        ; AC64  beaa5d       * 6 = target in steps
+	bcs XCOLUMN_4                   ; AC67  8329         target above 255 steps: error 19
+	sjp LINE_END_X                  ; AC69  beb55e       A := right end of the line in steps
+	dec a                           ; AC6C  df           last position allowed: end - 1
 	cpa yl                          ; AC6D  16
-	bcr XCOLUMN_4                   ; AC6E  8122
+	bcr XCOLUMN_4                   ; AC6E  8122         target beyond it: error 19
 	lda (ABS_POSX)                  ; AC70  a579e6
 	cpa yl                          ; AC73  16
-	bcs XCOLUMN_1                   ; AC74  8304
-	ldi xh,0x00                     ; AC76  4800
+	bcs XCOLUMN_1                   ; AC74  8304         target not right of the pen: move left
+	ldi xh,0x00                     ; AC76  4800         XH b7 = 0: to the right
 	bch XCOLUMN_2                   ; AC78  8e02
+
+; *** LDI XL instead of LDI XH: XL is overwritten at AC81, XH keeps the value of the
+; caller.  Harmless with LCURSOR, the only caller: (D0) leaves its return address in
+; X-Reg (B209), so XH = B2, b7 = 1 as wanted.  With XH below 80H the pen would move
+; 256 - n steps to the right instead of n to the left.
 XCOLUMN_1:
 	ldi xl,0xFF                     ; AC7A  4aff
 XCOLUMN_2:
 	lda yl                          ; AC7C  14
 	sec                             ; AC7D  fb
-	sbc (ABS_POSX)                  ; AC7E  a179e6
-	sta xl                          ; AC81  0a
+	sbc (ABS_POSX)                  ; AC7E  a179e6       distance to the target
+	sta xl                          ; AC81  0a           XL := target - position
 	lda xh                          ; AC82  84
 	shl                             ; AC83  d9
-	bcr XCOLUMN_3                   ; AC84  8106
+	bcr XCOLUMN_3                   ; AC84  8106         to the right: Carry=0
 	lda xl                          ; AC86  04
 	dec a                           ; AC87  df
-	eai a,0xFF                      ; AC88  bdff
-	sec                             ; AC8A  fb
+	eai a,0xFF                      ; AC88  bdff         to the left: XL := -XL
+	sec                             ; AC8A  fb           Carry=1: ABS_POSX decreasing
 	sta xl                          ; AC8B  0a
 XCOLUMN_3:
-	jmp XMOVE                       ; AC8C  baa28f
-	.db 0x38, 0x38, 0x38            ; AC8F  383838
+	jmp XMOVE                       ; AC8C  baa28f       Carry = direction
+	.db 0x38, 0x38, 0x38            ; AC8F  383838       filler (NOP)
 XCOLUMN_4:
-	ldi uh,0x13                     ; AC92  6813
+	ldi uh,0x13                     ; AC92  6813         error 19
 	jmp ERROR_150                   ; AC94  baa742
 
 
 
 ;------------------------------------------------------------------------------
-; $AC97 - Clears the user counters (79E0-79E3): the pen position becomes the origin
+; $AC97 - Makes the pen position the origin of the user coordinates
+;   Entry parameters: None
+; Modified registers: user counters X and Y (79E0-79E3) := 0, A := 0
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 SORGN_CLR:
 	ldi a,0x00                      ; AC97  b500
@@ -2183,35 +2896,41 @@ SORGN_CLR:
 
 
 ;------------------------------------------------------------------------------
-; $ACA6 - CE-150 TEXT
+; $ACA6 - Basic command TEXT: TEXT mode, CSIZE 2, pen to the left margin
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: All registers
+;   Error conditions: 78, 80
 ;------------------------------------------------------------------------------
 TEXT:
-	sjp PRT_READY                   ; ACA6  beb0eb
+	sjp PRT_READY                   ; ACA6  beb0eb       error 78 if disabled
 	sjp TEXTPREP                    ; ACA9  beacbb
 	ldi a,0x02                      ; ACAC  b502
-	sta (PRNT_CSIZE)                ; ACAE  ae79f4
-	sjp SORGN_CLR                   ; ACB1  beac97
+	sta (PRNT_CSIZE)                ; ACAE  ae79f4       CSIZE 2
+	sjp SORGN_CLR                   ; ACB1  beac97       this point is the origin
 	sjp CR_150                      ; ACB4  bea9d5
 TEXT_1:
 	sjp MOTOFF                      ; ACB7  bea769
-	vej 0xE2                        ; ACBA  e2
+	vej 0xE2                        ; ACBA  e2           next statement
 
 
 
 ;------------------------------------------------------------------------------
-; $ACBB - CE-150 TEXT mode preparation (TRM 5-4-6: ACBBH; ACBFH in ROM version 0)
-; CE-150.lib calls ACD3H TEXTPREP, but ACD3H is the GRAPH keyword.
-;   Entry parameters: none
-;   Exit: LINE_TYPE, PRNT_MODE and PRNT_ROTATE = 0; the Y scissoring counter is
-;         limited to 01FFH. CSIZE is not changed.
+; $ACBB - CE-150 TEXT mode preparation
+; GRPHPREP, and the Y scissoring counter is limited to 01FF: in TEXT mode a higher
+; value means that the paper is too far back (ERROR 71).  CSIZE is not changed.  TRM
+; 5-4-6 gives the same address; ACBF in ROM version 0.
+;
+;   Entry parameters: None
+; Modified registers: as GRPHPREP, SCIS_CTRY (79E4/79E5) not above 01FF
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 TEXTPREP:
 	sjp GRPHPREP                    ; ACBB  beabef
-	sta (PRNT_MODE)                 ; ACBE  ae79f0
+	sta (PRNT_MODE)                 ; ACBE  ae79f0       A = 00: TEXT mode (is already)
 	lda (SCIS_CTRY_H)               ; ACC1  a579e4
 	cpi a,0x02                      ; ACC4  b702
-	bcr TEXTPREP_1                  ; ACC6  810a
-	ldi a,0x01                      ; ACC8  b501
+	bcr TEXTPREP_1                  ; ACC6  810a         below 0200
+	ldi a,0x01                      ; ACC8  b501         limit it to 01FF
 	sta (SCIS_CTRY_H)               ; ACCA  ae79e4
 	ldi a,0xFF                      ; ACCD  b5ff
 	sta (SCIS_CTRY_L)               ; ACCF  ae79e5
@@ -2221,49 +2940,73 @@ TEXTPREP_1:
 
 
 ;------------------------------------------------------------------------------
-; $ACD3 - CE-150 GRAPH (keyword E681)
+; $ACD3 - Basic command GRAPH: GRAPH mode, CSIZE 2, pen to the left margin = origin
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: All registers
+;   Error conditions: 78, 80
 ;------------------------------------------------------------------------------
 GRAPH:
-	sjp PRT_READY                   ; ACD3  beb0eb
+	sjp PRT_READY                   ; ACD3  beb0eb       error 78 if disabled
 	sjp CR_150                      ; ACD6  bea9d5
 	ldi a,0x02                      ; ACD9  b502
-	sta (PRNT_CSIZE)                ; ACDB  ae79f4
-	sjp GRPHPREP                    ; ACDE  beabef
-	dec a                           ; ACE1  df
+	sta (PRNT_CSIZE)                ; ACDB  ae79f4       CSIZE 2
+	sjp GRPHPREP                    ; ACDE  beabef       origin and line type cleared
+	dec a                           ; ACE1  df           FF: GRAPH mode
 	sta (PRNT_MODE)                 ; ACE2  ae79f0
-	bch TEXT_1                      ; ACE5  9e30
+	bch TEXT_1                      ; ACE5  9e30         motor off, next statement
 
 
 
 ;------------------------------------------------------------------------------
-; $ACE7 - Draws the LINE / RLINE polyline from the parameter block at 7B84-7BA9
+; $ACE7 - Draws the polyline or box of LINE and RLINE
+; Parameter block:
+;   7B83        00 = polyline, not 00 = box with the two points as corners ("B")
+;   7B84        number of segments
+;   7BA9 down   the points in user coordinates, 4 bytes each: X low, X high, Y low, Y
+;               high (in memory: Y high first)
+;
+;   Entry parameters: parameter block; LINE_TYPE; X-Reg = 7B7F, end of the work area
+; Modified registers: A, X-Reg, Y-Reg, U-Reg, 7B84 := 0 (polyline), PRNT_TEMPM; pen up.
+;                     The motor stays on.
+;   Error conditions: 70 (outside -2048..2047), 80
 ;------------------------------------------------------------------------------
 LINE_DRAW:
 	ldi yh,0x7B                     ; ACE7  587b
 	ldi yl,0xA9                     ; ACE9  5aa9
-	sjp SUB_AD1D                    ; ACEB  bead1d
+	sjp COPY_POINT                  ; ACEB  bead1d       7B7C-7B7F := first point
 	psh y                           ; ACEE  fd98
-	sjp MOVE_TO                     ; ACF0  beac07
+	sjp MOVE_TO                     ; ACF0  beac07       pen up, go there
 	lda (LINE_TYPE)                 ; ACF3  a579ea
 	cpi a,0x09                      ; ACF6  b709
-	bzs LINE_DRAW_1                 ; ACF8  8b03
-	sjp PEN_DOWN                    ; ACFA  beaadf
+	bzs LINE_DRAW_1                 ; ACF8  8b03         LINE type 9: move only, pen stays up
+	sjp PEN_DOWN                    ; ACFA  beaadf       drawing from here on
 LINE_DRAW_1:
 	pop y                           ; ACFD  fd1a
 	lda (0x7B83)                    ; ACFF  a57b83
-	bzr SUB_AD57_1                  ; AD02  895d
+	bzr LINE_BOX                    ; AD02  895d         not 0: box
+
+; One turn per segment; Y-Reg -> X low of its end point.
 LINE_DRAW_2:
-	sjp SUB_AD26                    ; AD04  bead26
-	sjp SUB_AD44                    ; AD07  bead44
+	sjp POINT_DIST                  ; AD04  bead26       distance from the point before
+	sjp DIST_2_MOTDRV               ; AD07  bead44       in the order MOTDRV needs
 	psh y                           ; AD0A  fd98
-	sjp MOTDRV                      ; AD0C  bea8dd
+	sjp MOTDRV                      ; AD0C  bea8dd       draw the segment
 	pop y                           ; AD0F  fd1a
 	lda (0x7B84)                    ; AD11  a57b84
 	dec a                           ; AD14  df
-	sta (0x7B84)                    ; AD15  ae7b84
+	sta (0x7B84)                    ; AD15  ae7b84       segments left
 	bzr LINE_DRAW_2                 ; AD18  9916
-	jmp PEN_UP                      ; AD1A  baaad9
-SUB_AD1D:
+	jmp PEN_UP                      ; AD1A  baaad9       end of the polyline
+
+
+
+;------------------------------------------------------------------------------
+; $AD1D - Copies a point (4 bytes) downwards from Y to X
+;   Entry parameters: X-Reg, Y-Reg -> last byte (X low)
+; Modified registers: X-Reg := X-Reg - 3 -> Y high, Y-Reg := Y-Reg - 4, A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+COPY_POINT:
 	lde y                           ; AD1D  57
 	sde x                           ; AD1E  43
 	lde y                           ; AD1F  57
@@ -2273,54 +3016,86 @@ SUB_AD1D:
 	lde y                           ; AD23  57
 	sta (x)                         ; AD24  0e
 	rtn                             ; AD25  9a
-SUB_AD26:
+
+
+
+;------------------------------------------------------------------------------
+; $AD26 - Distance between two consecutive points of the LINE list
+; (X-3) to (X) := point at Y minus the point before it, which is 4 bytes higher.
+;
+;   Entry parameters: Y-Reg -> X low of the point, X-Reg -> last byte of the result
+; Modified registers: (X-3) to (X) = Y high, Y low, X high, X low of the distance;
+;                     X-Reg := X-Reg - 3, Y-Reg := Y-Reg - 4, U-Reg, A, flags
+;   Error conditions: None
+;------------------------------------------------------------------------------
+POINT_DIST:
 	psh x                           ; AD26  fd88
 	ldx y                           ; AD28  fd18
 	stx u                           ; AD2A  fd6a
 	pop x                           ; AD2C  fd0a
-	inc u                           ; AD2E  64
+	inc u                           ; AD2E  64           U-Reg := Y-Reg + 4: the point before
 	inc u                           ; AD2F  64
 	inc u                           ; AD30  64
 	inc u                           ; AD31  64
 	sec                             ; AD32  fb
 	lde y                           ; AD33  57
 	sbc (u)                         ; AD34  21
-	sde x                           ; AD35  43
+	sde x                           ; AD35  43           X distance low
 	dec u                           ; AD36  66
 	lde y                           ; AD37  57
 	sbc (u)                         ; AD38  21
 	dec u                           ; AD39  66
-	sde x                           ; AD3A  43
+	sde x                           ; AD3A  43           X distance high
 	sec                             ; AD3B  fb
 	lde y                           ; AD3C  57
 	sbc (u)                         ; AD3D  21
-	sde x                           ; AD3E  43
+	sde x                           ; AD3E  43           Y distance low
 	dec u                           ; AD3F  66
 	lde y                           ; AD40  57
 	sbc (u)                         ; AD41  21
-	sta (x)                         ; AD42  0e
+	sta (x)                         ; AD42  0e           Y distance high
 	rtn                             ; AD43  9a
-SUB_AD44:
+
+
+
+;------------------------------------------------------------------------------
+; $AD44 - Reorders a distance for MOTDRV
+; From Y high, Y low, X high, X low to X high, Y high, X low, Y low.
+;
+;   Entry parameters: X-Reg -> Y high
+; Modified registers: the 4 bytes, A, U-Reg; X-Reg kept
+;   Error conditions: None
+;------------------------------------------------------------------------------
+DIST_2_MOTDRV:
 	lin x                           ; AD44  45
 	sta uh                          ; AD45  28
 	lda (x)                         ; AD46  05
 	sta ul                          ; AD47  2a
 	lda uh                          ; AD48  a4
-	sin x                           ; AD49  41
+	sin x                           ; AD49  41           X+1 := Y high
 	inc x                           ; AD4A  44
 	lda (x)                         ; AD4B  05
 	sta uh                          ; AD4C  28
 	lda ul                          ; AD4D  24
-	sde x                           ; AD4E  43
+	sde x                           ; AD4E  43           X+3 := Y low
 	lda (x)                         ; AD4F  05
 	sta ul                          ; AD50  2a
 	lda uh                          ; AD51  a4
-	sde x                           ; AD52  43
+	sde x                           ; AD52  43           X+2 := X low
 	dec x                           ; AD53  46
 	lda ul                          ; AD54  24
-	sta (x)                         ; AD55  0e
+	sta (x)                         ; AD55  0e           X+0 := X high
 	rtn                             ; AD56  9a
-SUB_AD57:
+
+
+
+;------------------------------------------------------------------------------
+; $AD57 - Negates the 16-bit value at X-1, X
+;   Entry parameters: X-Reg -> low byte
+; Modified registers: the value, X-Reg := X-Reg - 2, A, flags
+;   Error conditions: None
+;------------------------------------------------------------------------------
+NEG_WORD:
 	ldi a,0x00                      ; AD57  b500
 	sec                             ; AD59  fb
 	sbc (x)                         ; AD5A  01
@@ -2329,21 +3104,36 @@ SUB_AD57:
 	sbc (x)                         ; AD5E  01
 	sde x                           ; AD5F  43
 	rtn                             ; AD60  9a
-SUB_AD57_1:
-	sjp SUB_AD26                    ; AD61  bead26
-	psh y                           ; AD64  fd98
-	sjp MOVE_XY                     ; AD66  bead78
-	pop y                           ; AD69  fd1a
-	sjp SUB_AD57                    ; AD6B  bead57
-	sjp SUB_AD57                    ; AD6E  bead57
-	inc x                           ; AD71  44
-	sjp MOVE_XY                     ; AD72  bead78
-	jmp PEN_UP                      ; AD75  baaad9
 
 
 
 ;------------------------------------------------------------------------------
-; $AD78 - Moves the pen by the relative X and Y at X (one MOTDRV per axis)
+; $AD61 - LINE_DRAW, box: two sides there, two sides back
+;   Entry parameters: X-Reg = 7B7F, Y-Reg -> X low of the opposite corner; pen down
+; Modified registers: as LINE_DRAW
+;   Error conditions: 70, 80
+;------------------------------------------------------------------------------
+LINE_BOX:
+	sjp POINT_DIST                  ; AD61  bead26       7B7C-7B7F := distance of the corners
+	psh y                           ; AD64  fd98
+	sjp MOVE_XY                     ; AD66  bead78       X side, then Y side
+	pop y                           ; AD69  fd1a
+	sjp NEG_WORD                    ; AD6B  bead57       X distance := -X distance
+	sjp NEG_WORD                    ; AD6E  bead57       Y distance := -Y distance
+	inc x                           ; AD71  44           X-Reg -> Y high
+	sjp MOVE_XY                     ; AD72  bead78       the other two sides
+	jmp PEN_UP                      ; AD75  baaad9       box closed
+
+
+
+;------------------------------------------------------------------------------
+; $AD78 - Moves the pen by a relative distance, first along X, then along Y
+;
+;   Entry parameters: (X) to (X+3) = Y high, Y low, X high, X low of the distance;
+;                     X-14 to X-1 = work area of MOTDRV
+; Modified registers: X-Reg := X-Reg + 3, A, U-Reg := 0, PRNT_TEMPM; Y-Reg and the
+;                     distance kept.  The motor stays on.
+;   Error conditions: 70 in GRAPH mode, 80
 ;------------------------------------------------------------------------------
 MOVE_XY:
 	psh y                           ; AD78  fd98
@@ -2352,158 +3142,195 @@ MOVE_XY:
 	lin x                           ; AD7C  45
 	sta yh                          ; AD7D  18
 	lde x                           ; AD7E  47
-	sta yl                          ; AD7F  1a
+	sta yl                          ; AD7F  1a           Y-Reg := X distance
 	dec x                           ; AD80  46
 	dec x                           ; AD81  46
 	dec x                           ; AD82  46
+
+; Parameters of MOTDRV at X-4: dX, dY = 0.
 	ldi a,0x00                      ; AD83  b500
-	sde x                           ; AD85  43
+	sde x                           ; AD85  43           X-1: dY low
 	dec x                           ; AD86  46
-	sin x                           ; AD87  41
+	sin x                           ; AD87  41           X-3: dY high
 	lda yl                          ; AD88  14
-	sde x                           ; AD89  43
+	sde x                           ; AD89  43           X-2: dX low
 	dec x                           ; AD8A  46
 	lda yh                          ; AD8B  94
-	sta (x)                         ; AD8C  0e
-	sjp MOTDRV                      ; AD8D  bea8dd
+	sta (x)                         ; AD8C  0e           X-4: dX high
+	sjp MOTDRV                      ; AD8D  bea8dd       along X
 	inc x                           ; AD90  44
 	lin x                           ; AD91  45
 	sta yh                          ; AD92  18
 	lde x                           ; AD93  47
-	sta yl                          ; AD94  1a
+	sta yl                          ; AD94  1a           Y-Reg := Y distance
+
+; The same with dX = 0, dY.
 	dec x                           ; AD95  46
 	lda yl                          ; AD96  14
-	sde x                           ; AD97  43
+	sde x                           ; AD97  43           X-1: dY low
 	ldi a,0x00                      ; AD98  b500
-	sde x                           ; AD9A  43
+	sde x                           ; AD9A  43           X-2: dX low
 	dec x                           ; AD9B  46
-	sin x                           ; AD9C  41
+	sin x                           ; AD9C  41           X-4: dX high
 	lda yh                          ; AD9D  94
-	sde x                           ; AD9E  43
-	sjp MOTDRV                      ; AD9F  bea8dd
+	sde x                           ; AD9E  43           X-3: dY high
+	sjp MOTDRV                      ; AD9F  bea8dd       along Y
 	pop y                           ; ADA2  fd1a
 	inc x                           ; ADA4  44
 	inc x                           ; ADA5  44
 	inc x                           ; ADA6  44
-	inc x                           ; ADA7  44
+	inc x                           ; ADA7  44           X-Reg := old X-Reg + 3
 	rtn                             ; ADA8  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $ADA9 - LLIST / TRACE: prints one program line
+; $ADA9 - Prints one program line on the plotter (LLIST, TRACE)
+; Starts every printed line with a line feed.  Long lines continue, indented by the
+; width of the line number.
+;
+;   Work area (PRINT_150 uses 7A16-7A1D below it, a keyword stands at 7A08-7A13):
+;     7A20  FF = first printed line, 00 = continuation
+;     7A21  why PRT_LINE_TEXT stopped: 08 = printed line full, FF = end of the
+;           program line; 00 while it runs
+;     7A22  columns printed so far
+;     7A23  digits of the line number
+;     7A24  indent of the continuation lines: 4 or 6; 0 without line number
+;     7A25  low byte of the text pointer (the text is in INBUF, 7BB0); has no
+;           effect: its only reader (AE82) loads a Y-Reg that is thrown away
+;
+;   Entry parameters: 7BB0 = line number and text, keywords as tokens, CR at the end;
+;                     7B1F = 00 with line number, FF without (TRACE); PRNT_LLPARAM =
+;                     characters per line; TEXT mode
+; Modified registers: All registers, 7A08-7A25, 7B1A-7B1D, 7B21, 7B22.  The motor
+;                     stays on.
+;   Error conditions: 80 (71 cannot occur: the line feed gives more room than the
+;                     characters need)
 ;------------------------------------------------------------------------------
 LLIST_LINE:
 	ldi xh,0x7A                     ; ADA9  487a
 	ldi xl,0x25                     ; ADAB  4a25
 	ldi a,0xB0                      ; ADAD  b5b0
-	sde x                           ; ADAF  43
+	sde x                           ; ADAF  43           7A25 := B0, low byte of 7BB0
 	ldi a,0x00                      ; ADB0  b500
-	sde x                           ; ADB2  43
+	sde x                           ; ADB2  43           7A24 to 7A21 := 0
 	sde x                           ; ADB3  43
 	sde x                           ; ADB4  43
 	sde x                           ; ADB5  43
 	ldi a,0xFF                      ; ADB6  b5ff
-	sin x                           ; ADB8  41
+	sin x                           ; ADB8  41           7A20 := FF: first line
+
+; One turn per printed line; X-Reg -> 7A21.
 LLIST_LINE_1:
 	ldi a,0x00                      ; ADB9  b500
-	sde x                           ; ADBB  43
+	sde x                           ; ADBB  43           not stopped
 	lin x                           ; ADBC  45
-	bzs LLIST_LINE_3                ; ADBD  8b10
+	bzs LLIST_LINE_3                ; ADBD  8b10         continuation line
 	inc x                           ; ADBF  44
-	ldi yh,0x7B                     ; ADC0  587b
+	ldi yh,0x7B                     ; ADC0  587b         Y-Reg -> INBUF
 	ldi yl,0xB0                     ; ADC2  5ab0
 	lda (0x7B1F)                    ; ADC4  a57b1f
-	bzr LLIST_LINE_2                ; ADC7  8903
-	sjp LINENO_LEN                  ; ADC9  beae15
+	bzr LLIST_LINE_2                ; ADC7  8903         no line number wanted (TRACE)
+	sjp LINENO_LAYOUT               ; ADC9  beae15       digits, indent and text pointer
 LLIST_LINE_2:
-	dec x                           ; ADCC  46
+	dec x                           ; ADCC  46           X-Reg := 7A21
 	bch LLIST_LINE_4                ; ADCD  8e06
 LLIST_LINE_3:
 	inc x                           ; ADCF  44
 	inc x                           ; ADD0  44
-	inc x                           ; ADD1  44
-	lde x                           ; ADD2  47
+	inc x                           ; ADD1  44           X-Reg -> 7A24
+	lde x                           ; ADD2  47           indent of the continuation
 	dec x                           ; ADD3  46
-	sde x                           ; ADD4  43
+	sde x                           ; ADD4  43           7A22 := start column
 LLIST_LINE_4:
 	inc x                           ; ADD5  44
 	psh y                           ; ADD6  fd98
 	psh x                           ; ADD8  fd88
 	ldi xh,0x7B                     ; ADDA  487b
-	ldi xl,0x1D                     ; ADDC  4a1d
-	sjp LINEFEED                    ; ADDE  bea9f1
-	sjp LH5810_MSK1                 ; ADE1  bea306
+	ldi xl,0x1D                     ; ADDC  4a1d         work area of the line feed: 7B1A-7B1D
+	sjp LINEFEED                    ; ADDE  bea9f1       next printed line
+	sjp LH5810_MSK1                 ; ADE1  bea306       LH5810 MSK := 01
 	pop x                           ; ADE4  fd0a
-	ldi a,0x00                      ; ADE6  b500
+	ldi a,0x00                      ; ADE6  b500         7B21 := 0: no reader in any ROM
 	sta (0x7B21)                    ; ADE8  ae7b21
 	pop y                           ; ADEB  fd1a
 	psh y                           ; ADED  fd98
 	lda (0x7B1F)                    ; ADEF  a57b1f
-	bzr LLIST_LINE_5                ; ADF2  8905
-	sjp PRT_LINENO                  ; ADF4  beae42
+	bzr LLIST_LINE_5                ; ADF2  8905         no line number
+	sjp PRT_LINENO                  ; ADF4  beae42       number, or indent
 	bch LLIST_LINE_6                ; ADF7  8e05
 LLIST_LINE_5:
 	ldi a,0x00                      ; ADF9  b500
-	sta (0x7B22)                    ; ADFB  ae7b22
+	sta (0x7B22)                    ; ADFB  ae7b22       7B22 := 0: no reader in any ROM
 LLIST_LINE_6:
-	pop y                           ; ADFE  fd1a
-	sjp PRT_LINE_TEXT               ; AE00  beaeae
-	lda (y)                         ; AE03  15
+	pop y                           ; ADFE  fd1a         text pointer, not the Y-Reg of PRT_LINENO
+	sjp PRT_LINE_TEXT               ; AE00  beaeae       text until line full or end
+	lda (y)                         ; AE03  15           next character: end of the line?
 	cpi a,0x0D                      ; AE04  b70d
-	bzs LINENO_LEN_5                ; AE06  8b31
+	bzs LINENO_LAYOUT_5             ; AE06  8b31         done
 	dec x                           ; AE08  46
-	lin x                           ; AE09  45
+	lin x                           ; AE09  45           7A21: end seen?
 	cpi a,0xFF                      ; AE0A  b7ff
-	bzs LINENO_LEN_5                ; AE0C  8b2b
+	bzs LINENO_LAYOUT_5             ; AE0C  8b2b         done
 	dec x                           ; AE0E  46
 	dec x                           ; AE0F  46
 	ldi a,0x00                      ; AE10  b500
-	sin x                           ; AE12  41
+	sin x                           ; AE12  41           7A20 := 0: continuation lines from now on
 	bch LLIST_LINE_1                ; AE13  9e5c
 
 
 
 ;------------------------------------------------------------------------------
-; $AE15 - Counts the digits of the line number at Y
+; $AE15 - Counts the digits of the line number and sets the print layout from it
+; A number below 1000 takes 4 columns with its colon, a longer one 6.
+;
+;   Entry parameters: Y-Reg -> line number (ASCII), X-Reg = 7A22
+; Modified registers: (7A22) = (7A24) = 4 or 6, (7A23) = digits, (7A25) = YL -> first
+;                     character behind the number; UL = digits, Y-Reg, A, flags;
+;                     X-Reg kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
-LINENO_LEN:
+LINENO_LAYOUT:
 	ldi ul,0x00                     ; AE15  6a00
-LINENO_LEN_1:
-	lin y                           ; AE17  55
+LINENO_LAYOUT_1:
+	lin y                           ; AE17  55           count ASCII digits
 	cpi a,0x30                      ; AE18  b730
-	bcr LINENO_LEN_2                ; AE1A  8107
+	bcr LINENO_LAYOUT_2             ; AE1A  8107
 	cpi a,0x3A                      ; AE1C  b73a
-	bcs LINENO_LEN_2                ; AE1E  8303
+	bcs LINENO_LAYOUT_2             ; AE1E  8303
 	inc ul                          ; AE20  60
-	bch LINENO_LEN_1                ; AE21  9e0c
-LINENO_LEN_2:
+	bch LINENO_LAYOUT_1             ; AE21  9e0c
+LINENO_LAYOUT_2:
 	lda ul                          ; AE23  24
 	cpi a,0x04                      ; AE24  b704
-	bcs LINENO_LEN_3                ; AE26  8304
-	ldi a,0x04                      ; AE28  b504
-	bch LINENO_LEN_4                ; AE2A  8e02
-LINENO_LEN_3:
-	ldi a,0x06                      ; AE2C  b506
-LINENO_LEN_4:
-	sin x                           ; AE2E  41
+	bcs LINENO_LAYOUT_3             ; AE26  8304
+	ldi a,0x04                      ; AE28  b504         up to 3 digits: 4 columns
+	bch LINENO_LAYOUT_4             ; AE2A  8e02
+LINENO_LAYOUT_3:
+	ldi a,0x06                      ; AE2C  b506         4 or 5 digits: 6 columns
+LINENO_LAYOUT_4:
+	sin x                           ; AE2E  41           7A22: columns used
 	inc x                           ; AE2F  44
-	sde x                           ; AE30  43
+	sde x                           ; AE30  43           7A24: indent of continuation lines
 	lda ul                          ; AE31  24
-	sin x                           ; AE32  41
+	sin x                           ; AE32  41           7A23: digits
 	inc x                           ; AE33  44
-	dec yl                          ; AE34  52
+	dec yl                          ; AE34  52           back to the character after the number
 	lda yl                          ; AE35  14
-	sde x                           ; AE36  43
+	sde x                           ; AE36  43           7A25: text pointer
 	dec x                           ; AE37  46
 	dec x                           ; AE38  46
-LINENO_LEN_5:
-	rtn                             ; AE39  9a
+LINENO_LAYOUT_5:
+	rtn                             ; AE39  9a           also the exit of LLIST_LINE
 
 
 
 ;------------------------------------------------------------------------------
-; $AE3A - LLIST_LINE with 7B1F = 0
+; $AE3A - Prints the program line in INBUF with its line number (LLIST)
+;
+;   Entry parameters: as LLIST_LINE
+; Modified registers: as LLIST_LINE, 7B1F := 0
+;   Error conditions: 80
 ;------------------------------------------------------------------------------
 LLIST_LINE0:
 	ldi a,0x00                      ; AE3A  b500
@@ -2513,36 +3340,42 @@ LLIST_LINE0:
 
 
 ;------------------------------------------------------------------------------
-; $AE42 - Prints the line number and a colon
+; $AE42 - Prints the line number right-aligned and a colon; on a continuation line the indent
+; The caller LLIST_LINE does not use the Y-Reg returned here.
+;
+;   Entry parameters: X-Reg = 7A22; 7A20, 7A23-7A25 as in LLIST_LINE
+; Modified registers: X-Reg = 7A22, (7A22) := columns used, Y-Reg -> next character
+;                     of the text (continuation: YL = (7A25) only), A, UL
+;   Error conditions: 71, 80
 ;------------------------------------------------------------------------------
 PRT_LINENO:
-	inc x                           ; AE42  44
+	inc x                           ; AE42  44           X-Reg -> 7A24
 	inc x                           ; AE43  44
-	lda (ARV)                       ; AE44  a57a20
-	bzs PRT_LINENO_3                ; AE47  8b2d
-	lde x                           ; AE49  47
+	lda (ARV)                       ; AE44  a57a20       first printed line?
+	bzs PRT_LINENO_3                ; AE47  8b2d         7A20 = 0: continuation line
+	lde x                           ; AE49  47           columns for the number and colon
 	rec                             ; AE4A  f9
-	sbc (x)                         ; AE4B  01
+	sbc (x)                         ; AE4B  01           spaces: columns - digits - 1 for the colon
 	sta ul                          ; AE4C  2a
 	dec x                           ; AE4D  46
-	sjp PRT_SPACES                  ; AE4E  beae8c
+	sjp PRT_SPACES                  ; AE4E  beae8c       X-Reg := 7A1D, the cell of PRINT_150
 	ldi yh,0x7B                     ; AE51  587b
 	ldi yl,0xB0                     ; AE53  5ab0
 PRT_LINENO_1:
-	lin y                           ; AE55  55
+	lin y                           ; AE55  55           next digit
 	cpi a,0x30                      ; AE56  b730
 	bcr PRT_LINENO_2                ; AE58  810b
 	cpi a,0x3A                      ; AE5A  b73a
-	bcs PRT_LINENO_2                ; AE5C  8307
+	bcs PRT_LINENO_2                ; AE5C  8307         not a digit: number complete
 	sta (x)                         ; AE5E  0e
-	sjp PRINT_150                   ; AE5F  bea781
+	sjp PRINT_150                   ; AE5F  bea781       X-Reg comes back as 7A1E
 	dec x                           ; AE62  46
 	bch PRT_LINENO_1                ; AE63  9e10
 PRT_LINENO_2:
-	ldi a,0x3A                      ; AE65  b53a
+	ldi a,0x3A                      ; AE65  b53a         ":"
 	sta (x)                         ; AE67  0e
-	sjp PRINT_150                   ; AE68  bea781
-	inc x                           ; AE6B  44
+	sjp PRINT_150                   ; AE68  bea781       colon
+	inc x                           ; AE6B  44           from 7A1E up to 7A24
 	inc x                           ; AE6C  44
 	inc x                           ; AE6D  44
 	inc x                           ; AE6E  44
@@ -2550,29 +3383,34 @@ PRT_LINENO_2:
 	inc x                           ; AE70  44
 	lde x                           ; AE71  47
 	dec x                           ; AE72  46
-	sta (x)                         ; AE73  0e
-	dec y                           ; AE74  56
+	sta (x)                         ; AE73  0e           7A22 := columns used
+	dec y                           ; AE74  56           back to the character after the number
 	rtn                             ; AE75  9a
+
+; Continuation line: only spaces.
 PRT_LINENO_3:
 	lde x                           ; AE76  47
 	dec x                           ; AE77  46
-	sta (x)                         ; AE78  0e
+	sta (x)                         ; AE78  0e           7A22 := indent
 	sta ul                          ; AE79  2a
 	sjp PRT_SPACES                  ; AE7A  beae8c
 	lda xl                          ; AE7D  04
 	rec                             ; AE7E  f9
-	adi a,0x08                      ; AE7F  b308
+	adi a,0x08                      ; AE7F  b308         X-Reg := 7A25
 	sta xl                          ; AE81  0a
-	lde x                           ; AE82  47
+	lde x                           ; AE82  47           low byte of the text pointer
 	dec x                           ; AE83  46
 	dec x                           ; AE84  46
-	sta yl                          ; AE85  1a
+	sta yl                          ; AE85  1a           no effect: LLIST_LINE pops Y-Reg
 	rtn                             ; AE86  9a
 
 
 
 ;------------------------------------------------------------------------------
 ; $AE87 - Prints the character at (Y)
+;   Entry parameters: Y-Reg -> character, X-Reg -> cell for PRINT_150
+; Modified registers: as PRINT_150 (X-Reg := X-Reg + 1)
+;   Error conditions: 71, 80
 ;------------------------------------------------------------------------------
 PRT_CHR_Y:
 	lda (y)                         ; AE87  15
@@ -2583,19 +3421,22 @@ PRT_CHR_Y:
 
 ;------------------------------------------------------------------------------
 ; $AE8C - Prints UL spaces
+;   Entry parameters: UL = number, X-Reg = 5 above the cell for PRINT_150
+; Modified registers: X-Reg := X-Reg - 5 (XL only), UL := 0, A, flags
+;   Error conditions: 71, 80
 ;------------------------------------------------------------------------------
 PRT_SPACES:
 	lda xl                          ; AE8C  04
 	sec                             ; AE8D  fb
-	sbi a,0x05                      ; AE8E  b105
+	sbi a,0x05                      ; AE8E  b105         from the column cell to the print cell
 	sta xl                          ; AE90  0a
 	lda ul                          ; AE91  24
 	bzs PRT_SPACES_2                ; AE92  8b0a
 PRT_SPACES_1:
-	ldi a,0x20                      ; AE94  b520
+	ldi a,0x20                      ; AE94  b520         space
 	sta (x)                         ; AE96  0e
 	sjp PRINT_150                   ; AE97  bea781
-	dec x                           ; AE9A  46
+	dec x                           ; AE9A  46           X-Reg back on the cell
 	dec ul                          ; AE9B  62
 	bzr PRT_SPACES_1                ; AE9C  990a
 PRT_SPACES_2:
@@ -2604,83 +3445,101 @@ PRT_SPACES_2:
 
 
 ;------------------------------------------------------------------------------
-; $AE9F - not referenced: UH = 12 or 6 by CSIZE, then MUL8
+; $AE9F - YL := width of UL characters in steps, CSIZE 1 or 2 (not called)
+; 6 steps per character for CSIZE 1, otherwise 12.
+;
+;   Entry parameters: UL = number of characters
+; Modified registers: YL, A, U-Reg, flags
+;   Error conditions: Carry=1: above 255
 ;------------------------------------------------------------------------------
-UNUSED_AE9F:
+UNUSED_CHR_WIDTH:
 	lda (PRNT_CSIZE)                ; AE9F  a579f4
 	dec a                           ; AEA2  df
-	bzs UNUSED_AE9F_1               ; AEA3  8b04
+	bzs UNUSED_CHR_WIDTH_1          ; AEA3  8b04
 	ldi uh,0x0C                     ; AEA5  680c
-	bch UNUSED_AE9F_2               ; AEA7  8e02
-UNUSED_AE9F_1:
+	bch UNUSED_CHR_WIDTH_2          ; AEA7  8e02
+UNUSED_CHR_WIDTH_1:
 	ldi uh,0x06                     ; AEA9  6806
-UNUSED_AE9F_2:
+UNUSED_CHR_WIDTH_2:
 	jmp MUL8                        ; AEAB  baaa5d
 
 
 
 ;------------------------------------------------------------------------------
-; $AEAE - Prints the text of a program line, keywords expanded (VMJ (1C))
+; $AEAE - Prints text of a program line until it ends or the printed line is full
+; Characters are printed as they are, tokens (E0-F1 and a second byte) as keywords, a
+; token without keyword as "~".  A keyword is never split: if it does not fit, the
+; line ends before it.  A space follows each keyword unless the line is full.
+;
+;   Entry parameters: Y-Reg -> text with CR at the end, X-Reg = 7A22 = columns used so
+;                     far, 7A21 = 0, PRNT_LLPARAM = characters per line
+; Modified registers: 7A21 = 08 line full, FF end of the text (08 if the text fills
+;                     the line exactly: the caller looks for the CR itself); Y-Reg ->
+;                     next character, X-Reg = 7A22, A, U-Reg, 7A25, 7A08 ff.
+;                     (keyword), PRNT_TEMPM
+;   Error conditions: 71, 80
 ;------------------------------------------------------------------------------
 PRT_LINE_TEXT:
 	inc x                           ; AEAE  44
 	inc x                           ; AEAF  44
 	inc x                           ; AEB0  44
 	lda yl                          ; AEB1  14
-	sde x                           ; AEB2  43
+	sde x                           ; AEB2  43           7A25 := YL (no effect)
 	dec x                           ; AEB3  46
 	dec x                           ; AEB4  46
+
+; One turn per character or keyword; X-Reg = 7A22.
 PRT_LINE_TEXT_1:
 	lda (y)                         ; AEB5  15
-	cpi a,0x0D                      ; AEB6  b70d
-	bzr PRT_LINE_TEXT_2             ; AEB8  8906
+	cpi a,0x0D                      ; AEB6  b70d         CR?
+	bzr PRT_LINE_TEXT_2             ; AEB8  8906         not the end
 	dec x                           ; AEBA  46
 	ldi a,0xFF                      ; AEBB  b5ff
-	sta (x)                         ; AEBD  0e
+	sta (x)                         ; AEBD  0e           7A21 := FF: end of the text
 	bch PRT_LINE_TEXT_13            ; AEBE  8e95
 PRT_LINE_TEXT_2:
 	lin y                           ; AEC0  55
 	cpi a,0xE0                      ; AEC1  b7e0
-	bcr PRT_LINE_TEXT_3             ; AEC3  8104
+	bcr PRT_LINE_TEXT_3             ; AEC3  8104         below E0: character
 	cpi a,0xF2                      ; AEC5  b7f2
-	bcr PRT_LINE_TEXT_4             ; AEC7  810f
+	bcr PRT_LINE_TEXT_4             ; AEC7  810f         E0-F1: token; F2 and up: character
 PRT_LINE_TEXT_3:
 	lda (x)                         ; AEC9  05
 	inc a                           ; AECA  dd
-	sde x                           ; AECB  43
+	sde x                           ; AECB  43           one column more
 	dec x                           ; AECC  46
 	dec x                           ; AECD  46
 	dec x                           ; AECE  46
-	dec x                           ; AECF  46
-	dec y                           ; AED0  56
-	sjp PRT_CHR_Y                   ; AED1  beae87
+	dec x                           ; AECF  46           X-Reg := 7A1D, the cell of PRINT_150
+	dec y                           ; AED0  56           back to the character
+	sjp PRT_CHR_Y                   ; AED1  beae87       X-Reg := 7A1E
 	inc y                           ; AED4  54
 	inc x                           ; AED5  44
-	bch PRT_LINE_TEXT_14            ; AED6  8e7f
+	bch PRT_LINE_TEXT_14            ; AED6  8e7f         X-Reg = 7A1F
 PRT_LINE_TEXT_4:
-	sta uh                          ; AED8  28
+	sta uh                          ; AED8  28           U-Reg := token
 	lin y                           ; AED9  55
 	sta ul                          ; AEDA  2a
 	psh y                           ; AEDB  fd98
 	psh x                           ; AEDD  fd88
-	ldi yh,0x7A                     ; AEDF  587a
+	ldi yh,0x7A                     ; AEDF  587a         Y-Reg := 7A08, buffer for the name
 	ldi yl,0x08                     ; AEE1  5a08
-	vmj 0x1C                        ; AEE3  cd1c
-	.db 0x02                        ; AEE5  02
+	vmj 0x1C                        ; AEE3  cd1c         (1C) find the token ...
+	.db 0x02                        ; AEE5  02           02: ... and copy its name to (Y)
 	pop x                           ; AEE6  fd0a
-	bzs PRT_LINE_TEXT_5             ; AEE8  8b08
+	bzs PRT_LINE_TEXT_5             ; AEE8  8b08         not found
 	lda yl                          ; AEEA  14
 	sec                             ; AEEB  fb
-	sbi a,0x08                      ; AEEC  b108
-	ldi uh,0x00                     ; AEEE  6800
+	sbi a,0x08                      ; AEEC  b108         length of the name
+	ldi uh,0x00                     ; AEEE  6800         UH = 0: keyword
 	bch PRT_LINE_TEXT_6             ; AEF0  8e04
 PRT_LINE_TEXT_5:
-	ldi a,0x01                      ; AEF2  b501
-	ldi uh,0xFF                     ; AEF4  68ff
+	ldi a,0x01                      ; AEF2  b501         no name: one column
+	ldi uh,0xFF                     ; AEF4  68ff         UH = FF: print "~"
 PRT_LINE_TEXT_6:
 	cpi a,0x0D                      ; AEF6  b70d
 	bcr PRT_LINE_TEXT_7             ; AEF8  8102
-	ldi a,0x0C                      ; AEFA  b50c
+	ldi a,0x0C                      ; AEFA  b50c         at most 12: indent 6 + 12 = CSIZE 2 line
 PRT_LINE_TEXT_7:
 	sta ul                          ; AEFC  2a
 	pop y                           ; AEFD  fd1a
@@ -2688,193 +3547,220 @@ PRT_LINE_TEXT_7:
 	lda (x)                         ; AF00  05
 	adc ul                          ; AF01  22
 	sec                             ; AF02  fb
-	sbc (PRNT_LLPARAM)              ; AF03  a179f5
-	sta (PRNT_TEMPM)                ; AF06  ae79f6
-	bcr PRT_LINE_TEXT_8             ; AF09  810b
-	bzs PRT_LINE_TEXT_8             ; AF0B  8b09
+	sbc (PRNT_LLPARAM)              ; AF03  a179f5       columns + length - line length
+	sta (PRNT_TEMPM)                ; AF06  ae79f6       columns after the keyword - line length
+	bcr PRT_LINE_TEXT_8             ; AF09  810b         fits, room left
+	bzs PRT_LINE_TEXT_8             ; AF0B  8b09         fits exactly
 	dec x                           ; AF0D  46
 	ldi a,0x08                      ; AF0E  b508
-	sde x                           ; AF10  43
+	sde x                           ; AF10  43           7A21 := 08: does not fit, stop here
 	dec y                           ; AF11  56
-	dec y                           ; AF12  56
+	dec y                           ; AF12  56           back to the token
 	dec x                           ; AF13  46
 	bch PRT_LINE_TEXT_14            ; AF14  8e41
 PRT_LINE_TEXT_8:
 	lda (x)                         ; AF16  05
 	rec                             ; AF17  f9
 	adc ul                          ; AF18  22
-	sde x                           ; AF19  43
+	sde x                           ; AF19  43           columns := columns + length
 	dec x                           ; AF1A  46
 	dec x                           ; AF1B  46
 	dec x                           ; AF1C  46
 	dec x                           ; AF1D  46
-	lda uh                          ; AF1E  a4
-	bzs PRT_LINE_TEXT_9             ; AF1F  8b09
-	ldi a,0x7E                      ; AF21  b57e
+	lda uh                          ; AF1E  a4           X-Reg = 7A1D
+	bzs PRT_LINE_TEXT_9             ; AF1F  8b09         a keyword
+	ldi a,0x7E                      ; AF21  b57e         "~": unknown token
 	sta (x)                         ; AF23  0e
 	sjp PRINT_150                   ; AF24  bea781
 	dec x                           ; AF27  46
 	bch PRT_LINE_TEXT_11            ; AF28  8e18
 PRT_LINE_TEXT_9:
 	psh y                           ; AF2A  fd98
-	ldi yh,0x7A                     ; AF2C  587a
+	ldi yh,0x7A                     ; AF2C  587a         the name
 	ldi yl,0x08                     ; AF2E  5a08
 PRT_LINE_TEXT_10:
 	sjp PRT_CHR_Y                   ; AF30  beae87
 	dec x                           ; AF33  46
 	inc y                           ; AF34  54
 	inc uh                          ; AF35  fd60
-	lda uh                          ; AF37  a4
+	lda uh                          ; AF37  a4           UH counts the characters printed
 	cpa ul                          ; AF38  26
 	bzr PRT_LINE_TEXT_10            ; AF39  990b
 	pop y                           ; AF3B  fd1a
 	lda (PRNT_TEMPM)                ; AF3D  a579f6
-	bzr PRT_LINE_TEXT_12            ; AF40  8904
+	bzr PRT_LINE_TEXT_12            ; AF40  8904         room left: a space behind it
 PRT_LINE_TEXT_11:
-	inc x                           ; AF42  44
+	inc x                           ; AF42  44           X-Reg := 7A1F
 	inc x                           ; AF43  44
 	bch PRT_LINE_TEXT_14            ; AF44  8e11
 PRT_LINE_TEXT_12:
 	ldi a,0x20                      ; AF46  b520
 	sta (x)                         ; AF48  0e
-	sjp PRINT_150                   ; AF49  bea781
+	sjp PRINT_150                   ; AF49  bea781       space behind the keyword
 	dec x                           ; AF4C  46
 	inc x                           ; AF4D  44
 	inc x                           ; AF4E  44
 	inc x                           ; AF4F  44
 	inc x                           ; AF50  44
-	inc x                           ; AF51  44
+	inc x                           ; AF51  44           X-Reg := 7A22
 	lda (x)                         ; AF52  05
 	inc a                           ; AF53  dd
-	sde x                           ; AF54  43
+	sde x                           ; AF54  43           one column more for the space
 PRT_LINE_TEXT_13:
 	dec x                           ; AF55  46
 	dec x                           ; AF56  46
+
+; Line full?  X-Reg = 7A1F on every way here.
 PRT_LINE_TEXT_14:
 	inc x                           ; AF57  44
 	inc x                           ; AF58  44
-	inc x                           ; AF59  44
+	inc x                           ; AF59  44           X-Reg := 7A22
 	lde x                           ; AF5A  47
 	sta ul                          ; AF5B  2a
 	lda (PRNT_LLPARAM)              ; AF5C  a579f5
 	cpa ul                          ; AF5F  26
-	bzs PRT_LINE_TEXT_15            ; AF60  8b0d
+	bzs PRT_LINE_TEXT_15            ; AF60  8b0d         all columns used: line full
 	lin x                           ; AF62  45
-	bzs PRT_LINE_TEXT_1             ; AF63  9bb0
+	bzs PRT_LINE_TEXT_1             ; AF63  9bb0         7A21 = 0: go on
 	dec x                           ; AF65  46
 	lda (x)                         ; AF66  05
 	cpi a,0x08                      ; AF67  b708
-	bzs PRT_LINE_TEXT_15            ; AF69  8b04
-	ldi a,0xFF                      ; AF6B  b5ff
+	bzs PRT_LINE_TEXT_15            ; AF69  8b04         a keyword did not fit
+	ldi a,0xFF                      ; AF6B  b5ff         end of the text
 	bch PRT_LINE_TEXT_16            ; AF6D  8e02
 PRT_LINE_TEXT_15:
-	ldi a,0x08                      ; AF6F  b508
+	ldi a,0x08                      ; AF6F  b508         line full
 PRT_LINE_TEXT_16:
-	sin x                           ; AF71  41
+	sin x                           ; AF71  41           result in 7A21
 	rtn                             ; AF72  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $AF73 - Stores the user counters (79E0-79E3) at X, downwards
+; $AF73 - Stores the pen position (user counters) as a point of the LINE list
+;   Entry parameters: X-Reg -> last byte of the point
+; Modified registers: (X-3) to (X) = Y high, Y low, X high, X low; X-Reg := X-Reg - 4,
+;                     A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 USERCTR_2X:
-	lda (USER_CTRX_L)               ; AF73  a579e1
+	lda (USER_CTRX_L)               ; AF73  a579e1       X of the pen
 	sde x                           ; AF76  43
 	lda (USER_CTRX_H)               ; AF77  a579e0
 	sde x                           ; AF7A  43
-	lda (USER_CTRY_L)               ; AF7B  a579e3
+	lda (USER_CTRY_L)               ; AF7B  a579e3       Y of the pen
 	sde x                           ; AF7E  43
 	lda (USER_CTRY_H)               ; AF7F  a579e2
 	sde x                           ; AF82  43
 	rtn                             ; AF83  9a
-SUB_AF84:
+
+
+
+;------------------------------------------------------------------------------
+; $AF84 - Takes over a point of LINE or RLINE: makes it absolute and checks its range
+; RLINE (7B85 not 0): the coordinates are relative to the point before, which is 4
+; bytes higher and already absolute.  For the first point that is the pen position,
+; stored at 7BAA-7BAD.  Y-Reg is saved in 7BAE for the error exit.
+;
+;   Entry parameters: X-Reg -> Y high of the point (Y high, Y low, X high, X low);
+;                     Y-Reg = program pointer
+; Modified registers: the point, 7BAE/7BAF := Y-Reg, A, UH, UL; X-Reg, Y-Reg kept
+;   Error conditions: 70 (outside -2048..2047)
+;------------------------------------------------------------------------------
+CHK_LINE_POINT:
 	psh x                           ; AF84  fd88
 	inc x                           ; AF86  44
 	lda (0x7B85)                    ; AF87  a57b85
-	bzs SUB_AF84_1                  ; AF8A  8b18
+	bzs CHK_LINE_POINT_1            ; AF8A  8b18         LINE: coordinates are absolute
 	stx u                           ; AF8C  fd6a
 	inc u                           ; AF8E  64
 	inc u                           ; AF8F  64
 	inc u                           ; AF90  64
-	inc u                           ; AF91  64
+	inc u                           ; AF91  64           U-Reg -> Y low of the point before
 	rec                             ; AF92  f9
 	lde u                           ; AF93  67
 	adc (x)                         ; AF94  03
 	sde x                           ; AF95  43
 	lin u                           ; AF96  65
 	adc (x)                         ; AF97  03
-	sin x                           ; AF98  41
+	sin x                           ; AF98  41           Y := Y + Y of the point before
 	inc x                           ; AF99  44
-	inc x                           ; AF9A  44
+	inc x                           ; AF9A  44           X-Reg -> X low
 	inc u                           ; AF9B  64
-	inc u                           ; AF9C  64
+	inc u                           ; AF9C  64           U-Reg -> X low of the point before
 	rec                             ; AF9D  f9
 	lde u                           ; AF9E  67
 	adc (x)                         ; AF9F  03
 	sde x                           ; AFA0  43
 	lin u                           ; AFA1  65
 	adc (x)                         ; AFA2  03
-	sin x                           ; AFA3  41
-SUB_AF84_1:
+	sin x                           ; AFA3  41           X := X + X of the point before
+CHK_LINE_POINT_1:
 	pop x                           ; AFA4  fd0a
-	dec x                           ; AFA6  46
+	dec x                           ; AFA6  46           no effect with the next one
 	inc x                           ; AFA7  44
 	psh y                           ; AFA8  fd98
-	sjp SAVE_Y                      ; AFAA  beb11a
+	sjp SAVE_Y                      ; AFAA  beb11a       program pointer for the error exit
 	stx y                           ; AFAD  fd5a
-	sjp CHK_RANGE                   ; AFAF  bea4b8
-	sjp CHK_RANGE                   ; AFB2  bea4b8
+	sjp CHK_RANGE                   ; AFAF  bea4b8       Y in range?
+	sjp CHK_RANGE                   ; AFB2  bea4b8       X in range?
 	pop y                           ; AFB5  fd1a
 	rtn                             ; AFB7  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $AFB8 - (Y) = BCD digit UL of the mantissa of AR-X
+; $AFB8 - Fetches a digit of the mantissa of AR-X as an ASCII character
+;   Entry parameters: UL = number of the digit, 0 = first (high digit of 7A02);
+;                     Y-Reg -> destination
+; Modified registers: (Y) = "0".."9", A, UH, flags; X-Reg, Y-Reg, UL, AR-X kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 ARX_DIGIT:
 	psh x                           ; AFB8  fd88
 	ldi xh,0x7A                     ; AFBA  487a
 	ldi xl,0x02                     ; AFBC  4a02
 	lda ul                          ; AFBE  24
-	shr                             ; AFBF  d5
+	shr                             ; AFBF  d5           two digits per byte, b0 -> Carry
 	rec                             ; AFC0  f9
 	adc xl                          ; AFC1  02
-	sta xl                          ; AFC2  0a
+	sta xl                          ; AFC2  0a           X-Reg := 7A02 + UL / 2
 	lda (x)                         ; AFC3  05
-	sta uh                          ; AFC4  28
+	sta uh                          ; AFC4  28           keep the byte: DRR and DRL change it
 	lda ul                          ; AFC5  24
 	shr                             ; AFC6  d5
-	bcs ARX_DIGIT_1                 ; AFC7  8306
+	bcs ARX_DIGIT_1                 ; AFC7  8306         odd: low digit
 	ldi a,0x03                      ; AFC9  b503
-	drr (x)                         ; AFCB  d3
+	drr (x)                         ; AFCB  d3           (X) := 3 and the high digit
 	lda (x)                         ; AFCC  05
 	bch ARX_DIGIT_2                 ; AFCD  8e05
 ARX_DIGIT_1:
 	ldi a,0x30                      ; AFCF  b530
-	drl (x)                         ; AFD1  d7
+	drl (x)                         ; AFD1  d7           (X) := low digit and 3
 	lda (x)                         ; AFD2  05
-	aex                             ; AFD3  f1
+	aex                             ; AFD3  f1           swapped: 3 and the low digit
 ARX_DIGIT_2:
 	sta (y)                         ; AFD4  1e
 	lda uh                          ; AFD5  a4
-	sta (x)                         ; AFD6  0e
+	sta (x)                         ; AFD6  0e           restore the mantissa byte
 	pop x                           ; AFD7  fd0a
 	rtn                             ; AFD9  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $AFDA - (Y) = sign character: '-' if AR-X is negative, else '+' or space (USING flag 7BAA bit 5)
+; $AFDA - Sign character of AR-X
+;   Entry parameters: AR-X, 7BAA b5 = 1: "+" wanted (USING); Y-Reg -> destination
+; Modified registers: (Y) = "-", "+" or space, A, Z
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 SIGN_CHR:
 	ldi a,0x2D                      ; AFDA  b52d
-	bii (0x7A01),0x80               ; AFDC  ed7a0180
-	bzr SIGN_CHR_1                  ; AFE0  890a
+	bii (0x7A01),0x80               ; AFDC  ed7a0180     sign of the mantissa
+	bzr SIGN_CHR_1                  ; AFE0  890a         negative: "-"
 	ldi a,0x20                      ; AFE2  b520
 	bii (0x7BAA),0x20               ; AFE4  ed7baa20
-	bzs SIGN_CHR_1                  ; AFE8  8b02
+	bzs SIGN_CHR_1                  ; AFE8  8b02         USING without "+": space
 	ldi a,0x2B                      ; AFEA  b52b
 SIGN_CHR_1:
 	sta (y)                         ; AFEC  1e
@@ -2883,152 +3769,200 @@ SIGN_CHR_1:
 
 
 ;------------------------------------------------------------------------------
-; $AFEE - Moves Y back over trailing '0's and a '.'
+; $AFEE - Goes back over the trailing zeros of a number and over its decimal point
+;   Entry parameters: Y-Reg -> behind the last digit; the number has a decimal point
+;                     or another character to stop at
+; Modified registers: Y-Reg -> last character that counts, A, flags
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 STRIP_ZEROS:
 	dec y                           ; AFEE  56
 	lda (y)                         ; AFEF  15
-	cpi a,0x30                      ; AFF0  b730
+	cpi a,0x30                      ; AFF0  b730         "0"?
 	bzs STRIP_ZEROS                 ; AFF2  9b06
-	cpi a,0x2E                      ; AFF4  b72e
-	bzr STRIP_ZEROS_1               ; AFF6  8901
-	dec y                           ; AFF8  56
+	cpi a,0x2E                      ; AFF4  b72e         "."?
+	bzr STRIP_ZEROS_1               ; AFF6  8901         no: any other character stays
+	dec y                           ; AFF8  56           "." goes, too
 STRIP_ZEROS_1:
 	rtn                             ; AFF9  9a
-	.db 0xFA, 0x11, 0x79, 0x41, 0x49, 0x59 ; AFFA
+	.db 0xFA, 0x11, 0x79, 0x41, 0x49, 0x59 ; AFFA               not referenced
 
 
 
 ;------------------------------------------------------------------------------
-; $B000 - Keyword table 02 "MGP" (plotter): the standard keyword-module header (see
-; notes/CE-150-Disassembly.md): +00 55H, +01 table number, +02 name, +0A power-on code,
-; +0D INPUT#, +10 PRINT#, +13 interrupt, +1D TRACE vector, +20 index A-Z, +54 keywords
+; $B000 - Module header of the plotter: keyword table 02 "MGP"
+; The system ROM finds it by the 55H marker in pages B000, A800 ... (BE), (BC) and
+; jumps to fixed offsets; layout as at C000 in the system ROM:
+;   +00 marker 55H      +0D INPUT #-n      +1D TRACE vector and flags
+;   +01 table number n  +10 PRINT #-n      +20 index by first letter
+;   +02 name, 8 bytes   +13 interrupt      +54 keywords
+;   +0A power-on code
 ;------------------------------------------------------------------------------
 B_TBL_B000:
-	.db 0x55                        ; B000  55           Marker that BASIC Table follows
-	.db 0x02                        ; B001  02           Table number
-	.db 0x4D, 0x47, 0x50, 0x0D, 0x00, 0x00, 0x00, 0x00 ; B002               Table name
+	.db 0x55                        ; B000  55           ROM marker
+	.db 0x02                        ; B001  02           table number 2
+	.db 0x4D, 0x47, 0x50, 0x0D, 0x00, 0x00, 0x00, 0x00 ; B002               "MGP", CR
 
 
 
 ;------------------------------------------------------------------------------
-; $B00A - Power-on code of this table, called by the system ROM (RESET_19 E10B)
+; $B00A - Power-on entry (header +0A), jumped to by RESET_19 (E10B) of the system ROM
+;   Entry parameters: as INIT_150
+; Modified registers: as INIT_150
+;   Error conditions: None (CHECK 6, see INIT_150)
 ;------------------------------------------------------------------------------
 B_TBL_B000_INIT:
 	jmp INIT_150                    ; B00A  baa54b
-	.db 0x81, 0x4A, 0x52, 0xF4, 0x14, 0x72 ; B00D
+	.db 0x81, 0x4A, 0x52, 0xF4, 0x14, 0x72 ; B00D               no INPUT #-2 / PRINT #-2: runs into B013
 
 
 
 ;------------------------------------------------------------------------------
-; $B013 - Interrupt vector of this table: the system ROM's interrupt handler (E1B5) jumps to
-; page + 13H of each x000H page that holds a table (B000H, A000H, 9000H, 8000H)
+; $B013 - Interrupt entry (header +13), jumped to by ISR_HANDLER (E1B5) of the system ROM
+; Only the headers at B000, A000, 9000 and 8000 are asked.
+; *** INPUT #-2 and PRINT #-2 end up here, too: the system ROM finds table 02 and jumps
+; to B00D or B010 without asking whether there is an entry.  Executed, the bytes are
+; BCR B059 (not taken, C = 1), DEC YL, and from B010 on VEJ (F4) with the address 1472.
+;
+;   Entry parameters: None
+; Modified registers: as ISR_150
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 B_TBL_B000_ISR:
 	jmp ISR_150                     ; B013  baa68a
-	.db 0x14, 0x73, 0x79, 0x49, 0x53, 0x73, 0x79 ; B016
+	.db 0x14, 0x73, 0x79, 0x49, 0x53, 0x73, 0x79 ; B016               not used
 
 
 
 ;------------------------------------------------------------------------------
-; $B01D - TRACE vector of this table (as TRACE_VEC C01D in the system ROM)
+; $B01D - Trace vector (header +1D)
+; TRACE (3E) of the system ROM calls it through PV_BANK_2, which reads address and
+; flags byte.  It prints typed calculations and their results if the PRINT switch is
+; at P.
 ;------------------------------------------------------------------------------
 B_TBL_B000_TRACE:
-	.dw TRACE_150                   ; B01D  b3dc
-	.db 0xFF                        ; B01F  ff
-B_TBL_B000_A_KW:
-	.dw 0x0000                      ; B020  0000
-	.dw 0x0000                      ; B022  0000
-	.dw 0xB056                      ; B024  b056
-	.dw 0x0000                      ; B026  0000
-	.dw 0x0000                      ; B028  0000
-	.dw 0x0000                      ; B02A  0000
-	.dw 0xB06A                      ; B02C  b06a
-	.dw 0x0000                      ; B02E  0000
-	.dw 0x0000                      ; B030  0000
-	.dw 0x0000                      ; B032  0000
-	.dw 0x0000                      ; B034  0000
-	.dw 0xB081                      ; B036  b081
-	.dw 0x0000                      ; B038  0000
-	.dw 0x0000                      ; B03A  0000
-	.dw 0x0000                      ; B03C  0000
-	.dw 0x0000                      ; B03E  0000
-	.dw 0x0000                      ; B040  0000
-	.dw 0xB0B2                      ; B042  b0b2
-	.dw 0xB0C7                      ; B044  b0c7
-	.dw 0xB0D1                      ; B046  b0d1
-	.dw 0x0000                      ; B048  0000
-	.dw 0x0000                      ; B04A  0000
-	.dw 0x0000                      ; B04C  0000
-	.dw 0x0000                      ; B04E  0000
-	.dw 0x0000                      ; B050  0000
-	.dw 0x0000                      ; B052  0000
-B_TBL_B000_CMD_LST:
-	.db 0xD5                        ; B054  d5
-	.db "COLOR"
-	.dw 0xF0B5, COLOR
-	.db 0xE5                        ; B05E  e5
-	.db "CSIZE"
-	.dw 0xE680, CSIZE
-	.db 0xF5                        ; B068  f5
-	.db "GRAPH"
-	.dw 0xE681, GRAPH
-	.db 0xE8                        ; B072  e8
-	.db "GLCURSOR"
-	.dw 0xE682, GLCURSOR
-	.db 0xF7                        ; B07F  f7
-	.db "LCURSOR"
-	.dw 0xE683, LCURSOR
-	.db 0xE2                        ; B08B  e2
-	.db "LF"
-	.dw 0xF0B6, LF
-	.db 0xE4                        ; B092  e4
-	.db "LINE"
-	.dw 0xF0B7, LINE
-	.db 0xE5                        ; B09B  e5
-	.db "LLIST"
-	.dw 0xF0B8, LLIST_150
-	.db 0xE6                        ; B0A5  e6
-	.db "LPRINT"
-	.dw 0xF0B9, LPRINT_150
-	.db 0xF5                        ; B0B0  f5
-	.db "RLINE"
-	.dw 0xF0BA, RLINE
-	.db 0xE6                        ; B0BA  e6
-	.db "ROTATE"
-	.dw 0xE685, ROTATE
-	.db 0xF5                        ; B0C5  f5
-	.db "SORGN"
-	.dw 0xE684, SORGN
-	.db 0xF3                        ; B0CF  f3
-	.db "TAB"
-	.dw 0xF0BB, LCURSOR
-	.db 0xE4                        ; B0D7  e4
-	.db "TEST"
-	.dw 0xF0BC, TEST
-	.db 0xE4                        ; B0E0  e4
-	.db "TEXT"
-	.dw 0xE686, TEXT
-	.db 0xF0, 0x38                  ; B0E9  f038
+	.dw TRACE_150                   ; B01D  b3dc         TRACE_150
+	.db 0xFF                        ; B01F  ff           flags: b6 set = call without argument check
 
 
 
 ;------------------------------------------------------------------------------
-; $B0EB - ERROR 78 if the printer is disabled; else mask 01H and SAVE_Y
+; $B020 - Index of the keyword table: one address per first letter, A to Z
+; It points to the 2nd letter of the first keyword with that letter; 0000H = none.
+;------------------------------------------------------------------------------
+B_TBL_B000_A_KW:
+	.dw 0x0000                      ; B020  0000         A
+	.dw 0x0000                      ; B022  0000         B
+	.dw 0xB056                      ; B024  b056         C: COLOR
+	.dw 0x0000                      ; B026  0000         D
+	.dw 0x0000                      ; B028  0000         E
+	.dw 0x0000                      ; B02A  0000         F
+	.dw 0xB06A                      ; B02C  b06a         G: GRAPH
+	.dw 0x0000                      ; B02E  0000         H
+	.dw 0x0000                      ; B030  0000         I
+	.dw 0x0000                      ; B032  0000         J
+	.dw 0x0000                      ; B034  0000         K
+	.dw 0xB081                      ; B036  b081         L: LCURSOR
+	.dw 0x0000                      ; B038  0000         M
+	.dw 0x0000                      ; B03A  0000         N
+	.dw 0x0000                      ; B03C  0000         O
+	.dw 0x0000                      ; B03E  0000         P
+	.dw 0x0000                      ; B040  0000         Q
+	.dw 0xB0B2                      ; B042  b0b2         R: RLINE
+	.dw 0xB0C7                      ; B044  b0c7         S: SORGN
+	.dw 0xB0D1                      ; B046  b0d1         T: TAB
+	.dw 0x0000                      ; B048  0000         U
+	.dw 0x0000                      ; B04A  0000         V
+	.dw 0x0000                      ; B04C  0000         W
+	.dw 0x0000                      ; B04E  0000         X
+	.dw 0x0000                      ; B050  0000         Y
+	.dw 0x0000                      ; B052  0000         Z
+
+
+
+;------------------------------------------------------------------------------
+; $B054 - Keyword table of the plotter
+; Entry: control byte, name, token, address; format at C054 in the system ROM.  The
+; attributes b6 b5 of a control byte belong to the keyword before it: all are 11, i.e.
+; statements for programs and typed lines.  TAB is the same routine as LCURSOR.
+;------------------------------------------------------------------------------
+B_TBL_B000_CMD_LST:
+	.db 0xD5                        ; B054  d5           pen color
+	.db "COLOR"
+	.dw 0xF0B5, COLOR
+	.db 0xE5                        ; B05E  e5           character size
+	.db "CSIZE"
+	.dw 0xE680, CSIZE
+	.db 0xF5                        ; B068  f5           GRAPH mode
+	.db "GRAPH"
+	.dw 0xE681, GRAPH
+	.db 0xE8                        ; B072  e8           pen to a point
+	.db "GLCURSOR"
+	.dw 0xE682, GLCURSOR
+	.db 0xF7                        ; B07F  f7           pen to a column
+	.db "LCURSOR"
+	.dw 0xE683, LCURSOR
+	.db 0xE2                        ; B08B  e2           paper feed
+	.db "LF"
+	.dw 0xF0B6, LF
+	.db 0xE4                        ; B092  e4           line in absolute coordinates
+	.db "LINE"
+	.dw 0xF0B7, LINE
+	.db 0xE5                        ; B09B  e5           program listing
+	.db "LLIST"
+	.dw 0xF0B8, LLIST_150
+	.db 0xE6                        ; B0A5  e6           output of values
+	.db "LPRINT"
+	.dw 0xF0B9, LPRINT_150
+	.db 0xF5                        ; B0B0  f5           line in relative coordinates
+	.db "RLINE"
+	.dw 0xF0BA, RLINE
+	.db 0xE6                        ; B0BA  e6           writing direction
+	.db "ROTATE"
+	.dw 0xE685, ROTATE
+	.db 0xF5                        ; B0C5  f5           pen position becomes the origin
+	.db "SORGN"
+	.dw 0xE684, SORGN
+	.db 0xF3                        ; B0CF  f3           as LCURSOR
+	.db "TAB"
+	.dw 0xF0BB, LCURSOR
+	.db 0xE4                        ; B0D7  e4           test pattern: four squares
+	.db "TEST"
+	.dw 0xF0BC, TEST
+	.db 0xE4                        ; B0E0  e4           TEXT mode
+	.db "TEXT"
+	.dw 0xE686, TEXT
+	.db 0xF0, 0x38                  ; B0E9  f038         end: attributes of TEXT; B0EA not used
+
+
+
+;------------------------------------------------------------------------------
+; $B0EB - Prepares the plotter for a command: ERROR 78 if it is disabled
+; For the time of the command the PAPER FEED key is off, and the program pointer is
+; kept for the error and BREAK exits (RESTORE_Y).  MOTOFF allows the key again.
+;
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: 7BAE/7BAF := Y-Reg, A
+;   Error conditions: ERROR 78: pens being changed or low battery (PRNT_DISABLE)
 ;------------------------------------------------------------------------------
 PRT_READY:
 	lda (PRNT_DISABLE)              ; B0EB  a579f1
-	bzr PRT_READY_1                 ; B0EE  8906
-	sjp LH5810_MSK1                 ; B0F0  bea306
+	bzr PRT_READY_1                 ; B0EE  8906         disabled
+	sjp LH5810_MSK1                 ; B0F0  bea306       PAPER FEED key off
 	jmp SAVE_Y                      ; B0F3  bab11a
 PRT_READY_1:
-	ldi uh,0x4E                     ; B0F6  684e
+	ldi uh,0x4E                     ; B0F6  684e         ERROR 78
 	vej 0xE0                        ; B0F8  e0
 
 
 
 ;------------------------------------------------------------------------------
-; $B0F9 - PRT_READY, then GRAPH_ONLY
+; $B0F9 - Prepares the plotter for a command of GRAPH mode
+; PRT_READY, then falls into GRAPH_ONLY.
+;
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: 7BAE/7BAF := Y-Reg, A
+;   Error conditions: ERROR 78, ERROR 73 (TEXT mode)
 ;------------------------------------------------------------------------------
 GRAPH_READY:
 	sjp PRT_READY                   ; B0F9  beb0eb
@@ -3036,36 +3970,47 @@ GRAPH_READY:
 
 
 ;------------------------------------------------------------------------------
-; $B0FC - ERROR 73 unless in GRAPH mode
+; $B0FC - Raises ERROR 73 unless the plotter is in GRAPH mode
+;   Entry parameters: None
+; Modified registers: A = PRNT_MODE
+;   Error conditions: ERROR 73 (TEXT mode)
 ;------------------------------------------------------------------------------
 GRAPH_ONLY:
 	lda (PRNT_MODE)                 ; B0FC  a579f0
-	bzs TEXT_READY_1                ; B0FF  8b06
+	bzs TEXT_READY_1                ; B0FF  8b06         00 = TEXT: ERROR 73
 	rtn                             ; B101  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $B102 - ERROR 73 unless in TEXT mode, then PRT_READY
+; $B102 - Prepares the plotter for a command of TEXT mode
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: 7BAE/7BAF := Y-Reg, A
+;   Error conditions: ERROR 73 (GRAPH mode), ERROR 78
 ;------------------------------------------------------------------------------
 TEXT_READY:
 	lda (PRNT_MODE)                 ; B102  a579f0
 	bzs PRT_READY                   ; B105  9b1c
 TEXT_READY_1:
-	sjp LH5810_MSK3                 ; B107  bea30a
-	ldi uh,0x49                     ; B10A  6849
+	sjp LH5810_MSK3                 ; B107  bea30a       PAPER FEED key on again
+	ldi uh,0x49                     ; B10A  6849         ERROR 73: wrong mode
 	vej 0xE0                        ; B10C  e0
 
 
 
 ;------------------------------------------------------------------------------
-; $B10D - Evaluates an integer expression into U (VEJ (DE), VEJ (D0)); C = 1 on error
+; $B10D - Evaluates a numeric argument 0-25
+;   Entry parameters: Y-Reg -> expression
+; Modified registers: C = 0: U-Reg = value, A = UL, Y-Reg -> behind the expression;
+;                     C = 1: error; X-Reg, AR-X, AR-Y
+;   Error conditions: C = 1, UH = error: 17 (string), 19 (below 0, above 25) or that
+;                     of the expression
 ;------------------------------------------------------------------------------
 GET_ARG:
-	vej 0xDE                        ; B10D  de
+	vej 0xDE                        ; B10D  de           (DE) expression -> AR-X
 	.db GET_ARG_1-$-1               ; B10E  05
-	vej 0xD0                        ; B10F  d0
-	.db 0x10                        ; B110  10
+	vej 0xD0                        ; B10F  d0           (D0) AR-X -> U-Reg
+	.db 0x10                        ; B110  10           range 0-25
 	.db GET_ARG_1-$-1               ; B111  02
 	rec                             ; B112  f9
 	rtn                             ; B113  9a
@@ -3076,7 +4021,12 @@ GET_ARG_1:
 
 
 ;------------------------------------------------------------------------------
-; $B116 - X = 7B7FH, then SAVE_Y
+; $B116 - X-Reg := 7B7F, the plotter's work area, and saves Y-Reg (SAVE_Y)
+; The work area (parameter blocks of MOTDRV etc.) grows down from 7B7F.
+;
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: X-Reg = 7B7F, 7BAE/7BAF := Y-Reg, A = YL
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 SAVE_Y_7B7F:
 	ldi xh,0x7B                     ; B116  487b
@@ -3085,7 +4035,12 @@ SAVE_Y_7B7F:
 
 
 ;------------------------------------------------------------------------------
-; $B11A - Saves Y in 7BAE / 7BAF (RESTORE_Y reads it back)
+; $B11A - Keeps the program pointer for the error and BREAK exits
+; RESTORE_Y reads it back.
+;
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: 7BAE/7BAF := Y-Reg, A = YL
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 SAVE_Y:
 	lda yh                          ; B11A  94
@@ -3097,14 +4052,20 @@ SAVE_Y:
 
 
 ;------------------------------------------------------------------------------
-; $B123 - Evaluates a 16-bit coordinate and stores it at X, downwards
+; $B123 - Evaluates a coordinate and stores it downwards from X
+;   Entry parameters: Y-Reg -> expression, X-Reg -> cell of the low byte
+; Modified registers: (X-1), (X) = value, high byte first, two's complement;
+;                     X-Reg := X-Reg - 2, Y-Reg -> behind the expression, U-Reg =
+;                     value, A, AR-X, AR-Y
+;   Error conditions: 17, 19 (outside -32768..32767), errors of the expression: to
+;                     GLCURSOR_4, no return
 ;------------------------------------------------------------------------------
 GET_COORD:
 	psh x                           ; B123  fd88
-	vej 0xDE                        ; B125  de
+	vej 0xDE                        ; B125  de           (DE) expression -> AR-X
 	.db GLCURSOR_4-$-1              ; B126  87
-	vej 0xD0                        ; B127  d0
-	.db 0x04                        ; B128  04
+	vej 0xD0                        ; B127  d0           (D0) AR-X -> U-Reg
+	.db 0x04                        ; B128  04           range -32768..32767
 	.db GLCURSOR_4-$-1              ; B129  84
 	pop x                           ; B12A  fd0a
 	lda ul                          ; B12C  24
@@ -3116,10 +4077,16 @@ GET_COORD:
 
 
 ;------------------------------------------------------------------------------
-; $B131 - Expects '(' and X, Y: stored at 7B7F
+; $B131 - Evaluates "(x, y" for GLCURSOR
+; The caller has to expect the ")".
+;
+;   Entry parameters: Y-Reg -> "("
+; Modified registers: 7B7C-7B7F = y high, y low, x high, x low; X-Reg = 7B7C; else
+;                     as GET_COORD
+;   Error conditions: 1, errors of GET_COORD: no return
 ;------------------------------------------------------------------------------
 GET_XY_PAREN:
-	vej 0xC2                        ; B131  c2
+	vej 0xC2                        ; B131  c2           (C2) "(" ?  no: ERROR 1
 	.db 0x28                        ; B132  28
 	.db GLCURSOR_3-$-1              ; B133  78
 	ldi xh,0x7B                     ; B134  487b
@@ -3128,27 +4095,38 @@ GET_XY_PAREN:
 
 
 ;------------------------------------------------------------------------------
-; $B138 - X, Y coordinates (two GET_COORD separated by ',')
+; $B138 - Evaluates "x, y" and stores the point downwards from X
+; Result in memory, from X-3 to X: y high, y low, x high, x low.
+;
+;   Entry parameters: Y-Reg -> first expression, X-Reg -> cell for x low
+; Modified registers: X-Reg := X-Reg - 3 (-> y high), else as GET_COORD
+;   Error conditions: 1, errors of GET_COORD: no return
 ;------------------------------------------------------------------------------
 GET_XY:
-	sjp GET_COORD                   ; B138  beb123
+	sjp GET_COORD                   ; B138  beb123       x
 	psh x                           ; B13B  fd88
-	vej 0xC2                        ; B13D  c2
+	vej 0xC2                        ; B13D  c2           (C2) "," ?  no: ERROR 1
 	.db 0x2C                        ; B13E  2c
 	.db GLCURSOR_3-$-1              ; B13F  6c
 	pop x                           ; B140  fd0a
-	sjp GET_COORD                   ; B142  beb123
-	inc x                           ; B145  44
+	sjp GET_COORD                   ; B142  beb123       y
+	inc x                           ; B145  44           -> y high
 	rtn                             ; B146  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $B147 - Coordinates with an optional '('
+; $B147 - Evaluates "(x, y" for LINE, with the first character already in U-Reg
+; The caller has to expect the ")".
+;
+;   Entry parameters: U-Reg = character that must be "(", Y-Reg behind it; X-Reg ->
+;                     cell for x low
+; Modified registers: as GET_XY, but X-Reg := X-Reg - 4 (cell for the next point)
+;   Error conditions: 1, errors of GET_COORD: no return
 ;------------------------------------------------------------------------------
-GET_XY_OPT:
+GET_XY_PAREN_U:
 	psh x                           ; B147  fd88
-	vej 0xC4                        ; B149  c4
+	vej 0xC4                        ; B149  c4           (C4) "(" in U-Reg?  no: ERROR 1
 	.db 0x28                        ; B14A  28
 	.db GLCURSOR_3-$-1              ; B14B  60
 	pop x                           ; B14C  fd0a
@@ -3159,512 +4137,630 @@ GET_XY_OPT:
 
 
 ;------------------------------------------------------------------------------
-; $B153 - CE-150 SORGN
+; $B153 - Basic command SORGN: the pen position becomes the origin
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: user counters := 0; does not return
+;   Error conditions: 73
 ;------------------------------------------------------------------------------
 SORGN:
 	sjp GRAPH_ONLY                  ; B153  beb0fc
-	sjp SORGN_CLR                   ; B156  beac97
-	vej 0xE2                        ; B159  e2
+	sjp SORGN_CLR                   ; B156  beac97       user counters := 0
+	vej 0xE2                        ; B159  e2           (E2) next statement
 
 
 
 ;------------------------------------------------------------------------------
-; $B15A - CE-150 ROTATE
+; $B15A - Basic command ROTATE n: writing direction in GRAPH mode
+;   Entry parameters: Y-Reg -> expression
+; Modified registers: PRNT_ROTATE := n (0-3); does not return
+;   Error conditions: 73, 17, 19, errors of the expression
 ;------------------------------------------------------------------------------
 ROTATE:
 	sjp GRAPH_ONLY                  ; B15A  beb0fc
 	sjp GET_ARG                     ; B15D  beb10d
-	vcs 0xE0                        ; B160  c3e0
+	vcs 0xE0                        ; B160  c3e0         (E0) error from UH
 	cpi ul,0x04                     ; B162  6e04
-	bcs CSIZE_1                     ; B164  8327
+	bcs CSIZE_1                     ; B164  8327         above 3: ERROR 19
 	sta (PRNT_ROTATE)               ; B166  ae79f2
-	vej 0xE2                        ; B169  e2
+	vej 0xE2                        ; B169  e2           (E2) next statement
 
 
 
 ;------------------------------------------------------------------------------
-; $B16A - CE-150 COLOR
+; $B16A - Basic command COLOR n: turns pen n to the front
+;   Entry parameters: Y-Reg -> expression
+; Modified registers: PRNT_COLOR := n (0-3); does not return
+;   Error conditions: 17, 19, 78, 79, 80, errors of the expression
 ;------------------------------------------------------------------------------
 COLOR:
 	sjp GET_ARG                     ; B16A  beb10d
-	vcs 0xE0                        ; B16D  c3e0
+	vcs 0xE0                        ; B16D  c3e0         (E0) error from UH
 	cpi a,0x04                      ; B16F  b704
-	bcs CSIZE_1                     ; B171  831a
+	bcs CSIZE_1                     ; B171  831a         above 3: ERROR 19
 	sjp PRT_READY                   ; B173  beb0eb
 	sjp SAVE_Y_7B7F                 ; B176  beb116
 	psh y                           ; B179  fd98
-	sjp COLDES                      ; B17B  bea519
+	sjp COLDES                      ; B17B  bea519       UL = n; returns at once if n is in front
 	bch GLCURSOR_1                  ; B17E  8e26
 
 
 
 ;------------------------------------------------------------------------------
-; $B180 - CE-150 CSIZE
+; $B180 - Basic command CSIZE n: character size
+; *** n = 0 is accepted, although the manual gives 1-9.  The step loops that count
+; CSIZE then run 256 times: for a line feed (YFEED) and each unit of a stroke (A7DC).
+;
+;   Entry parameters: Y-Reg -> expression
+; Modified registers: PRNT_CSIZE := n (0-9); does not return
+;   Error conditions: 17, 19, errors of the expression
 ;------------------------------------------------------------------------------
 CSIZE:
 	sjp GET_ARG                     ; B180  beb10d
-	vcs 0xE0                        ; B183  c3e0
+	vcs 0xE0                        ; B183  c3e0         (E0) error from UH
 	cpi a,0x0A                      ; B185  b70a
-	bcs CSIZE_1                     ; B187  8304
+	bcs CSIZE_1                     ; B187  8304         above 9: ERROR 19
 	sta (PRNT_CSIZE)                ; B189  ae79f4
-	vej 0xE2                        ; B18C  e2
+	vej 0xE2                        ; B18C  e2           (E2) next statement
 CSIZE_1:
-	ldi uh,0x13                     ; B18D  6813
+	ldi uh,0x13                     ; B18D  6813         ERROR 19: argument out of range
 	bch GLCURSOR_4                  ; B18F  8e1d
 
 
 
 ;------------------------------------------------------------------------------
-; $B191 - CE-150 GLCURSOR
+; $B191 - Basic command GLCURSOR (x, y): moves the lifted pen to a point
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: does not return
+;   Error conditions: 1, 17, 19, 70, 73, 78, 80, errors of the expressions
 ;------------------------------------------------------------------------------
 GLCURSOR:
 	sjp GRAPH_READY                 ; B191  beb0f9
-	sjp GET_XY_PAREN                ; B194  beb131
+	sjp GET_XY_PAREN                ; B194  beb131       7B7C-7B7F := the point
 	psh x                           ; B197  fd88
-	vej 0xC2                        ; B199  c2
+	vej 0xC2                        ; B199  c2           (C2) ")" ?  no: ERROR 1
 	.db 0x29                        ; B19A  29
 	.db GLCURSOR_3-$-1              ; B19B  10
 	pop x                           ; B19C  fd0a
-	sjp SAVE_Y                      ; B19E  beb11a
+	sjp SAVE_Y                      ; B19E  beb11a       behind the statement
 	psh y                           ; B1A1  fd98
-	sjp MOVE_TO                     ; B1A3  beac07
+	sjp MOVE_TO                     ; B1A3  beac07       X-Reg -> the point
+
+; Common end of the plotter commands: motors off, next statement.
 GLCURSOR_1:
 	pop y                           ; B1A6  fd1a
 GLCURSOR_2:
 	sjp MOTOFF                      ; B1A8  bea769
-	vej 0xE2                        ; B1AB  e2
+	vej 0xE2                        ; B1AB  e2           (E2) next statement
+
+; Common error exits.
 GLCURSOR_3:
-	ldi uh,0x01                     ; B1AC  6801
+	ldi uh,0x01                     ; B1AC  6801         ERROR 1: syntax
 GLCURSOR_4:
-	sjp SAVE_Y                      ; B1AE  beb11a
+	sjp SAVE_Y                      ; B1AE  beb11a       UH = error
 	jmp ERROR_150                   ; B1B1  baa742
 
 
 
 ;------------------------------------------------------------------------------
-; $B1B4 - CE-150 LF
+; $B1B4 - Basic command LF n: feeds the paper n lines, backwards if n is negative
+; Backwards only if one line more than asked for still fits into the 200H steps the
+; paper may lie behind its foremost position: the test is
+; (|n| + 1) * CSIZE * 10 + SCIS_CTRY < 200H.
+;
+;   Entry parameters: Y-Reg -> expression
+; Modified registers: does not return
+;   Error conditions: 71 (paper back too far), 73, 78, 17, 19, 80, errors of the
+;                     expression
 ;------------------------------------------------------------------------------
 LF:
 	sjp TEXT_ARG                    ; B1B4  beb1f9
-	vej 0xD0                        ; B1B7  d0
-	.db 0x04                        ; B1B8  04
+	vej 0xD0                        ; B1B7  d0           (D0) AR-X -> U-Reg = n
+	.db 0x04                        ; B1B8  04           range -32768..32767
 	.db LCURSOR_2-$-1               ; B1B9  66
 	cpi uh,0x80                     ; B1BA  6c80
-	bcr LF_2                        ; B1BC  812d
+	bcr LF_2                        ; B1BC  812d         forward: no test
 	psh y                           ; B1BE  fd98
 	psh u                           ; B1C0  fda8
-	sjp TWOSCOMP                    ; B1C2  bedaa8
-	lda (PRNT_CSIZE)                ; B1C5  a579f4
+	sjp TWOSCOMP                    ; B1C2  bedaa8       U-Reg := |n|
+	lda (PRNT_CSIZE)                ; B1C5  a579f4       Y-Reg := CSIZE
 	sta yl                          ; B1C8  1a
 	ldi yh,0x00                     ; B1C9  5800
-	inc u                           ; B1CB  64
-	vmj 0x50                        ; B1CC  cd50
-	bcs LF_1                        ; B1CE  8311
-	ldi ul,0x0A                     ; B1D0  6a0a
-	vmj 0x50                        ; B1D2  cd50
+	inc u                           ; B1CB  64           one line in reserve
+	vmj 0x50                        ; B1CC  cd50         (50) X, Y := (|n| + 1) * CSIZE
+	bcs LF_1                        ; B1CE  8311         above 16 bits: too far
+	ldi ul,0x0A                     ; B1D0  6a0a         10 steps per line at CSIZE 1
+	vmj 0x50                        ; B1D2  cd50         (50) X, Y := steps
 	bcs LF_1                        ; B1D4  830b
-	vej 0xF4                        ; B1D6  f4
+	vej 0xF4                        ; B1D6  f4           (F4) U-Reg := steps already behind
 	.dw SCIS_CTRY_H                 ; B1D7  79e4
-	lda ul                          ; B1D9  24
+	lda ul                          ; B1D9  24           C = 0 here
 	adc xl                          ; B1DA  02
 	lda uh                          ; B1DB  a4
 	adc xh                          ; B1DC  82
 	bcs LF_1                        ; B1DD  8302
-	cpi a,0x02                      ; B1DF  b702
+	cpi a,0x02                      ; B1DF  b702         200H steps or more: C = 1
 LF_1:
-	pop u                           ; B1E1  fd2a
+	pop u                           ; B1E1  fd2a         POP keeps C
 	pop y                           ; B1E3  fd1a
-	bcr LF_2                        ; B1E5  8104
-	ldi uh,0x47                     ; B1E7  6847
+	bcr LF_2                        ; B1E5  8104         fits
+	ldi uh,0x47                     ; B1E7  6847         ERROR 71: paper back too far
 	bch GLCURSOR_4                  ; B1E9  9e3d
 LF_2:
-	sjp SAVE_Y_7B7F                 ; B1EB  beb116
+	sjp SAVE_Y_7B7F                 ; B1EB  beb116       X-Reg := 7B7F
 	lda ul                          ; B1EE  24
-	sde x                           ; B1EF  43
+	sde x                           ; B1EF  43           n for NLFEED: 7B7E high, 7B7F low byte
 	lda uh                          ; B1F0  a4
 	sta (x)                         ; B1F1  0e
 	psh y                           ; B1F2  fd98
-	sjp NLFEED                      ; B1F4  beaa04
+	sjp NLFEED                      ; B1F4  beaa04       feed n lines
 	bch GLCURSOR_1                  ; B1F7  9e53
 
 
 
 ;------------------------------------------------------------------------------
-; $B1F9 - TEXT_READY, then evaluates the expression
+; $B1F9 - Prepares the plotter for TEXT mode and evaluates the argument
+;   Entry parameters: Y-Reg -> expression
+; Modified registers: AR-X = value, Y-Reg -> behind the expression, X-Reg, U-Reg, A,
+;                     AR-Y; 7BAE/7BAF
+;   Error conditions: 73, 78, errors of the expression: no return
 ;------------------------------------------------------------------------------
 TEXT_ARG:
 	sjp TEXT_READY                  ; B1F9  beb102
-	vej 0xDE                        ; B1FC  de
+	vej 0xDE                        ; B1FC  de           (DE) expression -> AR-X
 	.db LCURSOR_2-$-1               ; B1FD  22
 	rtn                             ; B1FE  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $B1FF - LPRINT TAB: LCURSOR with A = 0
+; $B1FF - TAB in LPRINT: LCURSOR with a return into LPRINT
+; LPRINT TAB n; continues with the items behind the ";".
+;
+;   Entry parameters: Y-Reg -> expression behind TAB
+; Modified registers: does not return
+;   Error conditions: as LCURSOR
 ;------------------------------------------------------------------------------
 LPRINT_TAB:
-	ldi a,0x00                      ; B1FF  b500
+	ldi a,0x00                      ; B1FF  b500         0 = called by LPRINT
 
 
 
 ;------------------------------------------------------------------------------
-; $B201 - CE-150 LCURSOR and TAB (keywords E683 and F0BB)
+; $B201 - Basic commands LCURSOR n and TAB n: moves the lifted pen to column n
+; TEXT mode only.  Column 0 is the left margin.
+;
+;   Entry parameters: Y-Reg -> expression; A = 0: part of LPRINT, not 0: statement
+;                     (the interpreter starts one with A = 40H or 60H)
+; Modified registers: does not return
+;   Error conditions: 1, 73, 78, 17, 19 (above 80 or beyond the line), 80, errors of
+;                     the expression
 ;------------------------------------------------------------------------------
 LCURSOR:
 	psh a                           ; B201  fdc8
 	sjp TEXT_ARG                    ; B203  beb1f9
-	vej 0xD0                        ; B206  d0
-	.db 0x0C                        ; B207  0c
+	vej 0xD0                        ; B206  d0           (D0) AR-X -> U-Reg
+	.db 0x0C                        ; B207  0c           range 0-80
 	.db LCURSOR_2-$-1               ; B208  17
-	sta xl                          ; B209  0a
+	sta xl                          ; B209  0a           column; XH = B2: (D0) leaves X-Reg = B209
 	sjp SAVE_Y                      ; B20A  beb11a
 	psh y                           ; B20D  fd98
 	sjp XCOLUMN                     ; B20F  beac52
 	pop y                           ; B212  fd1a
-	pop a                           ; B214  fd8a
-	bzr GLCURSOR_2                  ; B216  9970
-	vej 0xC2                        ; B218  c2
+	pop a                           ; B214  fd8a         sets Z: LPRINT TAB?
+	bzr GLCURSOR_2                  ; B216  9970         no: end of the statement
+	vej 0xC2                        ; B218  c2           (C2) ";" ?  no: ERROR 1
 	.db 0x3B                        ; B219  3b
 	.db LCURSOR_1-$-1               ; B21A  03
-	jmp LPRINT_150                  ; B21B  bab2ec
+	jmp LPRINT_150                  ; B21B  bab2ec       LPRINT goes on behind it
 LCURSOR_1:
-	bch GLCURSOR_3                  ; B21E  9e74
+	bch GLCURSOR_3                  ; B21E  9e74         ERROR 1
 LCURSOR_2:
-	bch GLCURSOR_4                  ; B220  9e74
+	bch GLCURSOR_4                  ; B220  9e74         UH = error
 
 
 
 ;------------------------------------------------------------------------------
-; $B222 - CE-150 LINE
+; $B222 - Basic command LINE: draws a polyline or a box in absolute coordinates
+; LINE (x,y)-(x,y)-... or LINE -(x,y)-... (from the pen position), up to 6 segments,
+; then optionally ,line type ,color ,B (box).  A parameter may be left out, its comma
+; stays.  Falls into RLINE.
+;
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: LINE_TYPE and PRNT_COLOR if given, DOT_LINE_CTR, 7B83-7BAF and the
+;                     work area of MOTDRV up to 7B7F; does not return
+;   Error conditions: as RLINE
 ;------------------------------------------------------------------------------
 LINE:
-	ldi a,0x00                      ; B222  b500
+	ldi a,0x00                      ; B222  b500         0 = absolute coordinates
 
 
 
 ;------------------------------------------------------------------------------
-; $B224 - CE-150 RLINE
+; $B224 - Basic command RLINE: as LINE, each point relative to the one before it
+; The points become absolute while they are read and are kept as LINE_DRAW wants them:
+;   7BAA-7BAD   pen position (the base of the first point)
+;   7BA9 down   the points, 4 bytes each
+;   7B83 box flag, 7B84 number of segments, 7B85 not 0 = relative
+; The stack holds the number of segments (UL) and, above it, the cell for the next
+; point.  The pen changes as soon as the color has been read.
+;
+;   Entry parameters: Y-Reg = program pointer; A not 0 (the interpreter starts a
+;                     statement with A = 40H or 60H); 0 = LINE
+; Modified registers: as LINE
+;   Error conditions: 1, 17, 19, 70 (point outside -2048..2047), 73, 74 (more than
+;                     6 segments), 78, 79, 80, errors of the expressions
 ;------------------------------------------------------------------------------
 RLINE:
 	sta (0x7B85)                    ; B224  ae7b85
 	sjp GRAPH_READY                 ; B227  beb0f9
 	ldi a,0x00                      ; B22A  b500
-	sta (DOT_LINE_CTR)              ; B22C  ae79eb
-	ldi xh,0x7B                     ; B22F  487b
+	sta (DOT_LINE_CTR)              ; B22C  ae79eb       dash pattern starts anew
+	ldi xh,0x7B                     ; B22F  487b         X-Reg -> 7BAD, end of the point list
 	ldi xl,0xAD                     ; B231  4aad
-	sta ul                          ; B233  2a
+	sta ul                          ; B233  2a           no segments yet
 	psh u                           ; B234  fda8
-	sjp USERCTR_2X                  ; B236  beaf73
+	sjp USERCTR_2X                  ; B236  beaf73       7BAA-7BAD := pen position
 	psh x                           ; B239  fd88
-	vej 0xC2                        ; B23B  c2
+	vej 0xC2                        ; B23B  c2           (C2) "-" ?  no: a start point
 	.db 0x2D                        ; B23C  2d
 	.db RLINE_1-$-1                 ; B23D  07
 	pop x                           ; B23E  fd0a
-	sjp USERCTR_2X                  ; B240  beaf73
+	sjp USERCTR_2X                  ; B240  beaf73       start point := pen position
 	bch RLINE_3                     ; B243  8e14
+
+; Start point in parentheses.
 RLINE_1:
 	pop x                           ; B245  fd0a
-	sjp GET_XY_OPT                  ; B247  beb147
-	inc x                           ; B24A  44
-	sjp SUB_AF84                    ; B24B  beaf84
-	dec x                           ; B24E  46
+	sjp GET_XY_PAREN_U              ; B247  beb147       "(x, y"
+	inc x                           ; B24A  44           -> y high
+	sjp CHK_LINE_POINT              ; B24B  beaf84       make it absolute, check its range
+	dec x                           ; B24E  46           cell for the next point
 	psh x                           ; B24F  fd88
-	vej 0xC2                        ; B251  c2
+	vej 0xC2                        ; B251  c2           (C2) ")" ?  no: ERROR 1
 	.db 0x29                        ; B252  29
 	.db RLINE_12-$-1                ; B253  7c
-	vej 0xC2                        ; B254  c2
+	vej 0xC2                        ; B254  c2           (C2) "-" ?  no: ERROR 1
 	.db 0x2D                        ; B255  2d
 	.db RLINE_12-$-1                ; B256  79
+
+; One turn per segment: its end point.
 RLINE_2:
 	pop x                           ; B257  fd0a
 RLINE_3:
 	psh x                           ; B259  fd88
-	vej 0xC2                        ; B25B  c2
+	vej 0xC2                        ; B25B  c2           (C2) "(" ?  no: ERROR 1
 	.db 0x28                        ; B25C  28
 	.db RLINE_12-$-1                ; B25D  72
 	pop x                           ; B25E  fd0a
-	sjp GET_XY                      ; B260  beb138
-	sjp SUB_AF84                    ; B263  beaf84
-	dec x                           ; B266  46
+	sjp GET_XY                      ; B260  beb138       "x, y"
+	sjp CHK_LINE_POINT              ; B263  beaf84       make it absolute, check its range
+	dec x                           ; B266  46           cell for the next point
 	pop u                           ; B267  fd2a
 	inc ul                          ; B269  60
-	cpi ul,0x07                     ; B26A  6e07
-	ldi uh,0x4A                     ; B26C  684a
+	cpi ul,0x07                     ; B26A  6e07         7th segment: ERROR 74
+	ldi uh,0x4A                     ; B26C  684a         ERROR 74
 	bcs LCURSOR_2                   ; B26E  9350
 	lda ul                          ; B270  24
 	sta (0x7B84)                    ; B271  ae7b84
 	psh u                           ; B274  fda8
 	psh x                           ; B276  fd88
-	vej 0xC2                        ; B278  c2
+	vej 0xC2                        ; B278  c2           (C2) ")" ?  no: ERROR 1
 	.db 0x29                        ; B279  29
 	.db RLINE_12-$-1                ; B27A  55
-	vej 0xC8                        ; B27B  c8
+	vej 0xC8                        ; B27B  c8           (C8) end of the statement?
 	.db RLINE_4-$-1                 ; B27C  06
 	pop x                           ; B27D  fd0a
 	pop u                           ; B27F  fd2a
-	bch RLINE_13                    ; B281  8e4f
+	bch RLINE_13                    ; B281  8e4f         yes: draw
 RLINE_4:
-	vej 0xC4                        ; B283  c4
+	vej 0xC4                        ; B283  c4           (C4) "-" ?
 	.db 0x2D                        ; B284  2d
 	.db RLINE_5-$-1                 ; B285  02
-	bch RLINE_2                     ; B286  9e31
+	bch RLINE_2                     ; B286  9e31         yes: one more segment
+
+; Line type.
 RLINE_5:
-	vej 0xC4                        ; B288  c4
+	vej 0xC4                        ; B288  c4           (C4) "," ?  no: ERROR 1
 	.db 0x2C                        ; B289  2c
 	.db RLINE_12-$-1                ; B28A  45
 	pop x                           ; B28B  fd0a
 	pop u                           ; B28D  fd2a
-	vej 0xC2                        ; B28F  c2
+	vej 0xC2                        ; B28F  c2           (C2) "," ?
 	.db 0x2C                        ; B290  2c
 	.db RLINE_6-$-1                 ; B291  02
-	bch RLINE_8                     ; B292  8e15
+	bch RLINE_8                     ; B292  8e15         yes: no line type given
 RLINE_6:
-	vej 0xC6                        ; B294  c6
+	vej 0xC6                        ; B294  c6           (C6) back to the first character
 	sjp GET_ARG                     ; B295  beb10d
-	bcs RLINE_14                    ; B298  833f
+	bcs RLINE_14                    ; B298  833f         *** every error becomes ERROR 19
 	lda ul                          ; B29A  24
 	cpi a,0x0A                      ; B29B  b70a
-	bcs RLINE_14                    ; B29D  833a
+	bcs RLINE_14                    ; B29D  833a         above 9: ERROR 19
 	sta (LINE_TYPE)                 ; B29F  ae79ea
-	vej 0xC8                        ; B2A2  c8
+	vej 0xC8                        ; B2A2  c8           (C8) end of the statement?
 	.db RLINE_7-$-1                 ; B2A3  02
-	bch RLINE_13                    ; B2A4  8e2c
+	bch RLINE_13                    ; B2A4  8e2c         yes: draw
 RLINE_7:
-	vej 0xC4                        ; B2A6  c4
+	vej 0xC4                        ; B2A6  c4           (C4) "," ?  no: ERROR 1
 	.db 0x2C                        ; B2A7  2c
 	.db RLINE_12-$-1                ; B2A8  27
+
+; Color.
 RLINE_8:
-	vej 0xC2                        ; B2A9  c2
+	vej 0xC2                        ; B2A9  c2           (C2) "," ?
 	.db 0x2C                        ; B2AA  2c
 	.db RLINE_9-$-1                 ; B2AB  02
-	bch RLINE_11                    ; B2AC  8e19
+	bch RLINE_11                    ; B2AC  8e19         yes: no color given
 RLINE_9:
-	vej 0xC6                        ; B2AE  c6
+	vej 0xC6                        ; B2AE  c6           (C6) back to the first character
 	sjp GET_ARG                     ; B2AF  beb10d
-	bcs RLINE_14                    ; B2B2  8325
+	bcs RLINE_14                    ; B2B2  8325         *** every error becomes ERROR 19
 	lda ul                          ; B2B4  24
 	cpi a,0x04                      ; B2B5  b704
-	bcs RLINE_14                    ; B2B7  8320
+	bcs RLINE_14                    ; B2B7  8320         above 3: ERROR 19
 	psh y                           ; B2B9  fd98
-	sjp COLDES                      ; B2BB  bea519
+	sjp COLDES                      ; B2BB  bea519       change the pen at once
 	pop y                           ; B2BE  fd1a
-	vej 0xC8                        ; B2C0  c8
+	vej 0xC8                        ; B2C0  c8           (C8) end of the statement?
 	.db RLINE_10-$-1                ; B2C1  02
-	bch RLINE_13                    ; B2C2  8e0e
+	bch RLINE_13                    ; B2C2  8e0e         yes: draw
 RLINE_10:
-	vej 0xC4                        ; B2C4  c4
+	vej 0xC4                        ; B2C4  c4           (C4) "," ?  no: ERROR 1
 	.db 0x2C                        ; B2C5  2c
 	.db RLINE_12-$-1                ; B2C6  09
+
+; Box.
 RLINE_11:
-	vej 0xC2                        ; B2C7  c2
+	vej 0xC2                        ; B2C7  c2           (C2) "B" ?  no: ERROR 1
 	.db 0x42                        ; B2C8  42
 	.db RLINE_12-$-1                ; B2C9  06
-	ldi a,0xFF                      ; B2CA  b5ff
+	ldi a,0xFF                      ; B2CA  b5ff         box
 	sjp LINE_GO                     ; B2CC  beb2dc
-	vej 0xE2                        ; B2CF  e2
+	vej 0xE2                        ; B2CF  e2           (E2) next statement
 RLINE_12:
-	bch LCURSOR_1                   ; B2D0  9eb4
+	bch LCURSOR_1                   ; B2D0  9eb4         ERROR 1
+
+; Draw the polyline.
 RLINE_13:
-	ldi a,0x00                      ; B2D2  b500
-	sjp LINE_GO                     ; B2D4  beb2dc
-	dec y                           ; B2D7  56
-	vej 0xE2                        ; B2D8  e2
+	ldi a,0x00                      ; B2D2  b500         no box
+	sjp LINE_GO                     ; B2D4  beb2dc       (after BREAK, BCMD_DATA does the DEC Y)
+	dec y                           ; B2D7  56           back to the ":" or CR that (C8) read
+	vej 0xE2                        ; B2D8  e2           (E2) next statement
 RLINE_14:
-	jmp CSIZE_1                     ; B2D9  bab18d
+	jmp CSIZE_1                     ; B2D9  bab18d       ERROR 19
 
 
 
 ;------------------------------------------------------------------------------
-; $B2DC - 7B83 = A, then LINE_DRAW and motor off
+; $B2DC - Draws the polyline or box, then switches the motors off
+;   Entry parameters: A = box flag (0 = polyline), points and number of segments as
+;                     for LINE_DRAW, Y-Reg = program pointer
+; Modified registers: 7B83 := A, 7BAE/7BAF := Y-Reg, A = 03H, X-Reg, U-Reg; Y-Reg kept
+;   Error conditions: 70, 80
 ;------------------------------------------------------------------------------
 LINE_GO:
 	sta (0x7B83)                    ; B2DC  ae7b83
-	sjp SAVE_Y_7B7F                 ; B2DF  beb116
+	sjp SAVE_Y_7B7F                 ; B2DF  beb116       X-Reg := 7B7F, work area
 	psh y                           ; B2E2  fd98
 	sjp LINE_DRAW                   ; B2E4  beace7
 	pop y                           ; B2E7  fd1a
-	jmp MOTOFF                      ; B2E9  baa769
+	jmp MOTOFF                      ; B2E9  baa769       PAPER FEED key on again
 
 
 
 ;------------------------------------------------------------------------------
-; $B2EC - CE-150 LPRINT
+; $B2EC - Basic command LPRINT: prints values on the plotter
+; Forms: LPRINT alone (line feed), LPRINT [USING f;] item; item;...  and, in TEXT mode
+; only, LPRINT item , item (exactly two, one in each half of the line) and LPRINT
+; TAB n; ...  In GRAPH mode there is no line feed.
+; PRNT_LLPARAM holds the state:
+;   00  first item      04  item behind a ","
+;   08  item behind a ";" (end without line feed)
+;   09  last item behind a ";" (end with line feed)
+;
+;   Entry parameters: Y-Reg = program pointer
+; Modified registers: 7BA9-7BAD = format cells, LINE_TYPE := 0; does not return
+;   Error conditions: 1, 12 (USING), 36 (number does not fit the format), 70 (GRAPH),
+;                     71, 73 ("," or TAB in GRAPH mode), 76 (number does not fit the
+;                     line), 78, 80, errors of the expressions
 ;------------------------------------------------------------------------------
 LPRINT_150:
 	sjp PRT_READY                   ; B2EC  beb0eb
-	ldi a,0x00                      ; B2EF  b500
+	ldi a,0x00                      ; B2EF  b500         also the state for LPRINT TAB n; ...
 	sta (PRNT_LLPARAM)              ; B2F1  ae79f5
-	sta (LINE_TYPE)                 ; B2F4  ae79ea
-	sta (0x7BA9)                    ; B2F7  ae7ba9
-	vej 0xC8                        ; B2FA  c8
+	sta (LINE_TYPE)                 ; B2F4  ae79ea       solid line
+	sta (0x7BA9)                    ; B2F7  ae7ba9       format cell: first item (LPRINT_VAL)
+	vej 0xC8                        ; B2FA  c8           (C8) end of the statement?
 	.db LPRINT_150_1-$-1            ; B2FB  0a
-	lda (PRNT_MODE)                 ; B2FC  a579f0
-	bzr LPRINT_150_23               ; B2FF  89d6
-	sjp SAVE_Y_7B7F                 ; B301  beb116
-	bch LPRINT_150_22               ; B304  8ece
+	lda (PRNT_MODE)                 ; B2FC  a579f0       yes: no item
+	bzr LPRINT_150_23               ; B2FF  89d6         GRAPH: nothing to do
+	sjp SAVE_Y_7B7F                 ; B301  beb116       X-Reg := 7B7F, work area
+	bch LPRINT_150_22               ; B304  8ece         TEXT: line feed only
+
+; Next item: TAB, USING or an expression.
 LPRINT_150_1:
-	vej 0xC4                        ; B306  c4
+	vej 0xC4                        ; B306  c4           (C4) token of TAB?
 	.dw 0xF0BB                      ; B307  f0bb
 	.db LPRINT_150_2-$-1            ; B309  03
 	jmp LPRINT_TAB                  ; B30A  bab1ff
 LPRINT_150_2:
-	vej 0xC6                        ; B30D  c6
+	vej 0xC6                        ; B30D  c6           (C6) back to the first character
 LPRINT_150_3:
-	vej 0xC2                        ; B30E  c2
+	vej 0xC2                        ; B30E  c2           (C2) token of USING?
 	.dw 0xF085                      ; B30F  f085
 	.db LPRINT_150_4-$-1            ; B311  06
-	sjp EVAL_USING                  ; B312  bedab2
+	sjp EVAL_USING                  ; B312  bedab2       format -> 7895-7898, ";" must follow
 	.db LPRINT_150_6-$-1            ; B315  24
 	bch LPRINT_150_5                ; B316  8e01
 LPRINT_150_4:
-	vej 0xC6                        ; B318  c6
+	vej 0xC6                        ; B318  c6           (C6) back to the first character
+
+; Copy of the USING state 7895-7898 for this item: 7BAA flags, 7BAB integer places,
+; 7BAC string length, 7BAD decimal places + 1.
 LPRINT_150_5:
 	ldi uh,0x78                     ; B319  6878
 	ldi ul,0x95                     ; B31B  6a95
 	ldi xh,0x7B                     ; B31D  487b
 	ldi xl,0xAA                     ; B31F  4aaa
-	sjp PROC_STAT_2_MEM_3           ; B321  bedef3
-	vej 0xDE                        ; B324  de
+	sjp PROC_STAT_2_MEM_3           ; B321  bedef3       4 bytes (U) -> (X)
+	vej 0xDE                        ; B324  de           (DE) expression -> AR-X
 	.db LPRINT_150_6-$-1            ; B325  14
-	lda (PRNT_LLPARAM)              ; B326  a579f5
+	lda (PRNT_LLPARAM)              ; B326  a579f5       state: behind a ","?
 	cpi a,0x04                      ; B329  b704
 	bzr LPRINT_150_7                ; B32B  8910
-	vej 0xC8                        ; B32D  c8
+	vej 0xC8                        ; B32D  c8           (C8) end of the statement?  no: ERROR 1
 	.db LPRINT_150_14-$-1           ; B32E  4e
 	sjp SAVE_Y_7B7F                 ; B32F  beb116
-	sjp LPRINT_VAL                  ; B332  beb49a
+	sjp LPRINT_VAL                  ; B332  beb49a       right half of the line
 	sjp LINEFEED                    ; B335  bea9f1
 	bch LPRINT_150_23               ; B338  8e9d
 LPRINT_150_6:
-	jmp GLCURSOR_4                  ; B33A  bab1ae
+	jmp GLCURSOR_4                  ; B33A  bab1ae       ERROR UH
 LPRINT_150_7:
-	cpi a,0x08                      ; B33D  b708
+	cpi a,0x08                      ; B33D  b708         state: behind a ";"?
 	bzr LPRINT_150_9                ; B33F  890e
-	vej 0xC2                        ; B341  c2
+	vej 0xC2                        ; B341  c2           (C2) ";" ?
 	.db 0x3B                        ; B342  3b
 	.db LPRINT_150_8-$-1            ; B343  02
-	bch LPRINT_150_19               ; B344  8e6c
+	bch LPRINT_150_19               ; B344  8e6c         yes: more, or an open end
 LPRINT_150_8:
-	vmj 0x04                        ; B346  cd04
+	vmj 0x04                        ; B346  cd04         (04) end of the statement?  no: ERROR 1
 	.db LPRINT_150_14-$-1           ; B348  34
-	ori (PRNT_LLPARAM),0x01         ; B349  eb79f501
+	ori (PRNT_LLPARAM),0x01         ; B349  eb79f501     line feed at the end
 	bch LPRINT_150_20               ; B34D  8e65
+
+; First item: the character behind it decides.
 LPRINT_150_9:
-	vej 0xC2                        ; B34F  c2
+	vej 0xC2                        ; B34F  c2           (C2) "," ?
 	.db 0x2C                        ; B350  2c
 	.db LPRINT_150_10-$-1           ; B351  02
-	bch LPRINT_150_15               ; B352  8e2c
+	bch LPRINT_150_15               ; B352  8e2c         yes: two items in halves
 LPRINT_150_10:
-	vej 0xC4                        ; B354  c4
+	vej 0xC4                        ; B354  c4           (C4) ";" ?
 	.db 0x3B                        ; B355  3b
 	.db LPRINT_150_11-$-1           ; B356  07
 	ldi a,0x08                      ; B357  b508
 	sta (PRNT_LLPARAM)              ; B359  ae79f5
 	bch LPRINT_150_19               ; B35C  8e54
 LPRINT_150_11:
-	vmj 0x04                        ; B35E  cd04
+	vmj 0x04                        ; B35E  cd04         (04) end of the statement?  no: ERROR 1
 	.db LPRINT_150_14-$-1           ; B360  1c
+
+; The only item.
 	sjp SAVE_Y_7B7F                 ; B361  beb116
 	lda (PRNT_MODE)                 ; B364  a579f0
-	bzs LPRINT_150_12               ; B367  8b05
-	sjp LPRINT_ITEM                 ; B369  beb433
+	bzs LPRINT_150_12               ; B367  8b05         TEXT
+	sjp LPRINT_ITEM                 ; B369  beb433       GRAPH: at the pen position, no line feed
 	bch LPRINT_150_23               ; B36C  8e69
 LPRINT_150_12:
 	lda (ABS_POSX)                  ; B36E  a579e6
-	bzs LPRINT_150_13               ; B371  8b05
-	sjp LPRINT_ITEM                 ; B373  beb433
+	bzs LPRINT_150_13               ; B371  8b05         pen at the margin
+	sjp LPRINT_ITEM                 ; B373  beb433       behind older output: no alignment
 	bch LPRINT_150_22               ; B376  8e5c
 LPRINT_150_13:
-	sjp LPRINT_VAL                  ; B378  beb49a
+	sjp LPRINT_VAL                  ; B378  beb49a       whole line: numbers right-aligned
 	bch LPRINT_150_22               ; B37B  8e57
 LPRINT_150_14:
-	jmp GLCURSOR_3                  ; B37D  bab1ac
+	jmp GLCURSOR_3                  ; B37D  bab1ac       ERROR 1
+
+; Item , item: the first one goes to the left half.
 LPRINT_150_15:
-	sjp TEXT_READY                  ; B380  beb102
+	sjp TEXT_READY                  ; B380  beb102       GRAPH mode: ERROR 73
 	sjp SAVE_Y_7B7F                 ; B383  beb116
-	lda (ABS_POSX)                  ; B386  a579e6
+	lda (ABS_POSX)                  ; B386  a579e6       pen at the margin?
 	bzs LPRINT_150_16               ; B389  8b03
-	sjp LINEFEED                    ; B38B  bea9f1
+	sjp LINEFEED                    ; B38B  bea9f1       no: start a new line
 LPRINT_150_16:
-	ldi a,0x04                      ; B38E  b504
+	ldi a,0x04                      ; B38E  b504         state: behind a ","
 	sta (PRNT_LLPARAM)              ; B390  ae79f5
 	sjp LPRINT_VAL                  ; B393  beb49a
 	lda (PRNT_CSIZE)                ; B396  a579f4
 	dec a                           ; B399  df
-	bzs LPRINT_150_17               ; B39A  8b05
-	sjp LINEFEED                    ; B39C  bea9f1
+	bzs LPRINT_150_17               ; B39A  8b05         CSIZE 1: both on one line
+	sjp LINEFEED                    ; B39C  bea9f1       larger: one below the other
 	bch LPRINT_150_18               ; B39F  8e0f
 LPRINT_150_17:
-	ldi a,0x6C                      ; B3A1  b56c
+	ldi a,0x6C                      ; B3A1  b56c         108 = middle of the line
 	sec                             ; B3A3  fb
 	sbc (ABS_POSX)                  ; B3A4  a179e6
-	sta xl                          ; B3A7  0a
-	rec                             ; B3A8  f9
+	sta xl                          ; B3A7  0a           steps from the pen to there
+	rec                             ; B3A8  f9           to the right
 	psh y                           ; B3A9  fd98
 	sjp XMOVE                       ; B3AB  bea28f
 	pop y                           ; B3AE  fd1a
 LPRINT_150_18:
-	bch LPRINT_150_3                ; B3B0  9ea4
+	bch LPRINT_150_3                ; B3B0  9ea4         USING or the second expression
+
+; Item behind or in front of a ";".
 LPRINT_150_19:
-	vej 0xC8                        ; B3B2  c8
+	vej 0xC8                        ; B3B2  c8           (C8) end of the statement?
 	.db LPRINT_150_21-$-1           ; B3B3  13
 LPRINT_150_20:
-	sjp SAVE_Y_7B7F                 ; B3B4  beb116
+	sjp SAVE_Y_7B7F                 ; B3B4  beb116       last item
 	sjp LPRINT_ITEM                 ; B3B7  beb433
 	lda (PRNT_MODE)                 ; B3BA  a579f0
-	bzr LPRINT_150_23               ; B3BD  8918
-	bii (PRNT_LLPARAM),0x01         ; B3BF  ed79f501
-	bzs LPRINT_150_23               ; B3C3  8b12
+	bzr LPRINT_150_23               ; B3BD  8918         GRAPH: no line feed
+	bii (PRNT_LLPARAM),0x01         ; B3BF  ed79f501     did a ";" end the statement?
+	bzs LPRINT_150_23               ; B3C3  8b12         yes: no line feed
 	bch LPRINT_150_22               ; B3C5  8e0d
 LPRINT_150_21:
-	vej 0xC6                        ; B3C7  c6
+	vej 0xC6                        ; B3C7  c6           (C6) back to the first character
 	sjp SAVE_Y_7B7F                 ; B3C8  beb116
 	sjp LPRINT_ITEM                 ; B3CB  beb433
-	vej 0xC0                        ; B3CE  c0
+	vej 0xC0                        ; B3CE  c0           (C0) next character / token -> U-Reg
 	bch LPRINT_150_1                ; B3CF  9ecb
-	.db 0xBE, 0xB1, 0x16            ; B3D1  beb116
+	.db 0xBE, 0xB1, 0x16            ; B3D1  beb116       SJP SAVE_Y_7B7F, not reached
+
+; Common end.
 LPRINT_150_22:
 	sjp LINEFEED                    ; B3D4  bea9f1
 LPRINT_150_23:
 	sjp MOTOFF                      ; B3D7  bea769
-	dec y                           ; B3DA  56
-	vej 0xE2                        ; B3DB  e2
+	dec y                           ; B3DA  56           back to the ":" or CR
+	vej 0xE2                        ; B3DB  e2           (E2) next statement
 
 
 
 ;------------------------------------------------------------------------------
-; $B3DC - TRACE vector of table 02 (B01D), called by the system ROM's TRACE (VMJ (3E), FB9D) for
-; TRACE and for calculations typed at the prompt (BCMD_LET: TRACE_PARAM 02 formula, 04 result).
-; Prints only with the PRINT switch at P (port A bit 5, read twice): the formula (LLIST_LINE)
-; or the result (LPRINT_VAL). The Service Manual: "P performs automatic printout of the
-; computing formula and results of manual calculation".
+; $B3DC - Trace routine of the plotter (header +1D): prints typed calculations and their results
+; TRACE (3E) of the system ROM calls it for what is typed at the prompt, with
+; TRACE_PARAM = 2 (formula) or 4 (result), also when TRACE is off.  Prints only if the
+; PRINT switch is at P; leaves the plotter in TEXT mode.  A line feed ends every call.
+; Program lines are not printed: with TRACE_PARAM 0 and 1 (only if TRACE_ON = 58H, this
+; table) the line feed is all.
+;
+;   Entry parameters: TRACE_PARAM: b1 = formula in INBUF (7BB0), b2 = result in AR-X
+; Modified registers: UH = 0, Y-Reg kept (if it prints), A, X-Reg, UL, 7A08-7A25,
+;                     7B1F, TEXT mode settings, PRNT_CSIZE = 1 or 2
+;   Error conditions: 71, 76, 78, 80
 ;------------------------------------------------------------------------------
 TRACE_150:
-	bii #(CE150_PRT_A),0x20         ; B3DC  fdedb00e20
+	bii #(CE150_PRT_A),0x20         ; B3DC  fdedb00e20   port A b5 = PRINT switch, 1 = P
 	bzs TRACE_150_3                 ; B3E1  8b4d
-	bii #(CE150_PRT_A),0x20         ; B3E3  fdedb00e20
+	bii #(CE150_PRT_A),0x20         ; B3E3  fdedb00e20   read twice
 	bzs TRACE_150_3                 ; B3E8  8b46
 	sjp SAVE_Y                      ; B3EA  beb11a
 	ani (PRNT_LLPARAM),0x00         ; B3ED  e979f500
 	sjp TEXTPREP                    ; B3F1  beacbb
-	sjp LLIST_WIDTH                 ; B3F4  beb73f
-	ldi xh,0x7B                     ; B3F7  487b
+	sjp LLIST_WIDTH                 ; B3F4  beb73f       characters per line for LLIST_LINE
+	ldi xh,0x7B                     ; B3F7  487b         work area
 	ldi xl,0x60                     ; B3F9  4a60
 	psh y                           ; B3FB  fd98
-	sjp PRT_READY                   ; B3FD  beb0eb
-	bii (TRACE_PARAM),0x04          ; B400  ed788e04
+	sjp PRT_READY                   ; B3FD  beb0eb       ERROR 78 if disabled
+	bii (TRACE_PARAM),0x04          ; B400  ed788e04     result?
 	bzr TRACE_150_1                 ; B404  8912
-	bii (TRACE_PARAM),0x02          ; B406  ed788e02
+	bii (TRACE_PARAM),0x02          ; B406  ed788e02     formula?
 	bzs TRACE_150_2                 ; B40A  8b1c
-	ori (0x7B1F),0xFF               ; B40C  eb7b1fff
-	sjp SAVE_Y_7A26                 ; B410  beb7f7
+	ori (0x7B1F),0xFF               ; B40C  eb7b1fff     without line number
+	sjp SAVE_Y_7A26                 ; B410  beb7f7       program pointer for an exit from LLIST
 	sjp LLIST_LINE                  ; B413  beada9
 	bch TRACE_150_2                 ; B416  8e10
+
+; Result: no USING format, as a single LPRINT item.
 TRACE_150_1:
 	ldi a,0x00                      ; B418  b500
 	sta (PRNT_LLPARAM)              ; B41A  ae79f5
-	ldi uh,0x7B                     ; B41D  687b
+	ldi uh,0x7B                     ; B41D  687b         7BAA-7BAD := 0
 	ldi ul,0xAA                     ; B41F  6aaa
 	sin u                           ; B421  61
 	sin u                           ; B422  61
@@ -3676,48 +4772,61 @@ TRACE_150_2:
 	pop y                           ; B42B  fd1a
 	sjp MOTOFF                      ; B42D  bea769
 TRACE_150_3:
-	ldi uh,0x00                     ; B430  6800
+	ldi uh,0x00                     ; B430  6800         0 = also call the next trace routine
 	rtn                             ; B432  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $B433 - LPRINT: prints one item
+; $B433 - Prints a value at the pen position, without aligning it (LPRINT)
+; A string is cut or filled up with spaces to the length of the "&" field of USING.  A
+; number in a USING format must fit into the rest of the line (TEXT mode, not behind a
+; ";").  Secondary entry LPRINT_ITEM_2 prints the UL characters at X-Reg and takes
+; Y-Reg from the stack.
+;
+;   Entry parameters: AR-X = value, 7BAA-7BAD = format, PRNT_LLPARAM = state of LPRINT
+; Modified registers: 7BA9 b2 := 1, PRNT_DTYPE, A, X-Reg, U-Reg, 7B60-7B67, 7B77-7BA8,
+;                     7A08-7A0F; Y-Reg kept.  The motors stay on.
+;   Error conditions: 36 (USING), 70, 71, 76, 80; BREAK ends the statement
 ;------------------------------------------------------------------------------
 LPRINT_ITEM:
 	psh y                           ; B433  fd98
-	ori (0x7BA9),0x04               ; B435  eb7ba904
+	ori (0x7BA9),0x04               ; B435  eb7ba904     not aligned: may run on to the next line
 	sjp EXPR_TYPE                   ; B439  beb47e
-	bcs LPRINT_ITEM_1               ; B43C  8314
-	sjp SUB_B5C2                    ; B43E  beb5c2
-	lda (0x7BAB)                    ; B441  a57bab
-	bzs LPRINT_ITEM_2               ; B444  8b16
+	bcs LPRINT_ITEM_1               ; B43C  8314         string
+	sjp NUM_2_TEXT                  ; B43E  beb5c2       X-Reg -> text, UL = length
+	lda (0x7BAB)                    ; B441  a57bab       integer places of the format
+	bzs LPRINT_ITEM_2               ; B444  8b16         no format
 	lda (PRNT_MODE)                 ; B446  a579f0
-	bzr LPRINT_ITEM_2               ; B449  8911
-	sjp SUB_B48D                    ; B44B  beb48d
+	bzr LPRINT_ITEM_2               ; B449  8911         GRAPH: no limits
+	sjp FIT_FIELD                   ; B44B  beb48d       does the field fit on the line?
 	bzr LPRINT_ITEM_2               ; B44E  890c
-	bch LPRINT_VAL_5                ; B450  8e9d
+	bch LPRINT_VAL_5                ; B450  8e9d         no: ERROR 76
+
+; String.
 LPRINT_ITEM_1:
-	vej 0xDC                        ; B452  dc
-	lda (0x7BAC)                    ; B453  a57bac
-	bzs LPRINT_ITEM_2               ; B456  8b04
+	vej 0xDC                        ; B452  dc           (DC) X-Reg := address, UL := length
+	lda (0x7BAC)                    ; B453  a57bac       length of the "&" field
+	bzs LPRINT_ITEM_2               ; B456  8b04         no format: the whole string
 	cpa ul                          ; B458  26
-	bcs LPRINT_ITEM_6               ; B459  8320
-	sta ul                          ; B45B  2a
+	bcs LPRINT_ITEM_6               ; B459  8320         field not shorter: fill up with spaces
+	sta ul                          ; B45B  2a           cut the string
 LPRINT_ITEM_2:
-	ldi a,0x00                      ; B45C  b500
+	ldi a,0x00                      ; B45C  b500         no spaces behind it
 LPRINT_ITEM_3:
-	psh a                           ; B45E  fdc8
+	psh a                           ; B45E  fdc8         number of spaces to follow
 	sjp PRT_UL_CHARS                ; B460  beb4f4
 LPRINT_ITEM_4:
 	pop a                           ; B463  fd8a
 	bzr LPRINT_ITEM_5               ; B465  8903
 	pop y                           ; B467  fd1a
 	rtn                             ; B469  9a
+
+; One space more.
 LPRINT_ITEM_5:
 	dec a                           ; B46A  df
 	psh a                           ; B46B  fdc8
-	ldi xl,0x60                     ; B46D  4a60
+	ldi xl,0x60                     ; B46D  4a60         X-Reg -> 7B60, a cell with the space
 	ldi xh,0x7B                     ; B46F  487b
 	ldi a,0x20                      ; B471  b520
 	sta (x)                         ; B473  0e
@@ -3725,18 +4834,22 @@ LPRINT_ITEM_5:
 	sjp PRT_UL_CHARS                ; B476  beb4f4
 	bch LPRINT_ITEM_4               ; B479  9e18
 LPRINT_ITEM_6:
-	sbc ul                          ; B47B  20
+	sbc ul                          ; B47B  20           C = 1 here: A := spaces to fill up
 	bch LPRINT_ITEM_3               ; B47C  9e20
 
 
 
 ;------------------------------------------------------------------------------
-; $B47E - C = 1 and PRNT_DTYPE = FFH if the expression is a string (VEJ (D2))
+; $B47E - Type of the value in AR-X: number or string
+;   Entry parameters: AR-X
+; Modified registers: C = 0, A = PRNT_DTYPE = 00: number, AR-X in BCD form;
+;                     C = 1, A = PRNT_DTYPE = FF: string; X-Reg, U-Reg, 7A08-7A0F
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 EXPR_TYPE:
-	vej 0xD2                        ; B47E  d2
+	vej 0xD2                        ; B47E  d2           (D2) integer -> BCD; string: branch
 	.db EXPR_TYPE_1-$-1             ; B47F  06
-	.db 0x80                        ; B480  80
+	.db 0x80                        ; B480  80           format byte: signed, to AR-X
 	rec                             ; B481  f9
 	ldi a,0x00                      ; B482  b500
 	bch EXPR_TYPE_2                 ; B484  8e03
@@ -3746,59 +4859,83 @@ EXPR_TYPE_1:
 EXPR_TYPE_2:
 	sta (PRNT_DTYPE)                ; B489  ae79f7
 	rtn                             ; B48C  9a
-SUB_B48D:
+
+
+
+;------------------------------------------------------------------------------
+; $B48D - Does a number in its USING field fit on the line (FIT_REST)?
+;   Entry parameters: 7BAB = integer places, 7BAD = decimal places + 1
+; Modified registers: A = YL = 0, Z = 1: does not fit; else A not 0, Z = 0 and
+;                     YH = steps left over (state 08 or 09: YH = width)
+;   Error conditions: None
+;------------------------------------------------------------------------------
+FIT_FIELD:
 	lda (0x7BAB)                    ; B48D  a57bab
 	rec                             ; B490  f9
 	adc (0x7BAD)                    ; B491  a37bad
-	sta yh                          ; B494  18
-	sjp SUB_B575                    ; B495  beb575
+	sta yh                          ; B494  18           characters of the field
+	sjp FIT_REST                    ; B495  beb575
 	lda yl                          ; B498  14
 	rtn                             ; B499  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $B49A - LPRINT: prints one value, right-aligned for numbers in TEXT mode
+; $B49A - Prints the only value of a line or one half of it: numbers right-aligned (LPRINT)
+; The right end is the end of the line; with two items at CSIZE 1 the end of the half,
+; 18 characters wide.  Strings are left-aligned.  Only called in TEXT mode.
+; *** In GRAPH mode the branch at B4A4 would leave the Y-Reg of B49F on the stack.
+;
+;   Entry parameters: AR-X = value, 7BAA-7BAD = format; PRNT_LLPARAM = 00, or 04 for
+;                     two items; pen at the left end of the line or half
+; Modified registers: as LPRINT_ITEM; 7BAA keeps only b7 if there is a format
+;   Error conditions: 36 (USING), 71, 76 (number too wide), 80; BREAK
 ;------------------------------------------------------------------------------
 LPRINT_VAL:
 	sjp EXPR_TYPE                   ; B49A  beb47e
-	bcs LPRINT_ITEM                 ; B49D  936c
+	bcs LPRINT_ITEM                 ; B49D  936c         string
 	psh y                           ; B49F  fd98
 	lda (PRNT_MODE)                 ; B4A1  a579f0
-	bzr LPRINT_ITEM                 ; B4A4  9973
-	sjp SUB_B5C2                    ; B4A6  beb5c2
-	lda (0x7BAB)                    ; B4A9  a57bab
-	bzs LPRINT_VAL_1                ; B4AC  8b0b
-	ani (0x7BAA),0x80               ; B4AE  e97baa80
-	bzr LPRINT_VAL_1                ; B4B2  8905
-	sjp SUB_B5B6                    ; B4B4  beb5b6
-	bzr LPRINT_VAL_3                ; B4B7  8925
+	bzr LPRINT_ITEM                 ; B4A4  9973         GRAPH
+	sjp NUM_2_TEXT                  ; B4A6  beb5c2       X-Reg -> text, UL = length
+	lda (0x7BAB)                    ; B4A9  a57bab       integer places of the format
+	bzs LPRINT_VAL_1                ; B4AC  8b0b         no format
+	ani (0x7BAA),0x80               ; B4AE  e97baa80     exponent format ("^")?
+	bzr LPRINT_VAL_1                ; B4B2  8905         yes: the length of the text counts
+	sjp HALF_LINE                   ; B4B4  beb5b6
+	bzr LPRINT_VAL_3                ; B4B7  8925         not two items on a line
+
+; No format: align by the length of the text.
 LPRINT_VAL_1:
-	sjp SUB_B5B6                    ; B4B9  beb5b6
-	bzr LPRINT_VAL_2                ; B4BC  8916
+	sjp HALF_LINE                   ; B4B9  beb5b6
+	bzr LPRINT_VAL_2                ; B4BC  8916         the rest of the line counts
 	sec                             ; B4BE  fb
-	ldi a,0x12                      ; B4BF  b512
+	ldi a,0x12                      ; B4BF  b512         18 characters per half at CSIZE 1
 	sbc ul                          ; B4C1  20
-	bcr LPRINT_VAL_5                ; B4C2  812b
-	sta uh                          ; B4C4  28
+	bcr LPRINT_VAL_5                ; B4C2  812b         longer: ERROR 76
+	sta uh                          ; B4C4  28           spaces in front
 	psh u                           ; B4C5  fda8
-	ldi ul,0x06                     ; B4C7  6a06
+	ldi ul,0x06                     ; B4C7  6a06         6 steps each
 	sjp MUL8                        ; B4C9  beaa5d
 	bcs LPRINT_VAL_5                ; B4CC  8321
 	lda yl                          ; B4CE  14
-	sta yh                          ; B4CF  18
+	sta yh                          ; B4CF  18           YH = steps to skip
 	pop u                           ; B4D0  fd2a
 	bch LPRINT_VAL_4                ; B4D2  8e0f
 LPRINT_VAL_2:
 	lda ul                          ; B4D4  24
-	sta yh                          ; B4D5  18
-	sjp SUB_B575                    ; B4D6  beb575
+	sta yh                          ; B4D5  18           length in characters
+	sjp FIT_REST                    ; B4D6  beb575       YH := steps left over on the line
 	lda yl                          ; B4D9  14
-	bzs LPRINT_VAL_5                ; B4DA  8b13
+	bzs LPRINT_VAL_5                ; B4DA  8b13         does not fit: ERROR 76
 	bch LPRINT_VAL_4                ; B4DC  8e05
+
+; USING field: aligned by the width of the format.
 LPRINT_VAL_3:
-	sjp SUB_B48D                    ; B4DE  beb48d
-	bzs LPRINT_VAL_5                ; B4E1  8b0c
+	sjp FIT_FIELD                   ; B4DE  beb48d       YH := steps left over on the line
+	bzs LPRINT_VAL_5                ; B4E1  8b0c         does not fit: ERROR 76
+
+; Move the pen right by YH steps and print.
 LPRINT_VAL_4:
 	lda yh                          ; B4E3  94
 	psh x                           ; B4E4  fd88
@@ -3806,38 +4943,48 @@ LPRINT_VAL_4:
 	rec                             ; B4E7  f9
 	sjp XMOVE                       ; B4E8  bea28f
 	pop x                           ; B4EB  fd0a
-	bch LPRINT_ITEM_2               ; B4ED  9e93
+	bch LPRINT_ITEM_2               ; B4ED  9e93         takes Y-Reg from the stack
 LPRINT_VAL_5:
-	ldi uh,0x4C                     ; B4EF  684c
+	ldi uh,0x4C                     ; B4EF  684c         ERROR 76: number too wide for the line
 	jmp ERROR_150                   ; B4F1  baa742
 
 
 
 ;------------------------------------------------------------------------------
-; $B4F4 - Prints UL characters from (X), wrapping at the line end
+; $B4F4 - Prints UL characters, with line breaks if they are allowed
+; Ends early at CR and, with two items per line, at the end of the line or half.  A
+; character 00 is not printed and ends the text, too: the pointer stays on it for the
+; remaining turns.
+; *** In each of these turns X-Reg ends one lower (no PRINT_150 to raise it), so the
+; zero of B501 clears the cells below 7B7E, one per remaining character.
+;
+;   Entry parameters: X-Reg -> text, UL = number (0 = none)
+; Modified registers: Y-Reg -> behind the last character, X-Reg, UH, A, 7B77-7B7F.
+;                     The motors stay on.
+;   Error conditions: 70, 71, 76, 80; BREAK ends the statement
 ;------------------------------------------------------------------------------
 PRT_UL_CHARS:
 	lda ul                          ; B4F4  24
 	bzs PRT_UL_CHARS_3              ; B4F5  8b2b
 	stx y                           ; B4F7  fd5a
-	ldi xh,0x7B                     ; B4F9  487b
+	ldi xh,0x7B                     ; B4F9  487b         X-Reg -> 7B7F, work area
 	ldi xl,0x7F                     ; B4FB  4a7f
-	ldi uh,0x00                     ; B4FD  6800
+	ldi uh,0x00                     ; B4FD  6800         characters done
 PRT_UL_CHARS_1:
 	ldi a,0x00                      ; B4FF  b500
 	sde x                           ; B501  43
-	lda (y)                         ; B502  15
-	cpi a,0x0D                      ; B503  b70d
+	lda (y)                         ; B502  15           next character
+	cpi a,0x0D                      ; B503  b70d         CR: end of the text
 	bzs PRT_UL_CHARS_3              ; B505  8b1b
 	psh u                           ; B507  fda8
 	psh y                           ; B509  fd98
-	sjp SUB_B523                    ; B50B  beb523
+	sjp FIT_CHR                     ; B50B  beb523       room for it?  Line feed if needed
 	pop y                           ; B50E  fd1a
 	pop u                           ; B510  fd2a
-	bzs PRT_UL_CHARS_3              ; B512  8b0e
+	bzs PRT_UL_CHARS_3              ; B512  8b0e         no room and no new line: stop
 	lda (y)                         ; B514  15
-	bzs PRT_UL_CHARS_2              ; B515  8b05
-	sta (x)                         ; B517  0e
+	bzs PRT_UL_CHARS_2              ; B515  8b05         00: Y-Reg is not advanced
+	sta (x)                         ; B517  0e           PRINT_150 takes it from 7B7E
 	sjp PRINT_150                   ; B518  bea781
 	inc y                           ; B51B  54
 PRT_UL_CHARS_2:
@@ -3847,328 +4994,513 @@ PRT_UL_CHARS_2:
 	bzr PRT_UL_CHARS_1              ; B520  9923
 PRT_UL_CHARS_3:
 	rtn                             ; B522  9a
-SUB_B523:
-	lda (PRNT_MODE)                 ; B523  a579f0
-	bzr SUB_B523_2                  ; B526  8915
-	sjp SUB_B5B6                    ; B528  beb5b6
-	bzr SUB_B523_1                  ; B52B  8908
-	lda uh                          ; B52D  a4
-	cpi a,0x12                      ; B52E  b712
-	bzr SUB_B523_2                  ; B530  890b
-	ldi a,0x00                      ; B532  b500
-	rtn                             ; B534  9a
-SUB_B523_1:
-	ldi yh,0x01                     ; B535  5801
-	sjp SUB_B57C                    ; B537  beb57c
-	lda yl                          ; B53A  14
-	bzs SUB_B523_3                  ; B53B  8b03
-SUB_B523_2:
-	ldi a,0xFF                      ; B53D  b5ff
-	rtn                             ; B53F  9a
-SUB_B523_3:
-	lda (PRNT_LLPARAM)              ; B540  a579f5
-	cpi a,0x04                      ; B543  b704
-	bzr SUB_B523_4                  ; B545  8903
-	ldi a,0x00                      ; B547  b500
-	rtn                             ; B549  9a
-SUB_B523_4:
-	lda (PRNT_LLPARAM)              ; B54A  a579f5
-	cpi a,0x08                      ; B54D  b708
-	bcs SUB_B523_5                  ; B54F  830a
-	lda (PRNT_DTYPE)                ; B551  a579f7
-	bzr SUB_B523_5                  ; B554  8905
-	lda (0x7BA9)                    ; B556  a57ba9
-	bzs LPRINT_VAL_5                ; B559  9b6c
-SUB_B523_5:
-	jmp LINEFEED                    ; B55B  baa9f1
 
 
 
 ;------------------------------------------------------------------------------
-; $B55E - A = right margin in steps for the CSIZE: D2H (CSIZE 5, 7), C0H (8), else D8H
+; $B523 - Is there room for one more character?  If not, starts a new line where allowed
+; GRAPH mode has no limit.  With two items (LPRINT a, b) the text is cut: after 18
+; characters at CSIZE 1, else at the end of the line.  An aligned number may not be
+; broken; everything else goes on in the next line.
+;
+;   Entry parameters: UH = number of characters printed so far; X-Reg -> work area,
+;                     7BA9 b2, PRNT_DTYPE, PRNT_LLPARAM
+; Modified registers: Z = 0, A = FF: print it; Z = 1, A = 0: stop here; Y-Reg, U-Reg
+;   Error conditions: 76 (number at the end of the line), 80
+;------------------------------------------------------------------------------
+FIT_CHR:
+	lda (PRNT_MODE)                 ; B523  a579f0
+	bzr FIT_CHR_2                   ; B526  8915         GRAPH: always
+	sjp HALF_LINE                   ; B528  beb5b6       two items at CSIZE 1?
+	bzr FIT_CHR_1                   ; B52B  8908
+	lda uh                          ; B52D  a4
+	cpi a,0x12                      ; B52E  b712         18 characters = half a line
+	bzr FIT_CHR_2                   ; B530  890b
+	ldi a,0x00                      ; B532  b500         stop
+	rtn                             ; B534  9a
+FIT_CHR_1:
+	ldi yh,0x01                     ; B535  5801         one character
+	sjp FIT_WIDTH                   ; B537  beb57c
+	lda yl                          ; B53A  14
+	bzs FIT_CHR_3                   ; B53B  8b03         does not fit
+FIT_CHR_2:
+	ldi a,0xFF                      ; B53D  b5ff         print it
+	rtn                             ; B53F  9a
+
+
+
+;------------------------------------------------------------------------------
+; $B540 - End of the line.
+;------------------------------------------------------------------------------
+FIT_CHR_3:
+	lda (PRNT_LLPARAM)              ; B540  a579f5
+	cpi a,0x04                      ; B543  b704
+	bzr FIT_CHR_4                   ; B545  8903         not two items
+	ldi a,0x00                      ; B547  b500         stop
+	rtn                             ; B549  9a
+FIT_CHR_4:
+	lda (PRNT_LLPARAM)              ; B54A  a579f5
+	cpi a,0x08                      ; B54D  b708
+	bcs FIT_CHR_5                   ; B54F  830a         behind a ";": new line
+	lda (PRNT_DTYPE)                ; B551  a579f7
+	bzr FIT_CHR_5                   ; B554  8905         string: new line
+	lda (0x7BA9)                    ; B556  a57ba9       printed by LPRINT_VAL?
+	bzs LPRINT_VAL_5                ; B559  9b6c         yes, a number: ERROR 76
+FIT_CHR_5:
+	jmp LINEFEED                    ; B55B  baa9f1       new line; returns with Z = 0, A = FF
+
+
+
+;------------------------------------------------------------------------------
+; $B55E - Right end of the line in steps
+; The largest multiple of the character width (6 * CSIZE) not above 216.
+;
+;   Entry parameters: PRNT_CSIZE
+; Modified registers: A = UL = 216, 210 (CSIZE 5, 7) or 192 (CSIZE 8)
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LINE_END_X:
 	lda (PRNT_CSIZE)                ; B55E  a579f4
-	ldi ul,0xD2                     ; B561  6ad2
+	ldi ul,0xD2                     ; B561  6ad2         7 characters of 30 or 5 of 42 steps
 	cpi a,0x05                      ; B563  b705
 	bzs LINE_END_X_1                ; B565  8b0c
 	cpi a,0x07                      ; B567  b707
 	bzs LINE_END_X_1                ; B569  8b08
-	ldi ul,0xC0                     ; B56B  6ac0
+	ldi ul,0xC0                     ; B56B  6ac0         4 characters of 48 steps
 	cpi a,0x08                      ; B56D  b708
 	bzs LINE_END_X_1                ; B56F  8b02
-	ldi ul,0xD8                     ; B571  6ad8
+	ldi ul,0xD8                     ; B571  6ad8         the full width
 LINE_END_X_1:
 	lda ul                          ; B573  24
 	rtn                             ; B574  9a
-SUB_B575:
+
+
+
+;------------------------------------------------------------------------------
+; $B575 - As FIT_WIDTH, but behind a ";" everything fits
+;   Entry parameters: YH = number of characters
+; Modified registers: as FIT_WIDTH; state 08 or 09 of LPRINT: YL = FF, YH unchanged
+;   Error conditions: None
+;------------------------------------------------------------------------------
+FIT_REST:
 	lda (PRNT_LLPARAM)              ; B575  a579f5
-	cpi a,0x08                      ; B578  b708
-	bcs SUB_B57C_4                  ; B57A  8337
-SUB_B57C:
+	cpi a,0x08                      ; B578  b708         state behind a ";"?
+	bcs FIT_WIDTH_4                 ; B57A  8337         yes: lines may be broken
+
+
+
+;------------------------------------------------------------------------------
+; $B57C - Do YH characters fit between the pen and the right end of the line?
+;   Entry parameters: YH = number of characters
+; Modified registers: YL = FF: yes, YH = steps left over; YL = 00: no; A; U-Reg kept
+;   Error conditions: None
+;------------------------------------------------------------------------------
+FIT_WIDTH:
 	psh u                           ; B57C  fda8
-	sjp LINE_END_X                  ; B57E  beb55e
+	sjp LINE_END_X                  ; B57E  beb55e       A := right end of the line
 	sec                             ; B581  fb
 	sbc (ABS_POSX)                  ; B582  a179e6
-	bcr SUB_B57C_2                  ; B585  8127
-	sta yl                          ; B587  1a
+	bcr FIT_WIDTH_2                 ; B585  8127         pen already beyond it
+	sta yl                          ; B587  1a           steps left on the line
 	lda yh                          ; B588  94
 	sta uh                          ; B589  28
 	psh y                           ; B58A  fd98
-	ldi ul,0x06                     ; B58C  6a06
-	sjp MUL8                        ; B58E  beaa5d
+	ldi ul,0x06                     ; B58C  6a06         6 steps per character, times CSIZE
+	sjp MUL8                        ; B58E  beaa5d       product above 255 is not noticed here
 	lda yl                          ; B591  14
 	sta ul                          ; B592  2a
 	lda (PRNT_CSIZE)                ; B593  a579f4
 	sta uh                          ; B596  28
 	sjp MUL8                        ; B597  beaa5d
-	bcr SUB_B57C_1                  ; B59A  8104
+	bcr FIT_WIDTH_1                 ; B59A  8104         YL = width
 	pop y                           ; B59C  fd1a
-	bch SUB_B57C_2                  ; B59E  8e0e
-SUB_B57C_1:
+	bch FIT_WIDTH_2                 ; B59E  8e0e
+FIT_WIDTH_1:
 	lda yl                          ; B5A0  14
 	pop y                           ; B5A1  fd1a
 	sta ul                          ; B5A3  2a
 	lda yl                          ; B5A4  14
 	sec                             ; B5A5  fb
-	sbc ul                          ; B5A6  20
+	sbc ul                          ; B5A6  20           steps left over
 	sta yh                          ; B5A7  18
-	bcr SUB_B57C_2                  ; B5A8  8104
-	ldi yl,0xFF                     ; B5AA  5aff
-	bch SUB_B57C_3                  ; B5AC  8e02
-SUB_B57C_2:
-	ldi yl,0x00                     ; B5AE  5a00
-SUB_B57C_3:
+	bcr FIT_WIDTH_2                 ; B5A8  8104         too wide
+	ldi yl,0xFF                     ; B5AA  5aff         fits
+	bch FIT_WIDTH_3                 ; B5AC  8e02
+FIT_WIDTH_2:
+	ldi yl,0x00                     ; B5AE  5a00         does not fit
+FIT_WIDTH_3:
 	pop u                           ; B5B0  fd2a
 	rtn                             ; B5B2  9a
-SUB_B57C_4:
-	ldi yl,0xFF                     ; B5B3  5aff
+FIT_WIDTH_4:
+	ldi yl,0xFF                     ; B5B3  5aff         fits
 	rtn                             ; B5B5  9a
-SUB_B5B6:
+
+
+
+;------------------------------------------------------------------------------
+; $B5B6 - Two items on one line (LPRINT a, b at CSIZE 1)?
+;   Entry parameters: PRNT_LLPARAM, PRNT_CSIZE
+; Modified registers: Z = 1: yes; A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+HALF_LINE:
 	lda (PRNT_LLPARAM)              ; B5B6  a579f5
-	cpi a,0x04                      ; B5B9  b704
-	bzr SUB_B5B6_1                  ; B5BB  8904
+	cpi a,0x04                      ; B5B9  b704         state "a, b"?
+	bzr HALF_LINE_1                 ; B5BB  8904
 	lda (PRNT_CSIZE)                ; B5BD  a579f4
 	dec a                           ; B5C0  df
-SUB_B5B6_1:
+HALF_LINE_1:
 	rtn                             ; B5C1  9a
-SUB_B5C2:
+
+
+
+;------------------------------------------------------------------------------
+; $B5C2 - Number in AR-X as text for the plotter, in the USING format or the standard form
+; Text buffer 7B80-7B9D: 7B80-7B8D leading places, 7B8E units, 7B8F ".", 7B90 on
+; decimals.  It is prepared by FMT_INIT with "*" for empty places.
+;   no format    decimals as needed; exponent form if ARX_9DEC_CHK asks for it.  A
+;                format without places before the point (".##") counts as none
+;   format       7BAB places (with the sign) ending at 7B8E, 7BAD for "." and decimals
+;   with "^"     exponent form
+;
+;   Entry parameters: AR-X = number (BCD), 7BAA-7BAD = format
+; Modified registers: X-Reg -> text, UL = length; A, UH, Y-Reg, 7B80-7BA8; exponent
+;                     form also 7B60-7B67, 7A08-7A0F; see B6A9 for exponent 10
+;   Error conditions: 36: the number does not fit the format
+;------------------------------------------------------------------------------
+NUM_2_TEXT:
 	sjp FMT_INIT                    ; B5C2  beb663
-	lda (0x7BAB)                    ; B5C5  a57bab
-	bzs SUB_B5C2_3                  ; B5C8  8b0e
-	bii (0x7BAA),0x80               ; B5CA  ed7baa80
-	bzs SUB_B5C2_2                  ; B5CE  8b03
-SUB_B5C2_1:
-	jmp SUB_BF5E_2                  ; B5D0  babf80
-SUB_B5C2_2:
-	sjp SUB_B5E8                    ; B5D3  beb5e8
-	bch SUB_B5E8_2                  ; B5D6  8e20
-SUB_B5C2_3:
+	lda (0x7BAB)                    ; B5C5  a57bab       integer places
+	bzs NUM_2_TEXT_3                ; B5C8  8b0e         no format
+	bii (0x7BAA),0x80               ; B5CA  ed7baa80     "^"?
+	bzs NUM_2_TEXT_2                ; B5CE  8b03
+NUM_2_TEXT_1:
+	jmp NUM_EXP                     ; B5D0  babf80       exponent form (BF80)
+NUM_2_TEXT_2:
+	sjp NUM_DIGITS                  ; B5D3  beb5e8       sign and digits
+	bch NUM_DIGITS_2                ; B5D6  8e20         cut out the field
+NUM_2_TEXT_3:
 	psh y                           ; B5D8  fd98
-	ldi yh,0x7A                     ; B5DA  587a
-	sjp ARX_9DEC_CHK                ; B5DC  beec3c
+	ldi yh,0x7A                     ; B5DA  587a         page of AR-X
+	sjp ARX_9DEC_CHK                ; B5DC  beec3c       too big, too small or too many decimals?
 	pop y                           ; B5DF  fd1a
-	bcs SUB_B5C2_1                  ; B5E1  9313
-	sjp SUB_B5E8                    ; B5E3  beb5e8
-	bch SUB_B62F_4                  ; B5E6  8e62
-SUB_B5E8:
+	bcs NUM_2_TEXT_1                ; B5E1  9313         yes: exponent form
+	sjp NUM_DIGITS                  ; B5E3  beb5e8       sign and digits
+	bch NUM_FILL_4                  ; B5E6  8e62         cut out the text
+
+
+
+;------------------------------------------------------------------------------
+; $B5E8 - Writes sign and digits of AR-X into the prepared text buffer
+; Exponent 0 to 14 goes on at NUM_TEMPLATE_2, a negative one at PUT_SIGN_1.  The
+; second part, NUM_DIGITS_2, cuts the USING field out of the buffer.
+;
+;   Entry parameters: AR-X, 7BAA = format flags, buffer from FMT_INIT
+; Modified registers: 7B80-7B9E (exponent -16: up to 7BA8; exponent 10: 7A84-7B8D,
+;                     see B6A9), A, U-Reg, Y-Reg
+;   Error conditions: 36 (exponent 15 or above, with "," 12 or above; with exponent
+;                     10 NUM_DIGITS_2 raises it)
+;------------------------------------------------------------------------------
+NUM_DIGITS:
 	lda (ARX)                       ; B5E8  a57a00
-	shl                             ; B5EB  d9
-	bcs SUB_B5E8_1                  ; B5EC  8307
+	shl                             ; B5EB  d9           exponent negative?
+	bcs NUM_DIGITS_1                ; B5EC  8307
 	ror                             ; B5EE  d1
 	cpi a,0x0F                      ; B5EF  b70f
-	bcs SUB_B62F_3                  ; B5F1  8352
-	bch SUB_B67D_2                  ; B5F3  8ea6
-SUB_B5E8_1:
-	jmp SUB_B6E3_1                  ; B5F5  bab6ed
-SUB_B5E8_2:
-	bii (0x7BAA),0x80               ; B5F8  ed7baa80
-	bzr SUB_B5B6_1                  ; B5FC  993d
+	bcs NUM_FILL_3                  ; B5F1  8352         15 or above: ERROR 36
+	bch NUM_TEMPLATE_2              ; B5F3  8ea6
+NUM_DIGITS_1:
+	jmp PUT_SIGN_1                  ; B5F5  bab6ed
+
+
+
+;------------------------------------------------------------------------------
+; $B5F8 - USING field: starts at 7B8F - places.
+;------------------------------------------------------------------------------
+NUM_DIGITS_2:
+	bii (0x7BAA),0x80               ; B5F8  ed7baa80     "^"?  No, B5CE has sorted it out
+	bzr HALF_LINE_1                 ; B5FC  993d
 	ldi yh,0x7B                     ; B5FE  587b
 	ldi yl,0x8F                     ; B600  5a8f
 	lda yl                          ; B602  14
 	sec                             ; B603  fb
 	sbc (0x7BAB)                    ; B604  a17bab
 	sta yl                          ; B607  1a
-	lda (y)                         ; B608  15
+	lda (y)                         ; B608  15           first place of the field: for the sign only
 	cpi a,0x30                      ; B609  b730
-	bcs SUB_B62F_3                  ; B60B  8338
-	cpi a,0x2C                      ; B60D  b72c
-	bzr SUB_B5E8_3                  ; B60F  8906
+	bcs NUM_FILL_3                  ; B60B  8338         a digit: ERROR 36
+	cpi a,0x2C                      ; B60D  b72c         "," in the first place?
+	bzr NUM_DIGITS_3                ; B60F  8906
 	dec y                           ; B611  56
-	lin y                           ; B612  55
-	cpi a,0x2A                      ; B613  b72a
-	bzr SUB_B62F_3                  ; B615  892e
-SUB_B5E8_3:
-	ldx y                           ; B617  fd18
-	bii (0x7BAA),0x40               ; B619  ed7baa40
-	bzs SUB_B5E8_4                  ; B61D  8b04
-	sjp SIGN_CHR                    ; B61F  beafda
+	lin y                           ; B612  55           then the place before it must be free
+	cpi a,0x2A                      ; B613  b72a         free place
+	bzr NUM_FILL_3                  ; B615  892e         number longer than the field: ERROR 36
+
+
+
+;------------------------------------------------------------------------------
+; $B617 - The field fits.
+;------------------------------------------------------------------------------
+NUM_DIGITS_3:
+	ldx y                           ; B617  fd18         X-Reg -> first place, start of the text
+	bii (0x7BAA),0x40               ; B619  ed7baa40     "*" fill?
+	bzs NUM_DIGITS_4                ; B61D  8b04
+	sjp SIGN_CHR                    ; B61F  beafda       yes: the sign comes first
 	inc y                           ; B622  54
-SUB_B5E8_4:
-	sjp SUB_B62F                    ; B623  beb62f
+NUM_DIGITS_4:
+	sjp NUM_FILL                    ; B623  beb62f       free places: "*" or blank
 	lda (0x7BAB)                    ; B626  a57bab
 	rec                             ; B629  f9
-	adc (0x7BAD)                    ; B62A  a37bad
-	sta ul                          ; B62D  2a
+	adc (0x7BAD)                    ; B62A  a37bad       places + point and decimals
+	sta ul                          ; B62D  2a           length
 	rtn                             ; B62E  9a
-SUB_B62F:
+
+
+
+;------------------------------------------------------------------------------
+; $B62F - Fills the free places in front of a number with "*" or blanks
+; The free places are marked by "*" and "," of the template; stops at the first other
+; character.  NUM_FILL_4 cuts out the text if there is no format.
+;
+;   Entry parameters: Y-Reg -> first place, 7BAA b6 = 1: "*" wanted
+; Modified registers: Y-Reg -> first character that is no free place, A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+NUM_FILL:
 	lda (y)                         ; B62F  15
 	cpi a,0x2A                      ; B630  b72a
-	bzs SUB_B62F_1                  ; B632  8b04
+	bzs NUM_FILL_1                  ; B632  8b04
 	cpi a,0x2C                      ; B634  b72c
-	bzr SUB_B62F_6                  ; B636  892a
-SUB_B62F_1:
+	bzr NUM_FILL_6                  ; B636  892a         sign or digit: finished
+NUM_FILL_1:
 	ldi a,0x2A                      ; B638  b52a
 	bii (0x7BAA),0x40               ; B63A  ed7baa40
-	bzr SUB_B62F_2                  ; B63E  8902
-	ldi a,0x13                      ; B640  b513
-SUB_B62F_2:
+	bzr NUM_FILL_2                  ; B63E  8902
+	ldi a,0x13                      ; B640  b513         13H has no strokes: prints as a space
+NUM_FILL_2:
 	sin y                           ; B642  51
-	bch SUB_B62F                    ; B643  9e16
-SUB_B62F_3:
-	ldi uh,0x24                     ; B645  6824
+	bch NUM_FILL                    ; B643  9e16
+NUM_FILL_3:
+	ldi uh,0x24                     ; B645  6824         ERROR 36: number does not fit the format
 	jmp ERROR_150                   ; B647  baa742
-SUB_B62F_4:
+
+
+
+;------------------------------------------------------------------------------
+; $B64A - No format: the text goes from the sign to the last decimal that counts.
+;------------------------------------------------------------------------------
+NUM_FILL_4:
 	ldi yh,0x7B                     ; B64A  587b
-	ldi yl,0x80                     ; B64C  5a80
-SUB_B62F_5:
+	ldi yl,0x80                     ; B64C  5a80         start of the buffer
+NUM_FILL_5:
 	lin y                           ; B64E  55
 	cpi a,0x2A                      ; B64F  b72a
-	bzs SUB_B62F_5                  ; B651  9b05
+	bzs NUM_FILL_5                  ; B651  9b05         skip the free places
 	dec y                           ; B653  56
-	ldx y                           ; B654  fd18
+	ldx y                           ; B654  fd18         X-Reg -> sign
 	ldi yh,0x7B                     ; B656  587b
-	ldi yl,0x9E                     ; B658  5a9e
-	sjp STRIP_ZEROS                 ; B65A  beafee
+	ldi yl,0x9E                     ; B658  5a9e         behind the last decimal
+	sjp STRIP_ZEROS                 ; B65A  beafee       back over zeros and "."
 	lda yl                          ; B65D  14
 	inc a                           ; B65E  dd
 	sec                             ; B65F  fb
 	sbc xl                          ; B660  00
-	sta ul                          ; B661  2a
-SUB_B62F_6:
+	sta ul                          ; B661  2a           length
+NUM_FILL_6:
 	rtn                             ; B662  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $B663 - Prepares the number format pattern at 7B80
+; $B663 - Prepares the text buffer of a number
+; 7B80-7B8D := "*" = free places, with b4 of 7BAA "," at 7B83, 7B87 and 7B8B;
+; 7B8E := "0", 7B8F := ".", 7B90-7B9D := "0".
+;
+;   Entry parameters: 7BAA b4 = 1: "," wanted
+; Modified registers: 7B80-7B9D, Y-Reg = 7B9D, XL = FF, UH, UL = 0, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 FMT_INIT:
-	ldi yh,0x7B                     ; B663  587b
+	ldi yh,0x7B                     ; B663  587b         Y-Reg -> cell before 7B80
 	ldi yl,0x7F                     ; B665  5a7f
-	ldi xl,0x00                     ; B667  4a00
-	ldi uh,0x03                     ; B669  6803
-	ldi ul,0x0E                     ; B66B  6a0e
-	sjp SUB_B67D                    ; B66D  beb67d
+	ldi xl,0x00                     ; B667  4a00         integer places
+	ldi uh,0x03                     ; B669  6803         three places before the first ","
+	ldi ul,0x0E                     ; B66B  6a0e         14 places
+	sjp NUM_TEMPLATE                ; B66D  beb67d
 	inc yl                          ; B670  50
-	ldi a,0x30                      ; B671  b530
+	ldi a,0x30                      ; B671  b530         units
 	sin y                           ; B673  51
-	ldi a,0x2E                      ; B674  b52e
+	ldi a,0x2E                      ; B674  b52e         decimal point
 	sta (y)                         ; B676  1e
 	ldi uh,0x03                     ; B677  6803
-	ldi ul,0x0E                     ; B679  6a0e
-	ldi xl,0xFF                     ; B67B  4aff
-SUB_B67D:
+	ldi ul,0x0E                     ; B679  6a0e         14 decimals
+	ldi xl,0xFF                     ; B67B  4aff         zeros; falls into NUM_TEMPLATE
+
+
+
+;------------------------------------------------------------------------------
+; $B67D - Fills UL places behind Y-Reg with free places or zeros (FMT_INIT)
+; NUM_TEMPLATE_2 is the part of NUM_DIGITS for an exponent of 0 to 14.
+;
+;   Entry parameters: Y-Reg -> cell before the first place, UL = number, XL = 0 free
+;                     places, else zeros; UH = places up to the next ","
+; Modified registers: Y-Reg -> last place, UL = 0, UH, A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+NUM_TEMPLATE:
 	inc yl                          ; B67D  50
 	ldi a,0x30                      ; B67E  b530
-	cpi xl,0x00                     ; B680  4e00
-	bzr SUB_B67D_1                  ; B682  8910
-	ldi a,0x2A                      ; B684  b52a
-	cpi uh,0x00                     ; B686  6c00
-	bzr SUB_B67D_1                  ; B688  890a
-	ldi uh,0x04                     ; B68A  6804
-	bii (0x7BAA),0x10               ; B68C  ed7baa10
-	bzs SUB_B67D_1                  ; B690  8b02
+	cpi xl,0x00                     ; B680  4e00         zeros wanted?
+	bzr NUM_TEMPLATE_1              ; B682  8910
+	ldi a,0x2A                      ; B684  b52a         free place
+	cpi uh,0x00                     ; B686  6c00         place of a ","?
+	bzr NUM_TEMPLATE_1              ; B688  890a
+	ldi uh,0x04                     ; B68A  6804         then every fourth place
+	bii (0x7BAA),0x10               ; B68C  ed7baa10     "," wanted?
+	bzs NUM_TEMPLATE_1              ; B690  8b02
 	ldi a,0x2C                      ; B692  b52c
-SUB_B67D_1:
+NUM_TEMPLATE_1:
 	sta (y)                         ; B694  1e
 	dec uh                          ; B695  fd62
 	dec ul                          ; B697  62
-	bzr SUB_B67D                    ; B698  991d
+	bzr NUM_TEMPLATE                ; B698  991d
 	rtn                             ; B69A  9a
-SUB_B67D_2:
-	ldi yh,0x7B                     ; B69B  587b
+
+
+
+;------------------------------------------------------------------------------
+; $B69B - Number of 1 or above: digits leftwards from the units place.
+;------------------------------------------------------------------------------
+NUM_TEMPLATE_2:
+	ldi yh,0x7B                     ; B69B  587b         7B8E = units place
 	ldi yl,0x8E                     ; B69D  5a8e
 	lda (ARX)                       ; B69F  a57a00
-	sta ul                          ; B6A2  2a
+	sta ul                          ; B6A2  2a           exponent = number of the units digit
 	sec                             ; B6A3  fb
 	sbi a,0x0A                      ; B6A4  b10a
 	sta uh                          ; B6A6  28
-	bcr SUB_B67D_4                  ; B6A7  810e
-SUB_B67D_3:
-	lde y                           ; B6A9  57
+	bcr NUM_TEMPLATE_4              ; B6A7  810e         up to 10 digits before the point
+
+
+
+;------------------------------------------------------------------------------
+; $B6A9 - More integer digits than the 10 of AR-X: zeros for the rest.  *** One turn too
+; few: exponent - 10 instead of exponent - 9, because the first digit then goes to the
+; place of the last zero.  Exponent 11 to 14 loses a zero (the number is printed ten
+; times too small).  Exponent 10 makes 256 turns: 7A8E-7B8D (BASIC stacks, string
+; buffer) := "0", the digits and the sign go to 7A84-7A8E; then ERROR 36 at B60B.
+;------------------------------------------------------------------------------
+NUM_TEMPLATE_3:
+	lde y                           ; B6A9  57           just written: never a ",", so "," is lost
 	cpi a,0x2C                      ; B6AA  b72c
-	bzs SUB_B67D_3                  ; B6AC  9b05
+	bzs NUM_TEMPLATE_3              ; B6AC  9b05
 	ldi a,0x30                      ; B6AE  b530
 	sta (y)                         ; B6B0  1e
 	dec uh                          ; B6B1  fd62
-	bzr SUB_B67D_3                  ; B6B3  990c
-	ldi ul,0x09                     ; B6B5  6a09
-SUB_B67D_4:
-	ldi a,0x80                      ; B6B7  b580
+	bzr NUM_TEMPLATE_3              ; B6B3  990c
+	ldi ul,0x09                     ; B6B5  6a09         last digit of AR-X
+
+
+
+;------------------------------------------------------------------------------
+; $B6B7 - One digit per turn, UL = number of the digit.
+;------------------------------------------------------------------------------
+NUM_TEMPLATE_4:
+	ldi a,0x80                      ; B6B7  b580         7B80 reached (place of the sign)?
 	cpa yl                          ; B6B9  16
-	bcs SUB_B67D_7                  ; B6BA  8322
+	bcs NUM_TEMPLATE_7              ; B6BA  8322         yes: too long, ERROR 36
 	lda (y)                         ; B6BC  15
 	cpi a,0x2C                      ; B6BD  b72c
-	bzr SUB_B67D_5                  ; B6BF  8901
+	bzr NUM_TEMPLATE_5              ; B6BF  8901         leave the "," in place
 	dec y                           ; B6C1  56
-SUB_B67D_5:
+NUM_TEMPLATE_5:
 	sjp ARX_DIGIT                   ; B6C2  beafb8
 	dec y                           ; B6C5  56
 	lda ul                          ; B6C6  24
-	bzs SUB_B67D_6                  ; B6C7  8b03
+	bzs NUM_TEMPLATE_6              ; B6C7  8b03         first digit done
 	dec ul                          ; B6C9  62
-	bch SUB_B67D_4                  ; B6CA  9e15
-SUB_B67D_6:
-	sjp SUB_B6E3                    ; B6CC  beb6e3
+	bch NUM_TEMPLATE_4              ; B6CA  9e15
+NUM_TEMPLATE_6:
+	sjp PUT_SIGN                    ; B6CC  beb6e3       sign in front of it
+
+; Decimals, if AR-X has digits left.
 	ldi yh,0x7B                     ; B6CF  587b
 	ldi yl,0x8F                     ; B6D1  5a8f
 	lda (ARX)                       ; B6D3  a57a00
 	cpi a,0x09                      ; B6D6  b709
-	bcs SUB_B6E3_4                  ; B6D8  8334
+	bcs PUT_SIGN_4                  ; B6D8  8334         all 10 digits used
 	inc a                           ; B6DA  dd
-	sta ul                          ; B6DB  2a
-	bch SUB_B6E3_3                  ; B6DC  8e23
-SUB_B67D_7:
-	ldi uh,0x24                     ; B6DE  6824
+	sta ul                          ; B6DB  2a           first digit behind the point
+	bch PUT_SIGN_3                  ; B6DC  8e23
+NUM_TEMPLATE_7:
+	ldi uh,0x24                     ; B6DE  6824         ERROR 36
 	jmp ERROR_150                   ; B6E0  baa742
-SUB_B6E3:
+
+
+
+;------------------------------------------------------------------------------
+; $B6E3 - Writes the sign of AR-X to (Y), unless the free places are filled with "*"
+; With "*" the sign goes in front of them later.  PUT_SIGN_1 is the part of NUM_DIGITS
+; for numbers below 1.
+;
+;   Entry parameters: AR-X, 7BAA = format flags, Y-Reg -> destination
+; Modified registers: (Y) = "-", "+" or space, A
+;   Error conditions: None
+;------------------------------------------------------------------------------
+PUT_SIGN:
 	lda (0x7BAA)                    ; B6E3  a57baa
-	ani a,0x40                      ; B6E6  b940
-	bzr SUB_B6E3_4                  ; B6E8  8924
+	ani a,0x40                      ; B6E6  b940         "*" fill?
+	bzr PUT_SIGN_4                  ; B6E8  8924
 	jmp SIGN_CHR                    ; B6EA  baafda
-SUB_B6E3_1:
-	ldi yh,0x7B                     ; B6ED  587b
+
+
+
+;------------------------------------------------------------------------------
+; $B6ED - Number below 1: "0." is there, the sign in front of it, then the digits.
+;------------------------------------------------------------------------------
+PUT_SIGN_1:
+	ldi yh,0x7B                     ; B6ED  587b         7B8D = place before the units
 	ldi yl,0x8D                     ; B6EF  5a8d
-	sjp SUB_B6E3                    ; B6F1  beb6e3
+	sjp PUT_SIGN                    ; B6F1  beb6e3
 	lda (ARX)                       ; B6F4  a57a00
-	cpi a,0xF0                      ; B6F7  b7f0
-	bcr SUB_B6E3_4                  ; B6F9  8113
-	sta ul                          ; B6FB  2a
-	inc yl                          ; B6FC  50
-SUB_B6E3_2:
-	inc yl                          ; B6FD  50
+	cpi a,0xF0                      ; B6F7  b7f0         below -16: no digit in the buffer, 0
+	bcr PUT_SIGN_4                  ; B6F9  8113
+	sta ul                          ; B6FB  2a           UL = exponent, -1 to -16
+	inc yl                          ; B6FC  50           -> units "0"
+PUT_SIGN_2:
+	inc yl                          ; B6FD  50           -1: to the ".", then one zero per step
 	inc ul                          ; B6FE  60
-	bzr SUB_B6E3_2                  ; B6FF  9904
-SUB_B6E3_3:
+	bzr PUT_SIGN_2                  ; B6FF  9904
+
+
+
+;------------------------------------------------------------------------------
+; $B701 - Decimals from digit UL on.
+;------------------------------------------------------------------------------
+PUT_SIGN_3:
 	inc y                           ; B701  54
 	sjp ARX_DIGIT                   ; B702  beafb8
 	inc ul                          ; B705  60
-	cpi ul,0x0A                     ; B706  6e0a
-	bzs SUB_B6E3_4                  ; B708  8b04
-	cpi yl,0x9E                     ; B70A  5e9e
-	bzr SUB_B6E3_3                  ; B70C  990d
-SUB_B6E3_4:
+	cpi ul,0x0A                     ; B706  6e0a         all 10 digits used
+	bzs PUT_SIGN_4                  ; B708  8b04
+	cpi yl,0x9E                     ; B70A  5e9e         end of the buffer (exponent -16 misses it)
+	bzr PUT_SIGN_3                  ; B70C  990d
+PUT_SIGN_4:
 	rtn                             ; B70E  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $B70F - First line of LLIST into the user counter X (79E0)
+; $B70F - First line for LLIST := start of the program
+; LLIST keeps its line addresses in the user counters; they hold line start + 1, the
+; form LINE_2_INBUF_4 wants.
+;
+;   Entry parameters: None
+; Modified registers: USER_CTRX (79E0/79E1) = program start + 1, X-Reg, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LLIST_FROM:
-	vmj 0x12                        ; B70F  cd12
+	vmj 0x12                        ; B70F  cd12         (12) X-Reg := program start
 	inc x                           ; B711  44
 	lda xl                          ; B712  04
 	sta (USER_CTRX_L)               ; B713  ae79e1
@@ -4179,10 +5511,13 @@ LLIST_FROM:
 
 
 ;------------------------------------------------------------------------------
-; $B71B - Last line of LLIST (program end) into the user counter Y (79E2)
+; $B71B - Last line for LLIST := end of the program
+;   Entry parameters: None
+; Modified registers: USER_CTRY (79E2/79E3) = BASPRG_END, X-Reg, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LLIST_TO:
-	vej 0xCC                        ; B71B  cc
+	vej 0xCC                        ; B71B  cc           (CC) X-Reg := BASPRG_END
 	.db lo(BASPRG_END_H)            ; B71C  67
 	lda xl                          ; B71D  04
 	sta (USER_CTRY_L)               ; B71E  ae79e3
@@ -4193,25 +5528,42 @@ LLIST_TO:
 
 
 ;------------------------------------------------------------------------------
-; $B726 - Evaluates a line number and finds it (LINE_SEARCH)
+; $B726 - Evaluates a line number or label of LLIST and searches the line
+;
+;   Entry parameters: Y-Reg -> expression
+; Modified registers: C = 1: found, or stopped at the next higher line number; U-Reg =
+;                     address of that line + 1; C = 0: end mark reached or label not
+;                     found, U-Reg = address after it, from SRCH_ADD; Y-Reg -> behind
+;                     the expression, X-Reg, A, AR-X, AR-Y, SRCH_LINE, SRCH_ADD,
+;                     SRCH_TOP
+;   Error conditions: 19 and errors of the expression: no return
 ;------------------------------------------------------------------------------
 GET_LINE_ARG:
-	vej 0xDE                        ; B726  de
+	vej 0xDE                        ; B726  de           (DE) expression -> AR-X
 	.db GET_LINE_ARG_2-$-1          ; B727  0c
-	vej 0xD0                        ; B728  d0
-	.db 0x82                        ; B729  82
+	vej 0xD0                        ; B728  d0           (D0) AR-X -> U-Reg
+	.db 0x82                        ; B729  82           range 0-65279; a string: UH = FF, label
 	.db GET_LINE_ARG_2-$-1          ; B72A  09
-	sjp LINE_SEARCH_2               ; B72B  bed2ea
+	sjp LINE_SEARCH_2               ; B72B  bed2ea       not found: to B730, C = 0 only at the end
 	.db GET_LINE_ARG_1-$-1          ; B72E  01
 	sec                             ; B72F  fb
 GET_LINE_ARG_1:
-	sjp SUB_B738                    ; B730  beb738
+	sjp FOUND_LINE_ADDR             ; B730  beb738       keeps C
 	rtn                             ; B733  9a
 GET_LINE_ARG_2:
 	sjp MOTOFF                      ; B734  bea769
-	vej 0xE0                        ; B737  e0
-SUB_B738:
-	vej 0xF4                        ; B738  f4
+	vej 0xE0                        ; B737  e0           (E0) error from UH
+
+
+
+;------------------------------------------------------------------------------
+; $B738 - Address of the line found by a search, + 1
+;   Entry parameters: SRCH_ADD -> text of the line (line start + 3)
+; Modified registers: U-Reg = line start + 1, A = UL; C kept
+;   Error conditions: None
+;------------------------------------------------------------------------------
+FOUND_LINE_ADDR:
+	vej 0xF4                        ; B738  f4           (F4) U-Reg := SRCH_ADD
 	.dw SRCH_ADD_H                  ; B739  78a6
 	dec u                           ; B73B  66
 	dec u                           ; B73C  66
@@ -4221,7 +5573,12 @@ SUB_B738:
 
 
 ;------------------------------------------------------------------------------
-; $B73F - LLIST line length into PRNT_LLPARAM: 24H for CSIZE 1, else CSIZE 2 and 12H
+; $B73F - Sets the line length for listings
+; CSIZE 1 stays, any other becomes 2.
+;
+;   Entry parameters: PRNT_CSIZE
+; Modified registers: PRNT_LLPARAM = A = 36 or 18 characters, PRNT_CSIZE = 1 or 2
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 LLIST_WIDTH:
 	lda (PRNT_CSIZE)                ; B73F  a579f4
@@ -4229,10 +5586,10 @@ LLIST_WIDTH:
 	bzs LLIST_WIDTH_1               ; B743  8b09
 	ldi a,0x02                      ; B745  b502
 	sta (PRNT_CSIZE)                ; B747  ae79f4
-	ldi a,0x12                      ; B74A  b512
+	ldi a,0x12                      ; B74A  b512         18 characters
 	bch LLIST_WIDTH_2               ; B74C  8e02
 LLIST_WIDTH_1:
-	ldi a,0x24                      ; B74E  b524
+	ldi a,0x24                      ; B74E  b524         36 characters
 LLIST_WIDTH_2:
 	sta (PRNT_LLPARAM)              ; B750  ae79f5
 	rtn                             ; B753  9a
@@ -4240,105 +5597,123 @@ LLIST_WIDTH_2:
 
 
 ;------------------------------------------------------------------------------
-; $B754 - CE-150 LLIST
+; $B754 - Basic command LLIST
+; LLIST [line] [, [line]]: the whole program, one line, or a part; a label may stand
+; for a line.  The part is kept in the user counters: 79E0/79E1 -> the first line,
+; 79E2/79E3 -> the last line (both the address of the line start + 1).
+; Without a program nothing is done.  For a line number that does not exist the next
+; higher line is taken, as first, only and last line (LLIST 10,25 also prints line 30).
+; Beyond the last line of the program, or for a missing label: error 11 for the first
+; line, no limit for the last one.
+;
+;   Entry parameters: Y-Reg -> behind the token
+; Modified registers: all; does not return (next statement or editor)
+;   Error conditions: 1, 11 line not found, 71, 78, 80, and errors of the expression
 ;------------------------------------------------------------------------------
 LLIST_150:
-	sjp STATUS_2_UREG               ; B754  bedff3
+	sjp STATUS_2_UREG               ; B754  bedff3       is there a program?
 	bcs LLIST_150_1                 ; B757  8303
-	jmp BCMD_DATA                   ; B759  bac684
+	jmp BCMD_DATA                   ; B759  bac684       no: skip the statement
 LLIST_150_1:
 	psh y                           ; B75C  fd98
-	sjp PRT_READY                   ; B75E  beb0eb
-	sjp SAVE_Y_7B7F                 ; B761  beb116
-	sjp XHOME                       ; B764  bea9e4
-	sjp LH5810_MSK1                 ; B767  bea306
+	sjp PRT_READY                   ; B75E  beb0eb       error 78 if the printer is disabled
+	sjp SAVE_Y_7B7F                 ; B761  beb116       X-Reg -> 7B7F, work area of the plotter
+	sjp XHOME                       ; B764  bea9e4       pen to the left margin
+	sjp LH5810_MSK1                 ; B767  bea306       no paper feed key while listing
 	sjp TEXTPREP                    ; B76A  beacbb
 	pop y                           ; B76D  fd1a
-	vej 0xC8                        ; B76F  c8
+	vej 0xC8                        ; B76F  c8           end of the statement?
 	.db LLIST_150_2-$-1             ; B770  08
-	sjp LLIST_FROM                  ; B771  beb70f
-	sjp LLIST_TO                    ; B774  beb71b
+	sjp LLIST_FROM                  ; B771  beb70f       yes: from the first line ...
+	sjp LLIST_TO                    ; B774  beb71b       ... to the program end
 	bch LLIST_150_9                 ; B777  8e39
 LLIST_150_2:
-	vej 0xC4                        ; B779  c4
+	vej 0xC4                        ; B779  c4           ","?
 	.db 0x2C                        ; B77A  2c
 	.db LLIST_150_3-$-1             ; B77B  05
-	sjp LLIST_FROM                  ; B77C  beb70f
+	sjp LLIST_FROM                  ; B77C  beb70f       LLIST ,n: from the first line
 	bch LLIST_150_7                 ; B77F  8e23
 LLIST_150_3:
-	vej 0xC6                        ; B781  c6
+	vej 0xC6                        ; B781  c6           no: back to the line number
 	sjp GET_LINE_ARG                ; B782  beb726
-	bcs LLIST_150_4                 ; B785  8305
-	ldi uh,0x0B                     ; B787  680b
+	bcs LLIST_150_4                 ; B785  8305         found, or the next higher line
+	ldi uh,0x0B                     ; B787  680b         beyond the last line, no label: error 11
 	jmp ERROR_150                   ; B789  baa742
 LLIST_150_4:
-	vej 0xF6                        ; B78C  f6
+	vej 0xF6                        ; B78C  f6           first line
 	.dw USER_CTRX_H                 ; B78D  79e0
-	vej 0xC8                        ; B78F  c8
+	vej 0xC8                        ; B78F  c8           end of the statement?
 	.db LLIST_150_5-$-1             ; B790  08
-	vej 0xF4                        ; B791  f4
+	vej 0xF4                        ; B791  f4           yes: only this line
 	.dw USER_CTRX_H                 ; B792  79e0
-	vej 0xF6                        ; B794  f6
+	vej 0xF6                        ; B794  f6           last line := first line
 	.dw USER_CTRY_H                 ; B795  79e2
 	bch LLIST_150_9                 ; B797  8e19
 LLIST_150_5:
-	vej 0xC4                        ; B799  c4
+	vej 0xC4                        ; B799  c4           "," must follow, else error 1
 	.db 0x2C                        ; B79A  2c
 	.db LLIST_150_8-$-1             ; B79B  12
-	vej 0xC8                        ; B79C  c8
+	vej 0xC8                        ; B79C  c8           LLIST n, at the end?
 	.db LLIST_150_6-$-1             ; B79D  05
-	sjp LLIST_TO                    ; B79E  beb71b
+	sjp LLIST_TO                    ; B79E  beb71b       yes: to the program end
 	bch LLIST_150_9                 ; B7A1  8e0f
 LLIST_150_6:
 	vej 0xC6                        ; B7A3  c6
 LLIST_150_7:
-	sjp GET_LINE_ARG                ; B7A4  beb726
-	vej 0xF6                        ; B7A7  f6
+	sjp GET_LINE_ARG                ; B7A4  beb726       C is not checked: beyond the end is all right
+	vej 0xF6                        ; B7A7  f6           last line
 	.dw USER_CTRY_H                 ; B7A8  79e2
-	vej 0xC8                        ; B7AA  c8
+	vej 0xC8                        ; B7AA  c8           end of the statement, else error 1
 	.db LLIST_150_8-$-1             ; B7AB  02
 	bch LLIST_150_9                 ; B7AC  8e04
 LLIST_150_8:
 	sjp MOTOFF                      ; B7AE  bea769
-	vej 0xE4                        ; B7B1  e4
+	vej 0xE4                        ; B7B1  e4           (E4) error 1
+
+; All parameters are read. Y-Reg goes to 7A26 for RESTORE_Y and to the stack.
 LLIST_150_9:
 	lda yh                          ; B7B2  94
 	sta (0x7A26)                    ; B7B3  ae7a26
 	lda yl                          ; B7B6  14
 	sta (0x7A27)                    ; B7B7  ae7a27
-	sjp LLIST_WIDTH                 ; B7BA  beb73f
-	dec y                           ; B7BD  56
+	sjp LLIST_WIDTH                 ; B7BA  beb73f       line length by CSIZE
+	dec y                           ; B7BD  56           Y-Reg -> end of the statement
 	psh y                           ; B7BE  fd98
-	vej 0xF4                        ; B7C0  f4
+	vej 0xF4                        ; B7C0  f4           first line
 	.dw USER_CTRX_H                 ; B7C1  79e0
 	ldx u                           ; B7C3  fd28
-	sjp LINE_2_INBUF_4              ; B7C5  bed2d0
+	sjp LINE_2_INBUF_4              ; B7C5  bed2d0       its text -> input buffer
+
+; Loop: print the line in the input buffer, fetch the next one.
 LLIST_150_10:
-	bcr LLIST_150_11                ; B7C8  8117
-	sjp LLIST_LINE0                 ; B7CA  beae3a
-	sjp LINE_2_INBUF                ; B7CD  bed2b3
-	bcr LLIST_150_11                ; B7D0  810f
+	bcr LLIST_150_11                ; B7C8  8117         nothing listed: end
+	sjp LLIST_LINE0                 ; B7CA  beae3a       print it with its number
+	sjp LINE_2_INBUF                ; B7CD  bed2b3       next line -> input buffer
+	bcr LLIST_150_11                ; B7D0  810f         C = 0: program end (or protected module)
 	sec                             ; B7D2  fb
-	lda (USER_CTRY_L)               ; B7D3  a579e3
+	lda (USER_CTRY_L)               ; B7D3  a579e3       last line - this line
 	sbc (SRCH_ADD_L)                ; B7D6  a178a7
 	lda (USER_CTRY_H)               ; B7D9  a579e2
 	sbc (SRCH_ADD_H)                ; B7DC  a178a6
-	bcs LLIST_150_10                ; B7DF  9319
+	bcs LLIST_150_10                ; B7DF  9319         not beyond the last line: print it
 LLIST_150_11:
-	sjp SAVE_Y_7B7F                 ; B7E1  beb116
+	sjp SAVE_Y_7B7F                 ; B7E1  beb116       X-Reg -> 7B7F
 	sjp XHOME                       ; B7E4  bea9e4
-	sjp LF4                         ; B7E7  beabe6
+	sjp LF4                         ; B7E7  beabe6       4 line feeds
 	sjp MOTOFF                      ; B7EA  bea769
 	pop y                           ; B7ED  fd1a
-	ani (PRNT_LLPARAM),0x00         ; B7EF  e979f500
-	vej 0xD8                        ; B7F3  d8
-	vzs 0x42                        ; B7F4  cb42
-	vej 0xE2                        ; B7F6  e2
+	ani (PRNT_LLPARAM),0x00         ; B7EF  e979f500     RESTORE_Y takes 7BAE again
+	vej 0xD8                        ; B7F3  d8           (D8) direct mode?
+	vzs 0x42                        ; B7F4  cb42         yes: (42) editor
+	vej 0xE2                        ; B7F6  e2           (E2) next statement
 
 
 
 ;------------------------------------------------------------------------------
-; $B7F7 - Saves Y in 7A26 / 7A27 (LLIST)
+; $B7F7 - Saves Y-Reg in 7A26/7A27, from where RESTORE_Y reads it during LLIST
+;   Entry parameters: Y-Reg
+; Modified registers: 7A26/7A27, A
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 SAVE_Y_7A26:
 	lda yh                          ; B7F7  94
@@ -4350,102 +5725,150 @@ SAVE_Y_7A26:
 
 
 ;------------------------------------------------------------------------------
-; $B800 - Keyword table 01 "CMT" (cassette), same header; followed by the system ROM's
-; vector slots A4H-B8H (B888-B8A2) and PCJUMP01
+; $B800 - Module header of the cassette interface: keyword table 01 "CMT"
+; Layout as at B000, and at C000 in the system ROM.  The system ROM finds it by the
+; 55H marker.
 ;------------------------------------------------------------------------------
 B_TBL_B800:
-	.db 0x55                        ; B800  55           Marker that BASIC Table follows
-	.db 0x01                        ; B801  01           Table number
-	.db 0x43, 0x4D, 0x54, 0x0D, 0x0D, 0x0D, 0x0D, 0x0D ; B802               Table name
+	.db 0x55                        ; B800  55           ROM marker
+	.db 0x01                        ; B801  01           table number 1
+	.db 0x43, 0x4D, 0x54, 0x0D, 0x0D, 0x0D, 0x0D, 0x0D ; B802               "CMT", filled with CR
 
 
 
 ;------------------------------------------------------------------------------
-; $B80A - Power-on code of this table, called by the system ROM (RESET_19 E10B)
+; $B80A - Power-on entry (header +0A), jumped to by RESET_19 (E10B) of the system ROM
+; Switches the recorder relays off.
+;
+;   Entry parameters: None
+; Modified registers: A, UH = 02, 7A18 := 0
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 B_TBL_B800_INIT:
-	jmp B_TBL_B800_PRINT_NUM_2      ; B80A  bab817
+	jmp CMT_POWER_ON                ; B80A  bab817
 
 
 
 ;------------------------------------------------------------------------------
-; $B80D - INPUT# vector of table 01, jumped to by the system ROM's INPUT# (E50F): ERROR 27
+; $B80D - INPUT #-n entry of table 01 (header +0D), jumped to from E511: error 27
+; The cassette is served through PCJUMP01, so this entry is not reached for n = 0, 1.
 ;------------------------------------------------------------------------------
 B_TBL_B800_INPUT_NUM:
-	ldi uh,0x1B                     ; B80D  681b
+	ldi uh,0x1B                     ; B80D  681b         error 27
 	vej 0xE0                        ; B80F  e0
 
 
 
 ;------------------------------------------------------------------------------
-; $B810 - PRINT# vector of table 01, jumped to by the system ROM's PRINT# (E507): ERROR 27
+; $B810 - PRINT #-n entry of table 01 (header +10), jumped to from E511: error 27
 ;------------------------------------------------------------------------------
 B_TBL_B800_PRINT_NUM:
 	bch B_TBL_B800_INPUT_NUM        ; B810  9e05
-B_TBL_B800_PRINT_NUM_1:
+
+
+
+;------------------------------------------------------------------------------
+; $B812 - End of the power-on entry: 7A18 := 0
+; Entered from BF65 with UH = 02.  The interrupt entry (+13) would be in the middle of
+; this instruction, but interrupts ask only the ROMs at X000.
+;
+;   Entry parameters: None
+; Modified registers: 7A18 := 0
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CMT_POWER_ON_1:
 	ani (ARU),0x00                  ; B812  e97a1800
 	rtn                             ; B816  9a
-B_TBL_B800_PRINT_NUM_2:
-	sjp REMOTEOFF                   ; B817  bebf43
-	jmp SUB_BF5E_1                  ; B81A  babf63
 
 
 
 ;------------------------------------------------------------------------------
-; $B81D - TRACE vector of this table: the system ROM's TRCROUTINE
+; $B817 - Power-on of the cassette interface: recorders off
+;   Entry parameters: None
+; Modified registers: A, UH = 02, 7A18 := 0
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CMT_POWER_ON:
+	sjp REMOTEOFF                   ; B817  bebf43
+	jmp CMT_POWER_ON_2              ; B81A  babf63       UH := 02, then back to B812
+
+
+
+;------------------------------------------------------------------------------
+; $B81D - Trace vector (header +1D): the cassette has no trace output of its own
+; It points to TRCROUTINE of the system ROM.
 ;------------------------------------------------------------------------------
 B_TBL_B800_TRACE:
-	.dw TRCROUTINE                  ; B81D  c4af
-	.db 0xFF                        ; B81F  ff
-B_TBL_B800_A_KW:
-	.dw 0x0000                      ; B820  0000
-	.dw 0x0000                      ; B822  0000
-	.dw 0xB856                      ; B824  b856
-	.dw 0x0000                      ; B826  0000
-	.dw 0x0000                      ; B828  0000
-	.dw 0x0000                      ; B82A  0000
-	.dw 0x0000                      ; B82C  0000
-	.dw 0x0000                      ; B82E  0000
-	.dw 0x0000                      ; B830  0000
-	.dw 0x0000                      ; B832  0000
-	.dw 0x0000                      ; B834  0000
-	.dw 0x0000                      ; B836  0000
-	.dw 0xB874                      ; B838  b874
-	.dw 0x0000                      ; B83A  0000
-	.dw 0x0000                      ; B83C  0000
-	.dw 0x0000                      ; B83E  0000
-	.dw 0x0000                      ; B840  0000
-	.dw 0xB87E                      ; B842  b87e
-	.dw 0x0000                      ; B844  0000
-	.dw 0x0000                      ; B846  0000
-	.dw 0x0000                      ; B848  0000
-	.dw 0x0000                      ; B84A  0000
-	.dw 0x0000                      ; B84C  0000
-	.dw 0x0000                      ; B84E  0000
-	.dw 0x0000                      ; B850  0000
-	.dw 0x0000                      ; B852  0000
-B_TBL_B800_CMD_LST:
-	.db 0x95                        ; B854  95
-	.db "CHAIN"
-	.dw 0xF0B2, CHAIN_150
-	.db 0xA5                        ; B85E  a5
-	.db "CLOAD"
-	.dw 0xF089, CLOAD_150
-	.db 0xC5                        ; B868  c5
-	.db "CSAVE"
-	.dw 0xF095, CSAVE_150
-	.db 0xD5                        ; B872  d5
-	.db "MERGE"
-	.dw 0xF08F, MERGE_150
-	.db 0x93                        ; B87C  93
-	.db "RMT"
-	.dw 0xE7A9, RMT
-	.db 0xD0, 0x00, 0x00, 0x00      ; B884  d0000000
+	.dw TRCROUTINE                  ; B81D  c4af         TRCROUTINE (C4AF)
+	.db 0xFF                        ; B81F  ff           flags: b6 set = call without argument check
 
 
 
 ;------------------------------------------------------------------------------
-; $B888 - SBR A4 Start of program block CMT 2
+; $B820 - Index of the keyword table: one address per first letter, A to Z
+; It points to the 2nd letter of the first keyword with that letter; 0000H = none.
+;------------------------------------------------------------------------------
+B_TBL_B800_A_KW:
+	.dw 0x0000                      ; B820  0000         A
+	.dw 0x0000                      ; B822  0000         B
+	.dw 0xB856                      ; B824  b856         C: CHAIN
+	.dw 0x0000                      ; B826  0000         D
+	.dw 0x0000                      ; B828  0000         E
+	.dw 0x0000                      ; B82A  0000         F
+	.dw 0x0000                      ; B82C  0000         G
+	.dw 0x0000                      ; B82E  0000         H
+	.dw 0x0000                      ; B830  0000         I
+	.dw 0x0000                      ; B832  0000         J
+	.dw 0x0000                      ; B834  0000         K
+	.dw 0x0000                      ; B836  0000         L
+	.dw 0xB874                      ; B838  b874         M: MERGE
+	.dw 0x0000                      ; B83A  0000         N
+	.dw 0x0000                      ; B83C  0000         O
+	.dw 0x0000                      ; B83E  0000         P
+	.dw 0x0000                      ; B840  0000         Q
+	.dw 0xB87E                      ; B842  b87e         R: RMT
+	.dw 0x0000                      ; B844  0000         S
+	.dw 0x0000                      ; B846  0000         T
+	.dw 0x0000                      ; B848  0000         U
+	.dw 0x0000                      ; B84A  0000         V
+	.dw 0x0000                      ; B84C  0000         W
+	.dw 0x0000                      ; B84E  0000         X
+	.dw 0x0000                      ; B850  0000         Y
+	.dw 0x0000                      ; B852  0000         Z
+
+
+
+;------------------------------------------------------------------------------
+; $B854 - Keywords of the cassette interface
+; Entries as at C054 in the system ROM: control byte, name, token, address.  b6 b5 of
+; a control byte are the attributes of the keyword before it: 00 typed only, the
+; routine starts with a mode mask; 01 in a program only; 10, 11 in a program and typed.
+;------------------------------------------------------------------------------
+B_TBL_B800_CMD_LST:
+	.db 0x95                        ; B854  95           C, 5 letters: CHAIN
+	.db "CHAIN"
+	.dw 0xF0B2, CHAIN_150
+	.db 0xA5                        ; B85E  a5           CHAIN: in a program only; 5 letters
+	.db "CLOAD"
+	.dw 0xF089, CLOAD_150
+	.db 0xC5                        ; B868  c5           CLOAD: program and typed; 5 letters
+	.db "CSAVE"
+	.dw 0xF095, CSAVE_150
+	.db 0xD5                        ; B872  d5           CSAVE: program and typed; M, 5 letters
+	.db "MERGE"
+	.dw 0xF08F, MERGE_150
+	.db 0x93                        ; B87C  93           MERGE: typed only (mode mask); R, 3 letters
+	.db "RMT"
+	.dw 0xE7A9, RMT
+	.db 0xD0, 0x00, 0x00, 0x00      ; B884  d0000000     RMT: program and typed; end of the table
+
+
+
+;------------------------------------------------------------------------------
+; $B888 - (A4) Loads one byte from tape
+; First of the jumps for the system ROM's vectors (A4)-(B8).  The vectors work only
+; while a CE-150 is connected; the code of this ROM uses them, too.
+; Interface as LOADONECHR.
 ;------------------------------------------------------------------------------
 SBRA4:
 	jmp LOADONECHR                  ; B888  babdf0
@@ -4453,7 +5876,8 @@ SBRA4:
 
 
 ;------------------------------------------------------------------------------
-; $B88B - SBR A8
+; $B88B - (A8) Writes the checksum in Y-Reg to tape
+; Interface as SAVE_CHKSUM.
 ;------------------------------------------------------------------------------
 SBRA8:
 	jmp SAVE_CHKSUM                 ; B88B  babdc7
@@ -4461,7 +5885,8 @@ SBRA8:
 
 
 ;------------------------------------------------------------------------------
-; $B88E - SBR AA
+; $B88E - (AA) Saves, loads or verifies a block of data
+; Interface as FILETRSF.
 ;------------------------------------------------------------------------------
 SBRAA:
 	jmp FILETRSF                    ; B88E  babd3c
@@ -4469,7 +5894,8 @@ SBRAA:
 
 
 ;------------------------------------------------------------------------------
-; $B891 - SBR AE
+; $B891 - (AE) Reads a checksum from tape and compares it with Y-Reg
+; Interface as CHKSUM_CMP_AE.
 ;------------------------------------------------------------------------------
 SBRAE:
 	jmp CHKSUM_CMP_AE               ; B891  babde7
@@ -4477,7 +5903,8 @@ SBRAE:
 
 
 ;------------------------------------------------------------------------------
-; $B894 - SBR B0
+; $B894 - (B0) Starts the recorder and writes the header or searches for it
+; Interface as HEADERIO.
 ;------------------------------------------------------------------------------
 SBRB0:
 	jmp HEADERIO                    ; B894  babce8
@@ -4485,7 +5912,8 @@ SBRB0:
 
 
 ;------------------------------------------------------------------------------
-; $B897 - SBR B2
+; $B897 - (B2) Is U-Reg = FFFF
+; Interface as U_IS_FFFF.
 ;------------------------------------------------------------------------------
 SBRB2:
 	jmp U_IS_FFFF                   ; B897  babbb9
@@ -4493,7 +5921,8 @@ SBRB2:
 
 
 ;------------------------------------------------------------------------------
-; $B89A - SBR B4
+; $B89A - (B4) Ends the cassette I/O
+; Interface as TERMCMTIO.
 ;------------------------------------------------------------------------------
 SBRB4:
 	jmp TERMCMTIO                   ; B89A  babbf5
@@ -4501,7 +5930,8 @@ SBRB4:
 
 
 ;------------------------------------------------------------------------------
-; $B89D - SBR B6
+; $B89D - (B6) Builds the header in RAM, with the file name of the statement
+; Interface as HDR_PREP.
 ;------------------------------------------------------------------------------
 SBRB6:
 	jmp HDR_PREP                    ; B89D  babda4
@@ -4509,7 +5939,8 @@ SBRB6:
 
 
 ;------------------------------------------------------------------------------
-; $B8A0 - SBR B8
+; $B8A0 - (B8) Sets the operation flags and reads the "-1" of a cassette command
+; Interface as TAPE_SYNTAX.
 ;------------------------------------------------------------------------------
 SBRB8:
 	jmp TAPE_SYNTAX                 ; B8A0  babba5
@@ -4517,7 +5948,8 @@ SBRB8:
 
 
 ;------------------------------------------------------------------------------
-; $B8A3 - Direct PC load from &E524: the system ROM's PRINT# / INPUT# jumps here for the cassette
+; $B8A3 - PRINT # and INPUT # for the cassette, jumped to from E524 of the system ROM
+; Interface as CMT_DATA_IO.
 ;------------------------------------------------------------------------------
 PCJUMP01:
 	jmp CMT_DATA_IO                 ; B8A3  babaa6
@@ -4525,559 +5957,747 @@ PCJUMP01:
 
 
 ;------------------------------------------------------------------------------
-; $B8A6 - CE-150 CSAVE
+; $B8A6 - BASIC command CSAVE; here CSAVE M, the rest is at CSAVE_PRG
+; CSAVE [-1] ["name"]: program, in RESERVE mode the reserve memory.
+; CSAVE M [-1] ["name";] start, end [, entry]: memory, file mode 00.
+; The operation is kept in CASS_FLAG (7879) all the time:
+;   b7 1 = read, 0 = write       b3 machine code (CSAVE M, CLOAD M)
+;   b6 verify (CLOAD?)           b2 data (PRINT #, INPUT #)
+;   b5 not used                  b1 CHAIN
+;   b4 second recorder, REMOTE 1 b0 MERGE
+;
+;   Entry parameters: Y-Reg -> behind the token
+; Modified registers: all; does not return
+;   Error conditions: 1, 40 wrong address or end before start, errors of the
+;                     expressions; BREAK ends the statement
 ;------------------------------------------------------------------------------
 CSAVE_150:
-	vej 0xC2                        ; B8A6  c2
+	vej 0xC2                        ; B8A6  c2           (C2) "M"?
 	.db 0x4D                        ; B8A7  4d
-	.db CLOAD_150_14-$-1            ; B8A8  b7
-	ldi a,0x08                      ; B8A9  b508
-	vmj 0xB8                        ; B8AB  cdb8
-	bcs CLOAD_150_13                ; B8AD  83b0
-	ldi a,0x00                      ; B8AF  b500
-	vmj 0xB6                        ; B8B1  cdb6
-	bcs CLOAD_150_13                ; B8B3  83aa
-	vej 0xDE                        ; B8B5  de
-	.db CLOAD_150_12-$-1            ; B8B6  a7
+	.db CSAVE_PRG-$-1               ; B8A8  b7           no: CSAVE of the program
+	ldi a,0x08                      ; B8A9  b508         write, machine code
+	vmj 0xB8                        ; B8AB  cdb8         (B8) CASS_FLAG, "-1"
+	bcs CMT_ERROR_1                 ; B8AD  83b0         error 1
+	ldi a,0x00                      ; B8AF  b500         file mode 00: machine code
+	vmj 0xB6                        ; B8B1  cdb6         (B6) header and name
+	bcs CMT_ERROR_1                 ; B8B3  83aa         no ";" behind the name: error 1
+	vej 0xDE                        ; B8B5  de           start address
+	.db CMT_ERROR_UH-$-1            ; B8B6  a7
 	vej 0xD0                        ; B8B7  d0
-	.db 0x00                        ; B8B8  00
-	.db CLOAD_150_11-$-1            ; B8B9  a2
+	.db 0x00                        ; B8B8  00           any 16-bit number, else error 40
+	.db ERROR_40-$-1                ; B8B9  a2
 	psh u                           ; B8BA  fda8
-	vej 0xF6                        ; B8BC  f6
+	vej 0xF6                        ; B8BC  f6           header: start address
 	.dw 0x7B82                      ; B8BD  7b82
-	vej 0xC2                        ; B8BF  c2
+	vej 0xC2                        ; B8BF  c2           (C2) ","
 	.db 0x2C                        ; B8C0  2c
-	.db CLOAD_150_13-$-1            ; B8C1  9d
-	vej 0xDE                        ; B8C2  de
-	.db CLOAD_150_12-$-1            ; B8C3  9a
+	.db CMT_ERROR_1-$-1             ; B8C1  9d           else error 1
+	vej 0xDE                        ; B8C2  de           end address
+	.db CMT_ERROR_UH-$-1            ; B8C3  9a
 	vej 0xD0                        ; B8C4  d0
 	.db 0x00                        ; B8C5  00
-	.db CLOAD_150_11-$-1            ; B8C6  95
-	pop x                           ; B8C7  fd0a
+	.db ERROR_40-$-1                ; B8C6  95
+	pop x                           ; B8C7  fd0a         X-Reg := start
 	sjp U_MINUS_X                   ; B8C9  bedfe2
-	bcr CLOAD_150_11                ; B8CC  818e
-	vej 0xF6                        ; B8CE  f6
+	bcr ERROR_40                    ; B8CC  818e         end < start: error 40
+	vej 0xF6                        ; B8CE  f6           header: length - 1
 	.dw 0x7B84                      ; B8CF  7b84
-	vej 0xC2                        ; B8D1  c2
+	vej 0xC2                        ; B8D1  c2           (C2) ","?
 	.db 0x2C                        ; B8D2  2c
-	.db CSAVE_150_4-$-1             ; B8D3  1e
-	vej 0xDE                        ; B8D4  de
-	.db CLOAD_150_12-$-1            ; B8D5  88
+	.db CSAVE_150_2-$-1             ; B8D3  1e           no: without entry address
+	vej 0xDE                        ; B8D4  de           entry address
+	.db CMT_ERROR_UH-$-1            ; B8D5  88
 	vej 0xD0                        ; B8D6  d0
 	.db 0x00                        ; B8D7  00
-	.db CLOAD_150_11-$-1            ; B8D8  83
+	.db ERROR_40-$-1                ; B8D8  83
 CSAVE_150_1:
-	vej 0xF6                        ; B8D9  f6
+	vej 0xF6                        ; B8D9  f6           header: entry address
 	.dw 0x7B86                      ; B8DA  7b86
-CSAVE_150_2:
-	vej 0xC8                        ; B8DC  c8
-	.db CLOAD_150_13-$-1            ; B8DD  81
-	vmj 0xB0                        ; B8DE  cdb0
-	bcs CSAVE_150_3                 ; B8E0  830c
-	vej 0xF4                        ; B8E2  f4
+SAVE_FILE:
+	vej 0xC8                        ; B8DC  c8           end of the statement, else error 1
+	.db CMT_ERROR_1-$-1             ; B8DD  81
+	vmj 0xB0                        ; B8DE  cdb0         (B0) motor on, leader and header
+	bcs SAVE_FILE_1                 ; B8E0  830c         BREAK
+	vej 0xF4                        ; B8E2  f4           start address
 	.dw 0x7B82                      ; B8E3  7b82
 	psh u                           ; B8E5  fda8
-	vej 0xF4                        ; B8E7  f4
+	vej 0xF4                        ; B8E7  f4           length - 1
 	.dw 0x7B84                      ; B8E8  7b84
 	pop x                           ; B8EA  fd0a
-	vmj 0xAA                        ; B8EC  cdaa
-CSAVE_150_3:
-	vmj 0xB4                        ; B8EE  cdb4
-	dec y                           ; B8F0  56
+	vmj 0xAA                        ; B8EC  cdaa         (AA) write the data; BREAK is not checked
+SAVE_FILE_1:
+	vmj 0xB4                        ; B8EE  cdb4         (B4) end mark, motor off
+	dec y                           ; B8F0  56           back to the end of the statement
 	vej 0xE2                        ; B8F1  e2
-CSAVE_150_4:
-	vej 0xC6                        ; B8F2  c6
-	ldi uh,0xFF                     ; B8F3  68ff
+CSAVE_150_2:
+	vej 0xC6                        ; B8F2  c6           not ",": character back
+	ldi uh,0xFF                     ; B8F3  68ff         FFFF = no entry address
 	ldi ul,0xFF                     ; B8F5  6aff
 	bch CSAVE_150_1                 ; B8F7  9e20
 
 
 
 ;------------------------------------------------------------------------------
-; $B8F9 - CE-150 CLOAD
+; $B8F9 - Basic command CLOAD; here CLOAD M, the rest is at CLOAD_PRG
+; CLOAD [-1] ["name"], CLOAD? [-1] ["name"]: program or reserve memory.
+; CLOAD M [-1] [address], CLOAD M [-1] "name"[; address]: memory, to the address
+; given or to that of the header.  Without an address the program is started if the
+; header has an entry address.
+;
+;   Entry parameters: Y-Reg -> behind the token
+; Modified registers: all; does not return
+;   Error conditions: 1, 17, 19, 44 checksum, errors of the expression
 ;------------------------------------------------------------------------------
 CLOAD_150:
-	vej 0xC2                        ; B8F9  c2
+	vej 0xC2                        ; B8F9  c2           (C2) "M"?
 	.db 0x4D                        ; B8FA  4d
-	.db MERGE_150_2-$-1             ; B8FB  9d
-	ldi a,0x88                      ; B8FC  b588
-	vmj 0xB8                        ; B8FE  cdb8
-	bcs CLOAD_150_13                ; B900  835d
-	ldi a,0x00                      ; B902  b500
-	vmj 0xB6                        ; B904  cdb6
-	bcr CLOAD_150_9                 ; B906  814d
-	vej 0xC8                        ; B908  c8
+	.db CLOAD_PRG-$-1               ; B8FB  9d           no: CLOAD of a program
+	ldi a,0x88                      ; B8FC  b588         read, machine code
+	vmj 0xB8                        ; B8FE  cdb8         (B8) CASS_FLAG, "-1"
+	bcs CMT_ERROR_1                 ; B900  835d         error 1
+	ldi a,0x00                      ; B902  b500         file mode 00: machine code
+	vmj 0xB6                        ; B904  cdb6         (B6) header and name to search for
+	bcr CLOAD_150_9                 ; B906  814d         without a name
+	vej 0xC8                        ; B908  c8           end of the statement?
 	.db CLOAD_150_2-$-1             ; B909  06
 CLOAD_150_1:
-	ldi uh,0xFF                     ; B90A  68ff
+	ldi uh,0xFF                     ; B90A  68ff         FFFF = no address given
 	ldi ul,0xFF                     ; B90C  6aff
 	bch CLOAD_150_4                 ; B90E  8e0a
 CLOAD_150_2:
-	vej 0xC4                        ; B910  c4
+	vej 0xC4                        ; B910  c4           ";" must follow, else error 1
 	.db 0x3B                        ; B911  3b
-	.db CLOAD_150_13-$-1            ; B912  4c
+	.db CMT_ERROR_1-$-1             ; B912  4c
 CLOAD_150_3:
-	vej 0xDE                        ; B913  de
-	.db CLOAD_150_12-$-1            ; B914  49
-	vej 0xC8                        ; B915  c8
-	.db CLOAD_150_13-$-1            ; B916  48
-	vej 0xD0                        ; B917  d0
+	vej 0xDE                        ; B913  de           load address
+	.db CMT_ERROR_UH-$-1            ; B914  49
+	vej 0xC8                        ; B915  c8           end of the statement, else error 1
+	.db CMT_ERROR_1-$-1             ; B916  48
+	vej 0xD0                        ; B917  d0           any 16-bit number, else error 19
 	.db 0x00                        ; B918  00
-	.db CLOAD_150_12-$-1            ; B919  44
+	.db CMT_ERROR_UH-$-1            ; B919  44
 CLOAD_150_4:
 	psh y                           ; B91A  fd98
-	psh u                           ; B91C  fda8
-	vmj 0xB0                        ; B91E  cdb0
+	psh u                           ; B91C  fda8         address given, or FFFF
+	vmj 0xB0                        ; B91E  cdb0         (B0) motor on, search for the header
 	pop u                           ; B920  fd2a
-	bcs CLOAD_150_8                 ; B922  832e
+	bcs CLOAD_150_8                 ; B922  832e         BREAK
 	psh u                           ; B924  fda8
-	vmj 0xB2                        ; B926  cdb2
-	bzr CLOAD_150_5                 ; B928  8904
-	vmj 0xF4                        ; B92A  cdf4
+	vmj 0xB2                        ; B926  cdb2         (B2) address given?
+	bzr CLOAD_150_5                 ; B928  8904         yes
+	vmj 0xF4                        ; B92A  cdf4         no: start address of the header
 	.dw 0x7BAA                      ; B92C  7baa
 CLOAD_150_5:
 	psh u                           ; B92E  fda8
-	vej 0xF4                        ; B930  f4
+	vej 0xF4                        ; B930  f4           length - 1 of the header
 	.dw 0x7BAC                      ; B931  7bac
-	pop x                           ; B933  fd0a
-	vmj 0xAA                        ; B935  cdaa
-	pop u                           ; B937  fd2a
-	bcs CLOAD_150_8                 ; B939  8317
-	vmj 0xB4                        ; B93B  cdb4
-	vmj 0xB2                        ; B93D  cdb2
-	bzr CLOAD_150_6                 ; B93F  8907
-	vej 0xF4                        ; B941  f4
+	pop x                           ; B933  fd0a         X-Reg := load address
+	vmj 0xAA                        ; B935  cdaa         (AA) load the data
+	pop u                           ; B937  fd2a         address given, or FFFF
+	bcs CLOAD_150_8                 ; B939  8317         BREAK or checksum error
+	vmj 0xB4                        ; B93B  cdb4         (B4) motor off
+	vmj 0xB2                        ; B93D  cdb2         (B2) address given?
+	bzr CLOAD_150_6                 ; B93F  8907         yes: no automatic start
+	vej 0xF4                        ; B941  f4           entry address of the header
 	.dw 0x7BAE                      ; B942  7bae
-	vmj 0xB2                        ; B944  cdb2
-	bzr CLOAD_150_7                 ; B946  8904
+	vmj 0xB2                        ; B944  cdb2         (B2) is there one?
+	bzr CLOAD_150_7                 ; B946  8904         yes: start it
 CLOAD_150_6:
 	pop y                           ; B948  fd1a
-	dec y                           ; B94A  56
+	dec y                           ; B94A  56           back to the end of the statement
 	vej 0xE2                        ; B94B  e2
 CLOAD_150_7:
 	pop y                           ; B94C  fd1a
-	ldx u                           ; B94E  fd28
-	stx p                           ; B950  fd5e
+	ldx u                           ; B94E  fd28         X-Reg := entry address
+	stx p                           ; B950  fd5e         start the program, by a jump
 CLOAD_150_8:
-	jmp CMT_DATA_IO_6               ; B952  babaf9
+	jmp CMT_ITEM_DONE               ; B952  babaf9       C = 1 there: BREAK / tape error
 CLOAD_150_9:
-	vej 0xC8                        ; B955  c8
+	vej 0xC8                        ; B955  c8           end of the statement?
 	.db CLOAD_150_10-$-1            ; B956  02
 	bch CLOAD_150_1                 ; B957  9e4f
 CLOAD_150_10:
-	vej 0xC6                        ; B959  c6
+	vej 0xC6                        ; B959  c6           no: an address follows
 	bch CLOAD_150_3                 ; B95A  9e49
-CLOAD_150_11:
-	ldi uh,0x28                     ; B95C  6828
-CLOAD_150_12:
-	vej 0xE0                        ; B95E  e0
-CLOAD_150_13:
-	vej 0xE4                        ; B95F  e4
-CLOAD_150_14:
-	vej 0xC6                        ; B960  c6
-	ldi a,0x00                      ; B961  b500
-	vmj 0xB8                        ; B963  cdb8
-	vcs 0xE4                        ; B965  c3e4
-	ldi a,0x01                      ; B967  b501
-	bii (0x764F),0x10               ; B969  ed764f10
-	bzs CLOAD_150_15                ; B96D  8b02
-	ldi a,0x02                      ; B96F  b502
-CLOAD_150_15:
-	vmj 0xB6                        ; B971  cdb6
-	bii (0x764F),0x10               ; B973  ed764f10
-	bzr CLOAD_150_17                ; B977  8911
-	vmj 0x14                        ; B979  cd14
-	vcr 0xE2                        ; B97B  c1e2
-	inc u                           ; B97D  64
-CLOAD_150_16:
-	psh x                           ; B97E  fd88
-	vej 0xF6                        ; B980  f6
-	.dw 0x7B84                      ; B981  7b84
-	pop u                           ; B983  fd2a
-	vej 0xF6                        ; B985  f6
-	.dw 0x7B82                      ; B986  7b82
-	bch CSAVE_150_2                 ; B988  9eae
-CLOAD_150_17:
-	vmj 0x38                        ; B98A  cd38
-	vcr 0xE0                        ; B98C  c1e0
-	ldi uh,0x00                     ; B98E  6800
-	ldi ul,0xBD                     ; B990  6abd
-	bch CLOAD_150_16                ; B992  9e16
+ERROR_40:
+	ldi uh,0x28                     ; B95C  6828         error 40
+CMT_ERROR_UH:
+	vej 0xE0                        ; B95E  e0           (E0) error UH
+CMT_ERROR_1:
+	vej 0xE4                        ; B95F  e4           (E4) error 1
 
 
 
 ;------------------------------------------------------------------------------
-; $B994 - CE-150 MERGE
+; $B960 - CSAVE of the BASIC program or of the reserve memory
+; In RESERVE mode the 190 bytes of the reserve memory are saved (file mode 02), else
+; the program in RAM, FF end mark included (file mode 01).  The end of the statement
+; is checked and the file written at SAVE_FILE.  Without a program nothing is done.
+;
+;   Entry parameters: Y-Reg behind the character after the token
+; Modified registers: all; does not return
+;   Error conditions: 1, 24 reserve memory in a protected module
+;------------------------------------------------------------------------------
+CSAVE_PRG:
+	vej 0xC6                        ; B960  c6           character back
+	ldi a,0x00                      ; B961  b500         write, program
+	vmj 0xB8                        ; B963  cdb8         (B8) CASS_FLAG, "-1"
+	vcs 0xE4                        ; B965  c3e4         C = 1: (E4) error 1
+	ldi a,0x01                      ; B967  b501         file mode 01: program
+	bii (0x764F),0x10               ; B969  ed764f10     RESERVE mode?
+	bzs CSAVE_PRG_1                 ; B96D  8b02
+	ldi a,0x02                      ; B96F  b502         yes: file mode 02
+CSAVE_PRG_1:
+	vmj 0xB6                        ; B971  cdb6         (B6) header and name
+	bii (0x764F),0x10               ; B973  ed764f10     RESERVE mode?
+	bzr CSAVE_PRG_3                 ; B977  8911
+	vmj 0x14                        ; B979  cd14         (14) X = start, U = length - 2
+	vcr 0xE2                        ; B97B  c1e2         no program: (E2) next statement
+	inc u                           ; B97D  64           length - 1, with the end mark
+CSAVE_PRG_2:
+	psh x                           ; B97E  fd88
+	vej 0xF6                        ; B980  f6           header: length - 1
+	.dw 0x7B84                      ; B981  7b84
+	pop u                           ; B983  fd2a         U-Reg := start address
+	vej 0xF6                        ; B985  f6           header: start address
+	.dw 0x7B82                      ; B986  7b82
+	bch SAVE_FILE                   ; B988  9eae         entry address stays 0
+CSAVE_PRG_3:
+	vmj 0x38                        ; B98A  cd38         (38) X-Reg -> reserve memory, page:08
+	vcr 0xE0                        ; B98C  c1e0         protected module: (E0) error 24
+	ldi uh,0x00                     ; B98E  6800         length - 1: 190 bytes
+	ldi ul,0xBD                     ; B990  6abd
+	bch CSAVE_PRG_2                 ; B992  9e16
+
+
+
+;------------------------------------------------------------------------------
+; $B994 - BASIC command MERGE
+; MERGE [-1] ["name"]: loads a program behind the one in memory.  The end mark of
+; the first one stays, so both keep their line numbers; BASPRG_EDT shows where the
+; last one starts.  Typed only; the dispatcher skips the mode mask and enters at B995.
+;
+;   Entry parameters: Y-Reg -> behind the token
+; Modified registers: all; does not return
+;   Error conditions: as LOAD_PRG
 ;------------------------------------------------------------------------------
 MERGE_150:
-	.db 0x60                        ; B994  60           mode mask 60H: MERGE may be typed in RUN or PRO mode (764F b6, b5); entered at B995
+	.db 0x60                        ; B994  60           mode mask 60: RUN or PRO mode (764F b6, b5)
 MERGE_150_1:
-	ldi a,0x81                      ; B995  b581
-	bch MERGE_150_4                 ; B997  8e0e
-MERGE_150_2:
-	vej 0xC6                        ; B999  c6
-	vej 0xD8                        ; B99A  d8
-	vzr 0xE4                        ; B99B  c9e4
-	vej 0xC2                        ; B99D  c2
+	ldi a,0x81                      ; B995  b581         read, b0 = MERGE
+	bch LOAD_PRG                    ; B997  8e0e
+
+
+
+;------------------------------------------------------------------------------
+; $B999 - CLOAD of a program or of the reserve memory, CLOAD? (verify)
+;   Entry parameters: Y-Reg behind the character after the token
+; Modified registers: all; does not return
+;   Error conditions: 1 also in a running program; as LOAD_PRG
+;------------------------------------------------------------------------------
+CLOAD_PRG:
+	vej 0xC6                        ; B999  c6           character back
+	vej 0xD8                        ; B99A  d8           (D8) direct mode?
+	vzr 0xE4                        ; B99B  c9e4         no: (E4) error 1
+	vej 0xC2                        ; B99D  c2           (C2) "?"
 	.db 0x3F                        ; B99E  3f
-	.db MERGE_150_3-$-1             ; B99F  04
-	ldi a,0xC0                      ; B9A0  b5c0
-	bch MERGE_150_4                 ; B9A2  8e03
-MERGE_150_3:
-	vej 0xC6                        ; B9A4  c6
-	ldi a,0x80                      ; B9A5  b580
-MERGE_150_4:
-	vmj 0xB8                        ; B9A7  cdb8
-	bcs CLOAD_150_13                ; B9A9  934c
-	ldi a,0x01                      ; B9AB  b501
-	bii (0x764F),0x10               ; B9AD  ed764f10
-	bzs MERGE_150_5                 ; B9B1  8b02
-	ldi a,0x02                      ; B9B3  b502
-MERGE_150_5:
-	vmj 0xB6                        ; B9B5  cdb6
-	vej 0xC8                        ; B9B7  c8
-	.db MERGE_150_17-$-1            ; B9B8  89
-MERGE_150_6:
+	.db CLOAD_PRG_1-$-1             ; B99F  04
+	ldi a,0xC0                      ; B9A0  b5c0         read, b6 = verify
+	bch LOAD_PRG                    ; B9A2  8e03
+CLOAD_PRG_1:
+	vej 0xC6                        ; B9A4  c6           character back
+	ldi a,0x80                      ; B9A5  b580         read, load
+
+
+
+;------------------------------------------------------------------------------
+; $B9A7 - Common part of CLOAD, CLOAD? and MERGE: the rest of the statement
+; Falls into LOAD_FILE.
+;
+;   Entry parameters: A = operation for CASS_FLAG; Y-Reg -> "-1", name or end
+; Modified registers: all; does not return
+;   Error conditions: 1; as LOAD_FILE
+;------------------------------------------------------------------------------
+LOAD_PRG:
+	vmj 0xB8                        ; B9A7  cdb8         (B8) CASS_FLAG, "-1"
+	bcs CMT_ERROR_1                 ; B9A9  934c         error 1
+	ldi a,0x01                      ; B9AB  b501         file mode 01: program
+	bii (0x764F),0x10               ; B9AD  ed764f10     RESERVE mode?
+	bzs LOAD_PRG_1                  ; B9B1  8b02
+	ldi a,0x02                      ; B9B3  b502         yes: file mode 02
+LOAD_PRG_1:
+	vmj 0xB6                        ; B9B5  cdb6         (B6) header and name to search for
+	vej 0xC8                        ; B9B7  c8           end of the statement, else error 1
+	.db LOAD_FILE_11-$-1            ; B9B8  89
+
+
+
+;------------------------------------------------------------------------------
+; $B9B9 - Loads or verifies a program or the reserve memory (CLOAD, CLOAD?, MERGE, CHAIN)
+; A program goes to BASPRG_ST, with MERGE behind the program in memory.  The length
+; in the header is checked against the room before anything is overwritten.  CHAIN
+; then starts the program at the line given in AR-X and keeps the variables.
+;
+;   Entry parameters: header at 7B60, CASS_FLAG; Y-Reg -> program text; CHAIN: YH = 0,
+;                     current line number = 0, AR-X = line number or label, 0 = first
+;                     line
+; Modified registers: all; does not return
+;   Error conditions: 22 no memory, 24 reserve memory protected, 42 file too long,
+;                     43 verify, 44 checksum, 11 line of CHAIN not found
+;------------------------------------------------------------------------------
+LOAD_FILE:
 	psh y                           ; B9B9  fd98
-	bii (0x764F),0x10               ; B9BB  ed764f10
-	bzr MERGE_150_18                ; B9BF  8982
-	bii (CASS_FLAG),0x01            ; B9C1  ed787901
-	bzr MERGE_150_19                ; B9C5  8986
-	sjp STRBUF_2_ARX_2_1            ; B9C7  bedfd9
-MERGE_150_7:
-	bcr MERGE_150_15                ; B9CA  8173
-MERGE_150_8:
-	psh x                           ; B9CC  fd88
-	psh u                           ; B9CE  fda8
-	vmj 0xB0                        ; B9D0  cdb0
-	bcs MERGE_150_13                ; B9D2  835d
-	vej 0xF4                        ; B9D4  f4
+	bii (0x764F),0x10               ; B9BB  ed764f10     RESERVE mode?
+	bzr LOAD_FILE_12                ; B9BF  8982
+	bii (CASS_FLAG),0x01            ; B9C1  ed787901     MERGE?
+	bzr LOAD_FILE_13                ; B9C5  8986
+	sjp FREE_FROM_PRG_ST            ; B9C7  bedfd9       X = program start, U = room - 1 byte
+LOAD_FILE_1:
+	bcr LOAD_FILE_9                 ; B9CA  8173         error 22
+LOAD_FILE_2:
+	psh x                           ; B9CC  fd88         load address
+	psh u                           ; B9CE  fda8         room - 1
+	vmj 0xB0                        ; B9D0  cdb0         (B0) motor on, search for the header
+	bcs LOAD_FILE_7                 ; B9D2  835d         BREAK
+	vej 0xF4                        ; B9D4  f4           length - 1 of the header
 	.dw 0x7BAC                      ; B9D5  7bac
-	pop x                           ; B9D7  fd0a
+	pop x                           ; B9D7  fd0a         X-Reg := room - 1
 	psh u                           ; B9D9  fda8
 	inc x                           ; B9DB  44
-	sjp U_MINUS_X                   ; B9DC  bedfe2
-	bcs MERGE_150_14                ; B9DF  8356
-	pop u                           ; B9E1  fd2a
-	pop x                           ; B9E3  fd0a
+	sjp U_MINUS_X                   ; B9DC  bedfe2       (length - 1) - room
+	bcs LOAD_FILE_8                 ; B9DF  8356         no borrow: file too long
+	pop u                           ; B9E1  fd2a         length - 1
+	pop x                           ; B9E3  fd0a         load address, stays on the stack
 	psh x                           ; B9E5  fd88
-	vmj 0xAA                        ; B9E7  cdaa
-	bcs MERGE_150_20                ; B9E9  8367
-	bii (CASS_FLAG),0x40            ; B9EB  ed787940
-	bzr MERGE_150_12                ; B9EF  893c
-	bii (0x764F),0x10               ; B9F1  ed764f10
-	bzr MERGE_150_12                ; B9F5  8936
-	stx u                           ; B9F7  fd6a
-	dec u                           ; B9F9  66
-	vej 0xF6                        ; B9FA  f6
+	vmj 0xAA                        ; B9E7  cdaa         (AA) load or verify
+	bcs LOAD_FAIL                   ; B9E9  8367         BREAK or error
+	bii (CASS_FLAG),0x40            ; B9EB  ed787940     verify only: done
+	bzr LOAD_FILE_6                 ; B9EF  893c
+	bii (0x764F),0x10               ; B9F1  ed764f10     reserve memory: done
+	bzr LOAD_FILE_6                 ; B9F5  8936
+	stx u                           ; B9F7  fd6a         behind the last byte loaded
+	dec u                           ; B9F9  66           its FF is the new program end
+	vej 0xF6                        ; B9FA  f6           program end
 	.dw BASPRG_END_H                ; B9FB  7867
 	pop u                           ; B9FD  fd2a
-	vej 0xF6                        ; B9FF  f6
+	vej 0xF6                        ; B9FF  f6           start of the program just loaded
 	.dw BASPRG_EDT_H                ; BA00  7869
-	sjp DEL_DIM_VAR_1               ; BA02  bed09c
-MERGE_150_9:
-	vmj 0xB4                        ; BA05  cdb4
+	sjp DEL_DIM_VAR_1               ; BA02  bed09c       deletes variables that were overwritten
+LOAD_FILE_3:
+	vmj 0xB4                        ; BA05  cdb4         (B4) motor off
 	pop y                           ; BA07  fd1a
-	bii (CASS_FLAG),0x02            ; BA09  ed787902
-	bzr MERGE_150_10                ; BA0D  8902
-	dec y                           ; BA0F  56
+	bii (CASS_FLAG),0x02            ; BA09  ed787902     CHAIN?
+	bzr LOAD_FILE_4                 ; BA0D  8902
+	dec y                           ; BA0F  56           no: back to the end of the statement
 	vej 0xE2                        ; BA10  e2
-MERGE_150_10:
-	sjp FIND_LINE_CC9C              ; BA11  becc9c
-	.db MERGE_150_16-$-1            ; BA14  2c
-	lda ul                          ; BA15  24
-	bzr MERGE_150_11                ; BA16  8905
-	vej 0xCC                        ; BA18  cc
+LOAD_FILE_4:
+	sjp FIND_LINE_CC9C              ; BA11  becc9c       line or label in AR-X -> search pointers
+	.db LOAD_FILE_10-$-1            ; BA14  2c           not found: error UH
+	lda ul                          ; BA15  24           a line was given and found?
+	bzr LOAD_FILE_5                 ; BA16  8905
+	vej 0xCC                        ; BA18  cc           no: the first line
 	.db lo(BASPRG_ST_H)             ; BA19  65
 	sjp PRG_SEARCH                  ; BA1A  bed0b4
-MERGE_150_11:
-	lda (CURS_CTRL)                 ; BA1D  a57b0e
+LOAD_FILE_5:
+	lda (CURS_CTRL)                 ; BA1D  a57b0e       keep the single step and cursor flags
 	psh a                           ; BA20  fdc8
-	sjp INIT_SYS_ADDR_6             ; BA22  bed00d
+	sjp INIT_SYS_ADDR_6             ; BA22  bed00d       DATA, FOR, GOSUB, ON ERROR reset
 	pop a                           ; BA25  fd8a
 	sta (CURS_CTRL)                 ; BA27  ae7b0e
-	jmp BCMD_RUN_1                  ; BA2A  bac8c1
-MERGE_150_12:
+	jmp BCMD_RUN_1                  ; BA2A  bac8c1       run from there, variables kept
+LOAD_FILE_6:
 	pop u                           ; BA2D  fd2a
-	bch MERGE_150_9                 ; BA2F  9e2c
-MERGE_150_13:
+	bch LOAD_FILE_3                 ; BA2F  9e2c
+LOAD_FILE_7:
 	pop u                           ; BA31  fd2a
 	pop x                           ; BA33  fd0a
-	bch CMT_DATA_IO_6               ; BA35  8ec2
-MERGE_150_14:
-	ldi uh,0x2A                     ; BA37  682a
-	pop x                           ; BA39  fd0a
+	bch CMT_ITEM_DONE               ; BA35  8ec2         C = 1: to CMT_FAIL
+LOAD_FILE_8:
+	ldi uh,0x2A                     ; BA37  682a         error 42: file too long
+	pop x                           ; BA39  fd0a         drop load address and length
 	pop x                           ; BA3B  fd0a
-	vmj 0xB4                        ; BA3D  cdb4
-MERGE_150_15:
+	vmj 0xB4                        ; BA3D  cdb4         (B4) motor off
+LOAD_FILE_9:
 	pop y                           ; BA3F  fd1a
-MERGE_150_16:
-	vej 0xE0                        ; BA41  e0
-MERGE_150_17:
-	vej 0xE4                        ; BA42  e4
-MERGE_150_18:
-	vmj 0x38                        ; BA43  cd38
-	bcr MERGE_150_15                ; BA45  9108
-	ldi uh,0x00                     ; BA47  6800
+LOAD_FILE_10:
+	vej 0xE0                        ; BA41  e0           (E0) error UH
+LOAD_FILE_11:
+	vej 0xE4                        ; BA42  e4           (E4) error 1
+LOAD_FILE_12:
+	vmj 0x38                        ; BA43  cd38         (38) X-Reg -> reserve memory, page:08
+	bcr LOAD_FILE_9                 ; BA45  9108         protected module: error 24
+	ldi uh,0x00                     ; BA47  6800         190 bytes - 1
 	ldi ul,0xBD                     ; BA49  6abd
-	bch MERGE_150_8                 ; BA4B  9e81
-MERGE_150_19:
-	sjp MEM_IN_UREG                 ; BA4D  bedfee
-	bch MERGE_150_7                 ; BA50  9e88
-MERGE_150_20:
-	tta                             ; BA52  fdaa
-	pop u                           ; BA54  fd2a
+	bch LOAD_FILE_2                 ; BA4B  9e81
+LOAD_FILE_13:
+	sjp MEM_IN_UREG                 ; BA4D  bedfee       MERGE: X = behind the program, U as above
+	bch LOAD_FILE_1                 ; BA50  9e88
+
+
+
+;------------------------------------------------------------------------------
+; $BA52 - A load failed: removes what was loaded, then CMT_FAIL_END
+; CLOAD and CHAIN leave an empty program, MERGE the old program; reserve memory gets
+; empty key definitions.  After CLOAD? nothing is changed.
+;
+;   Entry parameters: flags of FILETRSF; X-Reg = last address + 1; stack: load
+;                     address, Y-Reg
+; Modified registers: does not return
+;   Error conditions: as CMT_FAIL_END
+;------------------------------------------------------------------------------
+LOAD_FAIL:
+	tta                             ; BA52  fdaa         flags say what went wrong
+	pop u                           ; BA54  fd2a         load address
 	pop y                           ; BA56  fd1a
 	psh a                           ; BA58  fdc8
-	bii (CASS_FLAG),0x40            ; BA5A  ed787940
-	bzr MERGE_150_21                ; BA5E  891b
-	bii (0x764F),0x10               ; BA60  ed764f10
-	bzr MERGE_150_23                ; BA64  8926
-	sjp DEL_DIM_VAR_D09E            ; BA66  bed09e
-	bii (CASS_FLAG),0x41            ; BA69  ed787941
-	bzr MERGE_150_21                ; BA6D  890c
-	ori (u),0xFF                    ; BA6F  6bff
+	bii (CASS_FLAG),0x40            ; BA5A  ed787940     verify: memory is as it was
+	bzr CMT_FAIL_END                ; BA5E  891b
+	bii (0x764F),0x10               ; BA60  ed764f10     RESERVE mode?
+	bzr LOAD_FAIL_RSRV              ; BA64  8926
+	sjp DEL_DIM_VAR_D09E            ; BA66  bed09e       loaded into the variables: delete them
+	bii (CASS_FLAG),0x41            ; BA69  ed787941     verify or MERGE?
+	bzr CMT_FAIL_END                ; BA6D  890c
+	ori (u),0xFF                    ; BA6F  6bff         CLOAD: an end mark is all that is left
 	psh u                           ; BA71  fda8
-	vej 0xF6                        ; BA73  f6
+	vej 0xF6                        ; BA73  f6           program end ...
 	.dw BASPRG_END_H                ; BA74  7867
 	pop u                           ; BA76  fd2a
-	vej 0xF6                        ; BA78  f6
+	vej 0xF6                        ; BA78  f6           ... and edit start
 	.dw BASPRG_EDT_H                ; BA79  7869
-MERGE_150_21:
-	vmj 0xB4                        ; BA7B  cdb4
+
+
+
+;------------------------------------------------------------------------------
+; $BA7B - Ends the cassette I/O after an error and reports it
+;   Entry parameters: stack: flags of the failed routine (H = b4: BREAK, V = b3: verify)
+; Modified registers: does not return
+;   Error conditions: 43 verify, 44 checksum; BREAK: see CMT_BREAK
+;------------------------------------------------------------------------------
+CMT_FAIL_END:
+	vmj 0xB4                        ; BA7B  cdb4         (B4) motor off
 	pop a                           ; BA7D  fd8a
-	bii a,0x10                      ; BA7F  bf10
-	bzr MERGE_150_25                ; BA81  8917
-	bii a,0x08                      ; BA83  bf08
-	ldi uh,0x2B                     ; BA85  682b
-	bzr MERGE_150_22                ; BA87  8902
-	ldi uh,0x2C                     ; BA89  682c
-MERGE_150_22:
-	vej 0xE0                        ; BA8B  e0
-MERGE_150_23:
-	ldi a,0x4E                      ; BA8C  b54e
+	bii a,0x10                      ; BA7F  bf10         H: BREAK?
+	bzr CMT_BREAK                   ; BA81  8917
+	bii a,0x08                      ; BA83  bf08         V: verify error?
+	ldi uh,0x2B                     ; BA85  682b         error 43: verify
+	bzr CMT_FAIL_END_1              ; BA87  8902
+	ldi uh,0x2C                     ; BA89  682c         error 44: checksum
+CMT_FAIL_END_1:
+	vej 0xE0                        ; BA8B  e0           (E0) error UH
+LOAD_FAIL_RSRV:
+	ldi a,0x4E                      ; BA8C  b54e         behind the 3 * 26 bytes of menu text
 	adr u                           ; BA8E  fdea
-	ani (u),0x00                    ; BA90  6900
-	bch MERGE_150_21                ; BA92  9e19
-MERGE_150_24:
+	ani (u),0x00                    ; BA90  6900         no key definitions
+	bch CMT_FAIL_END                ; BA92  9e19
+
+
+
+;------------------------------------------------------------------------------
+; $BA94 - Error exit with the flags still in T: CMT_FAIL_END
+;   Entry parameters: flags of the failed routine (H: BREAK, V: verify)
+; Modified registers: does not return
+;   Error conditions: as CMT_FAIL_END
+;------------------------------------------------------------------------------
+CMT_FAIL:
 	tta                             ; BA94  fdaa
 	psh a                           ; BA96  fdc8
-	bch MERGE_150_21                ; BA98  9e1f
-MERGE_150_25:
-	bii (CASS_FLAG),0x02            ; BA9A  ed787902
-	vzr 0x42                        ; BA9E  c942
-	jmp BCMD_DATA                   ; BAA0  bac684
-MERGE_150_26:
-	vej 0xC6                        ; BAA3  c6
+	bch CMT_FAIL_END                ; BA98  9e1f
+
+
+
+;------------------------------------------------------------------------------
+; $BA9A - BREAK during a cassette command
+; CHAIN: to the editor, because the current line is no longer known (line number 0); the
+; old program is still there if the header had not been found yet, else LOAD_FAIL has
+; emptied it.  Other commands: the rest of the statement is skipped; the statement loop
+; then sees the BREAK key.
+;
+;   Entry parameters: CASS_FLAG
+; Modified registers: does not return
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CMT_BREAK:
+	bii (CASS_FLAG),0x02            ; BA9A  ed787902     CHAIN?
+	vzr 0x42                        ; BA9E  c942         yes: (42) editor
+	jmp BCMD_DATA                   ; BAA0  bac684       skip the statement
+CMT_DATA_IO_13:
+	vej 0xC6                        ; BAA3  c6           back to the character after "#"
 	bch CMT_DATA_IO_1               ; BAA4  8e0e
 
 
 
 ;------------------------------------------------------------------------------
-; $BAA6 - PRINT# / INPUT# on the cassette (system ROM E524 via PCJUMP01)
+; $BAA6 - PRINT # and INPUT # for the cassette
+; PRINT # [-1,] ["name";] variable {, variable}, INPUT # the same.  The file has mode
+; 04 and, behind its header, one part per variable:
+;   5 bytes descriptor as in the variable area (size, dimensions, type), checksum;
+;   the values, a checksum after every 80 bytes and at the end.
+; A simple variable or a whole array X(*), @(*), @$(*) is written.  INPUT # compares
+; the descriptor with that of its own variable: kind and size must be the same as
+; when the file was written.
+;
+;   Entry parameters: CASS_FLAG = 04 / 84, b4 = second recorder; Y-Reg behind the "," of
+;                     "-n," or behind the character after "#"
+; Modified registers: all; does not return
+;   Error conditions: 1, 43 kind or size differs (INPUT #), 44 checksum, errors of (CE),
+;                     e.g. 21 unknown variable (PRINT #)
 ;------------------------------------------------------------------------------
 CMT_DATA_IO:
 	dec y                           ; BAA6  56
 	lin y                           ; BAA7  55
-	cpi a,0x2C                      ; BAA8  b72c
-	bzr MERGE_150_26                ; BAAA  9909
+	cpi a,0x2C                      ; BAA8  b72c         "," as last character?
+	bzr CMT_DATA_IO_13              ; BAAA  9909         no
 	dec y                           ; BAAC  56
 	dec y                           ; BAAD  56
 	lin y                           ; BAAE  55
-	cpi a,0x23                      ; BAAF  b723
-	bzs CMT_DATA_IO_1               ; BAB1  8b01
-	inc y                           ; BAB3  54
+	cpi a,0x23                      ; BAAF  b723         "#" before it?
+	bzs CMT_DATA_IO_1               ; BAB1  8b01         yes: stay on the "," (leads to error 21)
+	inc y                           ; BAB3  54           behind the "," of "-n,"
 CMT_DATA_IO_1:
-	ldi a,0x04                      ; BAB4  b504
-	vmj 0xB6                        ; BAB6  cdb6
-	vcs 0xE4                        ; BAB8  c3e4
-	vmj 0xB0                        ; BABA  cdb0
-	bcs MERGE_150_24                ; BABC  932a
+	ldi a,0x04                      ; BAB4  b504         file mode 04: data
+	vmj 0xB6                        ; BAB6  cdb6         (B6) header and name
+	vcs 0xE4                        ; BAB8  c3e4         no ";" behind the name: (E4) error 1
+	vmj 0xB0                        ; BABA  cdb0         (B0) motor on, header out or searched for
+	bcs CMT_FAIL                    ; BABC  932a         BREAK
+
+; Loop: one pass per variable. U-Reg = its address, A = its kind.
 CMT_DATA_IO_2:
-	vej 0xCE                        ; BABE  ce
-	.db 0xF1                        ; BABF  f1
+	vej 0xCE                        ; BABE  ce           (CE) find the variable
+	.db 0xF1                        ; BABF  f1           all types, address only
 	.db CMT_DATA_IO_8-$-1           ; BAC0  45
-	psh y                           ; BAC1  fd98
-	psh a                           ; BAC3  fdc8
-	shr                             ; BAC5  d5
-	bcr CMT_DATA_IO_9               ; BAC6  8141
-	ldx u                           ; BAC8  fd28
+	psh y                           ; BAC1  fd98         program text
+	psh a                           ; BAC3  fdc8         kind: b3 string, b4 @(*)
+	shr                             ; BAC5  d5           b0 = 1: in the variable area
+	bcr CMT_DATA_IO_8_1             ; BAC6  8141         fixed variable: A-Z, @(*), strings
+	ldx u                           ; BAC8  fd28         X-Reg -> its descriptor
 	stx y                           ; BACA  fd5a
-	ldi a,0x05                      ; BACC  b505
+	ldi a,0x05                      ; BACC  b505         data begins 5 bytes behind
 	adr y                           ; BACE  fdda
-	psh y                           ; BAD0  fd98
+	psh y                           ; BAD0  fd98         address of the data
 CMT_DATA_IO_3:
-	lin x                           ; BAD2  45
+	lin x                           ; BAD2  45           size = 3 + length of the data
 	sta uh                          ; BAD3  28
 	lde x                           ; BAD4  47
 	sta ul                          ; BAD5  2a
-	dec u                           ; BAD6  66
+	dec u                           ; BAD6  66           U-Reg := length - 1
 	dec u                           ; BAD7  66
 	dec u                           ; BAD8  66
 	dec u                           ; BAD9  66
 	psh u                           ; BADA  fda8
-	ldi uh,0x00                     ; BADC  6800
+	ldi uh,0x00                     ; BADC  6800         descriptor: 5 bytes
 	ldi ul,0x04                     ; BADE  6a04
-	bii (CASS_FLAG),0x80            ; BAE0  ed787980
-	bzs CMT_DATA_IO_10              ; BAE4  8b31
-	sjp VERIFY_BLOCK                ; BAE6  bebcd3
-	vcr 0xAE                        ; BAE9  c1ae
+	bii (CASS_FLAG),0x80            ; BAE0  ed787980     INPUT #?
+	bzs CMT_DATA_IO_8_2             ; BAE4  8b31
+	sjp VERIFY_BLOCK                ; BAE6  bebcd3       compare the descriptor from tape
+	vcr 0xAE                        ; BAE9  c1ae         same: (AE) check its checksum
 CMT_DATA_IO_4:
-	pop u                           ; BAEB  fd2a
-	pop x                           ; BAED  fd0a
-	pop a                           ; BAEF  fd8a
-	bcs CMT_DATA_IO_6               ; BAF1  8306
-	bii a,0x10                      ; BAF3  bf10
-	bzr CMT_DATA_IO_11              ; BAF5  892a
+	pop u                           ; BAEB  fd2a         length - 1
+	pop x                           ; BAED  fd0a         address of the data
+	pop a                           ; BAEF  fd8a         kind
+	bcs CMT_ITEM_DONE               ; BAF1  8306         BREAK or error
+	bii a,0x10                      ; BAF3  bf10         all of @(*) or @$(*)?
+	bzr CMT_DATA_IO_8_3             ; BAF5  892a
 CMT_DATA_IO_5:
-	vmj 0xAA                        ; BAF7  cdaa
-CMT_DATA_IO_6:
+	vmj 0xAA                        ; BAF7  cdaa         (AA) write or read the values
+
+
+
+;------------------------------------------------------------------------------
+; $BAF9 - End of one variable of PRINT # / INPUT #; also the error exit of CLOAD M and LOAD_FILE
+; With "," the next variable follows, else the cassette is stopped and the
+; interpreter goes on.
+;
+;   Entry parameters: C, H, V as left by FILETRSF or HEADERIO; stack: Y-Reg
+; Modified registers: does not return
+;   Error conditions: C = 1: see CMT_FAIL
+;------------------------------------------------------------------------------
+CMT_ITEM_DONE:
 	pop y                           ; BAF9  fd1a
-	bcs MERGE_150_24                ; BAFB  9369
-	vej 0xC2                        ; BAFD  c2
+	bcs CMT_FAIL                    ; BAFB  9369         BREAK or error
+	vej 0xC2                        ; BAFD  c2           (C2) ","?
 	.db 0x2C                        ; BAFE  2c
-	.db CMT_DATA_IO_7-$-1           ; BAFF  02
-	bch CMT_DATA_IO_2               ; BB00  9e44
-CMT_DATA_IO_7:
-	vmj 0xB4                        ; BB02  cdb4
-	vmj 0x40                        ; BB04  cd40
+	.db CMT_ITEM_DONE_1-$-1         ; BAFF  02
+	bch CMT_DATA_IO_2               ; BB00  9e44         next variable
+CMT_ITEM_DONE_1:
+	vmj 0xB4                        ; BB02  cdb4         (B4) end mark if output, motor off
+	vmj 0x40                        ; BB04  cd40         (40) statement end in U-Reg
+
+
+
+;------------------------------------------------------------------------------
+; $BB06 - Errors and special cases of CMT_DATA_IO
+;------------------------------------------------------------------------------
 CMT_DATA_IO_8:
-	vmj 0xB4                        ; BB06  cdb4
-	vej 0xE0                        ; BB08  e0
-CMT_DATA_IO_9:
-	psh u                           ; BB09  fda8
-	ldi xh,0xBB                     ; BB0B  48bb
+	vmj 0xB4                        ; BB06  cdb4         (B4) motor off
+	vej 0xE0                        ; BB08  e0           (E0) error UH from (CE)
+CMT_DATA_IO_8_1:
+	psh u                           ; BB09  fda8         address of the data
+	ldi xh,0xBB                     ; BB0B  48bb         descriptors of the fixed variables
 	ldi xl,0x56                     ; BB0D  4a56
-	adr x                           ; BB0F  fdca
-	shr                             ; BB11  d5
+	adr x                           ; BB0F  fdca         + kind / 2: 0, 4, 8, 12
+	shr                             ; BB11  d5           A := kind / 8: 0, 1, 2, 3
 	shr                             ; BB12  d5
-	adr x                           ; BB13  fdca
+	adr x                           ; BB13  fdca         X-Reg -> entry, 5 bytes each
 	bch CMT_DATA_IO_3               ; BB15  9e45
-CMT_DATA_IO_10:
-	ldi ul,0x30                     ; BB17  6a30
+CMT_DATA_IO_8_2:
+	ldi ul,0x30                     ; BB17  6a30         0.77 s pause, time for reading
 	vmj 0xAC                        ; BB19  cdac
 	ldi ul,0x04                     ; BB1B  6a04
-	vcr 0xAA                        ; BB1D  c1aa
+	vcr 0xAA                        ; BB1D  c1aa         no BREAK: (AA) write the descriptor
 	bch CMT_DATA_IO_4               ; BB1F  9e36
-CMT_DATA_IO_11:
-	bii a,0x08                      ; BB21  bf08
-	bzs CMT_DATA_IO_5               ; BB23  9b2e
+CMT_DATA_IO_8_3:
+	bii a,0x08                      ; BB21  bf08         string?
+	bzs CMT_DATA_IO_5               ; BB23  9b2e         no: @(*) = A-Z are in one piece
+
+; @$(*) lies in three places: A$-D$, E$-O$, P$-Z$. The checksums run on.
 	ldi uh,0x00                     ; BB25  6800
-	ldi ul,0x3F                     ; BB27  6a3f
-	sjp SUB_BD4B                    ; BB29  bebd4b
-	bcs CMT_DATA_IO_6               ; BB2C  9335
-	ldi xh,0x76                     ; BB2E  4876
+	ldi ul,0x3F                     ; BB27  6a3f         A$-D$: 64 bytes at 78C0
+	sjp FILE_PART                   ; BB29  bebd4b
+	bcs CMT_ITEM_DONE               ; BB2C  9335
+	ldi xh,0x76                     ; BB2E  4876         E$-O$: 176 bytes at 7650
 	ldi xl,0x50                     ; BB30  4a50
 	ldi uh,0x00                     ; BB32  6800
 	ldi ul,0xAF                     ; BB34  6aaf
-	sjp SUB_BD84                    ; BB36  bebd84
-	bcs CMT_DATA_IO_6               ; BB39  9342
-	ldi xh,0x77                     ; BB3B  4877
+	sjp FILE_PART_NEXT              ; BB36  bebd84
+	bcs CMT_ITEM_DONE               ; BB39  9342
+	ldi xh,0x77                     ; BB3B  4877         P$-Z$: 176 bytes at 7750
 	ldi xl,0x50                     ; BB3D  4a50
 	ldi uh,0x00                     ; BB3F  6800
 	ldi ul,0xAF                     ; BB41  6aaf
-	sjp SUB_BD84                    ; BB43  bebd84
-	bcs CMT_DATA_IO_6               ; BB46  934f
-	bii (CASS_FLAG),0x80            ; BB48  ed787980
-	bzs CMT_DATA_IO_12              ; BB4C  8b04
-	vmj 0xAE                        ; BB4E  cdae
-	bch CMT_DATA_IO_6               ; BB50  9e59
-CMT_DATA_IO_12:
-	vmj 0xA8                        ; BB52  cda8
-	bch CMT_DATA_IO_6               ; BB54  9e5d
+	sjp FILE_PART_NEXT              ; BB43  bebd84
+	bcs CMT_ITEM_DONE               ; BB46  934f
+	bii (CASS_FLAG),0x80            ; BB48  ed787980     INPUT #?
+	bzs CMT_DATA_IO_8_4             ; BB4C  8b04
+	vmj 0xAE                        ; BB4E  cdae         (AE) check the last checksum
+	bch CMT_ITEM_DONE               ; BB50  9e59
+CMT_DATA_IO_8_4:
+	vmj 0xA8                        ; BB52  cda8         (A8) write the last checksum
+	bch CMT_ITEM_DONE               ; BB54  9e5d
 
 
 
 ;------------------------------------------------------------------------------
-; $BB56 - table indexed at BB0B (CMT_DATA_IO)
+; $BB56 - Descriptors of the fixed variables for PRINT # / INPUT #
+; 5 bytes each, index kind / 8, same layout as an entry of the variable area behind
+; its name: size (3 + length of the data), greatest first and second index, type (88H
+; number, else the string length).
+;   0  000B 00 00 88  number A-Z, 8 bytes
+;   1  0013 00 00 10  string A$-Z$, 16 bytes
+;   2  00D3 19 00 88  @(*) = A-Z, 26 * 8 bytes
+;   3  01A3 19 00 10  @$(*) = A$-Z$, 26 * 16 bytes
 ;------------------------------------------------------------------------------
-CMT_DATA_TBL:
-	.db 0x00, 0x0B, 0x00, 0x00, 0x88, 0x00, 0x13, 0x00 ; BB56
-	.db 0x00, 0x10, 0x00, 0xD3, 0x19, 0x00, 0x88, 0x01 ; BB5E
-	.db 0xA3, 0x19, 0x00, 0x10      ; BB66  a3190010
+FIXED_VAR_DESC:
+	.db 0x00, 0x0B, 0x00, 0x00, 0x88, 0x00, 0x13, 0x00 ; BB56               number; string, first 3 bytes
+	.db 0x00, 0x10, 0x00, 0xD3, 0x19, 0x00, 0x88, 0x01 ; BB5E               string, rest; @(*); @$(*), first byte
+	.db 0xA3, 0x19, 0x00, 0x10      ; BB66  a3190010     @$(*), rest
 
 
 
 ;------------------------------------------------------------------------------
-; $BB6A - CE-150 CHAIN
+; $BB6A - Basic command CHAIN
+; CHAIN [-1] ["name"] [, line or label]: loads a program in place of the one in
+; memory and runs it from the line given or from the start.  The variables stay.
+; Must be the last statement of its line.  Without a name the "," is left out.
+; *** CHAIN -2 gives ERROR 0: after "-" the error goes out through (E0) with the UH
+; that (C2) left, the high byte of the character read (a token: its first byte).
+; CSAVE, CLOAD and MERGE use (E4), error 1, there.
+;
+;   Entry parameters: Y-Reg -> behind the token
+; Modified registers: all; does not return
+;   Error conditions: 0 (see above), 1, 11, 19, 22, 42, 44, errors of the expression
 ;------------------------------------------------------------------------------
 CHAIN_150:
-	ldi a,0x82                      ; BB6A  b582
-	vmj 0xB8                        ; BB6C  cdb8
-	vcs 0xE0                        ; BB6E  c3e0
-	ldi a,0x01                      ; BB70  b501
-	vmj 0xB6                        ; BB72  cdb6
-	bcr CHAIN_150_6                 ; BB74  8125
-	vej 0xC2                        ; BB76  c2
+	ldi a,0x82                      ; BB6A  b582         read, b1 = CHAIN
+	vmj 0xB8                        ; BB6C  cdb8         (B8) CASS_FLAG, "-1"
+	vcs 0xE0                        ; BB6E  c3e0         no "1" behind "-": ERROR 0, see above
+	ldi a,0x01                      ; BB70  b501         file mode 01: program
+	vmj 0xB6                        ; BB72  cdb6         (B6) header and name
+	bcr CHAIN_150_6                 ; BB74  8125         without a name
+	vej 0xC2                        ; BB76  c2           (C2) end of the line?
 	.db 0x0D                        ; BB77  0d
 	.db CHAIN_150_3-$-1             ; BB78  0e
 CHAIN_150_1:
-	vej 0xEC                        ; BB79  ec
+	vej 0xEC                        ; BB79  ec           (EC) AR-X := 0: from the first line
 CHAIN_150_2:
 	ldi a,0x00                      ; BB7A  b500
-	sta (CURR_LINE_H)               ; BB7C  ae789c
+	sta (CURR_LINE_H)               ; BB7C  ae789c       line 0: the old program will be gone
 	sta (CURR_LINE_L)               ; BB7F  ae789d
-	ldi yh,0x00                     ; BB82  5800
-	jmp MERGE_150_6                 ; BB84  bab9b9
+	ldi yh,0x00                     ; BB82  5800         no position for an error message
+	jmp LOAD_FILE                   ; BB84  bab9b9       load it; FIND_LINE takes AR-X
 CHAIN_150_3:
-	vej 0xC4                        ; BB87  c4
+	vej 0xC4                        ; BB87  c4           (C4) "," else error 1
 	.db 0x2C                        ; BB88  2c
 	.db CHAIN_150_9-$-1             ; BB89  1a
 CHAIN_150_4:
-	vej 0xDE                        ; BB8A  de
+	vej 0xDE                        ; BB8A  de           line number or label
 	.db CHAIN_150_8-$-1             ; BB8B  17
-	vej 0xD0                        ; BB8C  d0
+	vej 0xD0                        ; BB8C  d0           (D0) number not 0, or a string
 	.db 0x83                        ; BB8D  83
 	.db CHAIN_150_8-$-1             ; BB8E  14
-	cpi uh,0xFF                     ; BB8F  6cff
+	cpi uh,0xFF                     ; BB8F  6cff         label?
 	bzr CHAIN_150_5                 ; BB91  8903
-	sjp PRG_SA_2_XREG_1_1           ; BB93  bedf9b
+
+; *** ROM bug, harmless: the inline byte of STR_2_STRBUF_START (distance to its error
+; branch) is missing.  C2 at BB96 is taken for it, and the routine returns to BB97:
+; 0D 0B are run as EOR (X), ORA (X), which only change A, then comes the BCH at BB99.
+; So with a label the end of the line is not checked.
+	sjp STR_2_STRBUF_START          ; BB93  bedf9b       label into the string buffer, see above
 CHAIN_150_5:
-	vej 0xC2                        ; BB96  c2
+	vej 0xC2                        ; BB96  c2           (C2) end of the line?
 	.db 0x0D                        ; BB97  0d
-	.db CHAIN_150_9-$-1             ; BB98  0b
+	.db CHAIN_150_9-$-1             ; BB98  0b           no: error 1
 	bch CHAIN_150_2                 ; BB99  9e21
 CHAIN_150_6:
-	vej 0xC2                        ; BB9B  c2
+	vej 0xC2                        ; BB9B  c2           (C2) end of the line?
 	.db 0x0D                        ; BB9C  0d
 	.db CHAIN_150_7-$-1             ; BB9D  02
 	bch CHAIN_150_1                 ; BB9E  9e27
 CHAIN_150_7:
-	vej 0xC6                        ; BBA0  c6
+	vej 0xC6                        ; BBA0  c6           no: a line or label follows
 	bch CHAIN_150_4                 ; BBA1  9e19
 CHAIN_150_8:
-	vej 0xE0                        ; BBA3  e0
+	vej 0xE0                        ; BBA3  e0           (E0) error UH
 CHAIN_150_9:
-	vej 0xE4                        ; BBA4  e4
+	vej 0xE4                        ; BBA4  e4           (E4) error 1
 
 
 
 ;------------------------------------------------------------------------------
-; $BBA5 - Syntax check: '-1' after a cassette command selects REMOTE 1 in CASS_FLAG (SBR B8)
+; $BBA5 - Sets the operation flags and reads the "-1" of a cassette command
+; Vector (B8).  "-1" selects the second recorder.
+;
+;   Entry parameters: A = flags for CASS_FLAG, see CSAVE_150; Y-Reg -> behind the keyword
+; Modified registers: CASS_FLAG, Y-Reg behind a "-1", U-Reg, X-Reg, A
+;   Error conditions: C = 1: something else than 1 behind "-" (UH not set)
 ;------------------------------------------------------------------------------
 TAPE_SYNTAX:
 	sta (CASS_FLAG)                 ; BBA5  ae7879
-	vej 0xC2                        ; BBA8  c2
+	vej 0xC2                        ; BBA8  c2           (C2) "-"?
 	.db 0x2D                        ; BBA9  2d
 	.db TAPE_SYNTAX_3-$-1           ; BBAA  0b
-	vej 0xC2                        ; BBAB  c2
+	vej 0xC2                        ; BBAB  c2           (C2) "1"?
 	.db 0x31                        ; BBAC  31
 	.db TAPE_SYNTAX_2-$-1           ; BBAD  06
-	ori (CASS_FLAG),0x10            ; BBAE  eb787910
+	ori (CASS_FLAG),0x10            ; BBAE  eb787910     b4: second recorder, REMOTE 1
 TAPE_SYNTAX_1:
-	rec                             ; BBB2  f9
+	rec                             ; BBB2  f9           C = 0: done
 	rtn                             ; BBB3  9a
 TAPE_SYNTAX_2:
-	sec                             ; BBB4  fb
+	sec                             ; BBB4  fb           C = 1: syntax error
 	rtn                             ; BBB5  9a
 TAPE_SYNTAX_3:
-	vej 0xC6                        ; BBB6  c6
+	vej 0xC6                        ; BBB6  c6           no "-": character back
 	bch TAPE_SYNTAX_1               ; BBB7  9e07
 
 
 
 ;------------------------------------------------------------------------------
-; $BBB9 - Z = 1 if U = FFFFH (SBR B2)
+; $BBB9 - Is U-Reg = FFFF (no address given)
+; Vector (B2).
+;
+;   Entry parameters: U-Reg
+; Modified registers: Z = 1: yes, Z = 0: no; C, H, V
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 U_IS_FFFF:
 	cpi uh,0xFF                     ; BBB9  6cff
@@ -5089,16 +6709,20 @@ U_IS_FFFF_1:
 
 
 ;------------------------------------------------------------------------------
-; $BBC0 - Copies the file name (at most 16 characters) into the header at 7B69
+; $BBC0 - Copies the file name into the header
+;   Entry parameters: AR-X = CSI of the name, header cleared by HEADERCREATE
+; Modified registers: 7B69-7B78 = name, at most 16 characters; X-Reg, U-Reg, A;
+;                     Y-Reg kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 HDR_NAME:
-	vej 0xDC                        ; BBC0  dc
+	vej 0xDC                        ; BBC0  dc           (DC) X-Reg -> the text, A = length
 	psh y                           ; BBC1  fd98
-	ldi yh,0x7B                     ; BBC3  587b
+	ldi yh,0x7B                     ; BBC3  587b         Y-Reg -> name field of the header
 	ldi yl,0x69                     ; BBC5  5a69
 	dec a                           ; BBC7  df
-	bcr HDR_NAME_3                  ; BBC8  810a
-	cpi a,0x10                      ; BBCA  b710
+	bcr HDR_NAME_3                  ; BBC8  810a         "": no name
+	cpi a,0x10                      ; BBCA  b710         cut after 16 characters
 	bcr HDR_NAME_1                  ; BBCC  8102
 	ldi a,0x0F                      ; BBCE  b50f
 HDR_NAME_1:
@@ -5107,119 +6731,166 @@ HDR_NAME_2:
 	tin                             ; BBD1  f5
 	lop ul,HDR_NAME_2               ; BBD2  8803
 HDR_NAME_3:
-	bch CHKSUM_CMP_3                ; BBD4  8eea
+	bch POP_Y_RTN                   ; BBD4  8eea         Y-Reg back, RTN
 
 
 
 ;------------------------------------------------------------------------------
-; $BBD6 - CE-150 Create a tape header (TRM 5-4-7)
-;   Entry parameters: A = file mode (00H machine code, 01H BASIC, 02H reserve, 04H data);
-;                     file name in 7B69H-7B78H
-;   Exit: header in 7B60H-7B87H: sync 7B60-7B67, mode 7B68, name 7B69-7B78, 00H 7B79-7B87
+; $BBD6 - Creates the header of a tape file at 7B60
+; Header, 40 bytes:
+;   7B60 8  sync bytes 10H-17H (18H-1FH if port B b4 is 1)
+;   7B68 1  file mode: 00 machine code, 01 program, 02 reserve memory, 04 data
+;   7B69 16 file name, filled with 00
+;   7B79 9  00
+;   7B82 2  start address, high byte first
+;   7B84 2  length - 1
+;   7B86 2  entry address, FFFF = none (mode 00)
+; When reading, it is the pattern to search for; the header found goes to 7B91-7BAF,
+; 28H bytes higher (name 7B91, start 7BAA, length 7BAC, entry 7BAE).
+;
+;   Entry parameters: A = file mode
+; Modified registers: 7B60-7BAF: sync bytes and mode set, the rest 00; X-Reg, UL, A;
+;                     Y-Reg kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 HEADERCREATE:
 	psh y                           ; BBD6  fd98
 	psh a                           ; BBD8  fdc8
-	sjp OUTBUF_CLR                  ; BBDA  beef81
+	sjp OUTBUF_CLR                  ; BBDA  beef81       7B60-7BAF := 00
 	ldi xl,0x60                     ; BBDD  4a60
-	ldi ul,0x07                     ; BBDF  6a07
+	ldi ul,0x07                     ; BBDF  6a07         8 sync bytes
 	ldi a,0x10                      ; BBE1  b510
-	bii #(0xF00F),0x10              ; BBE3  fdedf00f10
-	bzs HEADERCREATE_1              ; BBE8  8b02
-	ldi a,0x18                      ; BBEA  b518
+	bii #(0xF00F),0x10              ; BBE3  fdedf00f10   port B b4: 0 on the PC-1500, see note
+	bzs HEADERCREATE_1              ; BBE8  8b02         0: 10H-17H
+	ldi a,0x18                      ; BBEA  b518         1: 18H-1FH
 HEADERCREATE_1:
 	sin x                           ; BBEC  41
 	inc a                           ; BBED  dd
 	lop ul,HEADERCREATE_1           ; BBEE  8804
 	pop a                           ; BBF0  fd8a
-	sta (x)                         ; BBF2  0e
-	bch CHKSUM_CMP_3                ; BBF3  8ecb
+	sta (x)                         ; BBF2  0e           file mode
+	bch POP_Y_RTN                   ; BBF3  8ecb         Y-Reg back, RTN
 
 
 
 ;------------------------------------------------------------------------------
-; $BBF5 - CE-150 End of cassette I/O (TRM 5-4-7)
-;   Entry parameters: CASS_FLAG (7879) bit 7 = 1 input, 0 output
-;   Exit: serial port reset, paper-feed key active again, motor off. After a load:
-;         C = 0 complete; C = 1 with H = 1 BREAK, H = 0 / V = 1 verify error,
-;         H = 0 / V = 0 checksum error. X = last address + 1.
+; $BBF5 - Ends the cassette I/O
+; Vector (B4).  Output: the end mark 55H and a pause are written first.  Then motor and
+; tone off, buzzer off, interrupts on.
+;
+;   Entry parameters: CASS_FLAG b7 = 1 read, 0 write
+; Modified registers: A, flags; X-Reg, U-Reg, Y-Reg kept
+;   Error conditions: None (BREAK only cuts the end mark short)
 ;------------------------------------------------------------------------------
 TERMCMTIO:
 	psh u                           ; BBF5  fda8
-	bii (CASS_FLAG),0x80            ; BBF7  ed787980
+	bii (CASS_FLAG),0x80            ; BBF7  ed787980     read?
 	bzr TERMCMTIO_1                 ; BBFB  8908
-	ldi a,0x55                      ; BBFD  b555
+	ldi a,0x55                      ; BBFD  b555         write: end mark 55H
 	sjp SAVEONECHR                  ; BBFF  bebdcc
-	sjp SUB_BF5E                    ; BC02  bebf5e
+	sjp SAVE_END_PAUSE              ; BC02  bebf5e       0.27 s of 1-tone
 TERMCMTIO_1:
-	sjp REMOTEOFF                   ; BC05  bebf43
-	ani #(0xF00B),0xF2              ; BC08  fde9f00bf2
-	ori #(0xF00A),0x01              ; BC0D  fdebf00a01
-	ani #(0xF007),0xBF              ; BC12  fde9f007bf
-	sjp CMT_IRQ_OFF                 ; BC17  bebf56
-	ani (0x79D3),0x00               ; BC1A  e979d300
+	sjp REMOTEOFF                   ; BC05  bebf43       recorder off
+	ani #(0xF00B),0xF2              ; BC08  fde9f00bf2   IF: clear IRQ, b2, TD; BREAK (b1) stays
+	ori #(0xF00A),0x01              ; BC0D  fdebf00a01   MSK b0: IRQ of the peripherals on
+	ani #(0xF007),0xBF              ; BC12  fde9f007bf   F b6 := 0: modulation off
+	sjp CMT_IRQ_OFF                 ; BC17  bebf56       CE-150 interrupts cleared, buzzer off
+	ani (0x79D3),0x00               ; BC1A  e979d300     the flag holds for one file
 	sie                             ; BC1E  fd81
 	pop u                           ; BC20  fd2a
 	rtn                             ; BC22  9a
-TERMCMTIO_2:
-	lda (0x79D3)                    ; BC23  a579d3
-	cpi a,0x55                      ; BC26  b755
-	bzs TERMCMTIO_3                 ; BC28  8b06
-	ldi a,0x63                      ; BC2A  b563
-	sta #(0xF007)                   ; BC2C  fdaef007
-TERMCMTIO_3:
-	ldi uh,0x02                     ; BC30  6802
-	ldi ul,0x00                     ; BC32  6a00
-	vmj 0xAC                        ; BC34  cdac
-	ldi a,0xFA                      ; BC36  b5fa
-	sjp CMT_OUT                     ; BC38  bebde1
-	ldi xh,0x7B                     ; BC3B  487b
-	ldi xl,0x60                     ; BC3D  4a60
-	ldi uh,0x00                     ; BC3F  6800
-	ldi ul,0x27                     ; BC41  6a27
-TERMCMTIO_4:
-	psh y                           ; BC43  fd98
-	sjp SAVE_BLOCK                  ; BC45  bebc56
-	vcr 0xA8                        ; BC48  c1a8
-TERMCMTIO_5:
-	ldi ul,0x10                     ; BC4A  6a10
-	vcr 0xAC                        ; BC4C  c1ac
-	bcs CHKSUM_CMP_6                ; BC4E  837c
-	bch CHKSUM_CMP_3                ; BC50  8e6e
-TERMCMTIO_6:
-	psh y                           ; BC52  fd98
-	bch TERMCMTIO_5                 ; BC54  9e0c
 
 
 
 ;------------------------------------------------------------------------------
-; $BC56 - Writes U+1 bytes from X to tape with a checksum every 50H bytes
+; $BC23 - Writes the leader and the header to tape; continuation of HEADERIO
+; The LH5811 does the modulation: with F b6 = 1 its serial output is a tone, for a 1
+; (also when idle) 1.3 MHz / 512 = 2539 Hz, for a 0 1.3 MHz / 1024 = 1270 Hz.  One bit
+; is a period of the serial clock, 1.3 MHz / 4096 = 317 Hz = 3.15 ms: 8 or 4 waves.
+; On tape: 8 s of 1-tone, sync nibble A, 40 bytes of header, checksum, 0.27 s pause.
+;
+;   Entry parameters: header at 7B60, LH5811 prepared by HEADERIO
+; Modified registers: as SAVE_DATA
+;   Error conditions: as SAVE_DATA
+;------------------------------------------------------------------------------
+SAVE_HEADER:
+	lda (0x79D3)                    ; BC23  a579d3       55 = F has been set by the user ?
+	cpi a,0x55                      ; BC26  b755
+	bzs SAVE_HEADER_1               ; BC28  8b06
+	ldi a,0x63                      ; BC2A  b563         F: modulation on, 1 = /512, 0 = /1024
+	sta #(0xF007)                   ; BC2C  fdaef007     the leader tone starts
+SAVE_HEADER_1:
+	ldi uh,0x02                     ; BC30  6802         513 periods of 1/64 s: 8 s
+	ldi ul,0x00                     ; BC32  6a00
+	vmj 0xAC                        ; BC34  cdac         (AC) BREAK is noticed by SAVEONECHR
+	ldi a,0xFA                      ; BC36  b5fa         sync nibble A (high nibble: marks)
+	sjp CMT_OUT                     ; BC38  bebde1
+	ldi xh,0x7B                     ; BC3B  487b         the header ...
+	ldi xl,0x60                     ; BC3D  4a60
+	ldi uh,0x00                     ; BC3F  6800         ... 40 bytes
+	ldi ul,0x27                     ; BC41  6a27
+
+
+
+;------------------------------------------------------------------------------
+; $BC43 - Writes a block of data, its last checksum and a pause to tape
+; Pause: SAVE_PAUSE_1, SAVE_PAUSE is the entry with Y-Reg not yet saved and UH = 0.
+;
+;   Entry parameters: X-Reg -> data, U-Reg = length - 1; SAVE_PAUSE: UH = 0, C = 0
+; Modified registers: X-Reg -> behind the data, U-Reg, A; Y-Reg kept
+;   Error conditions: C = 1, H = 1: BREAK
+;------------------------------------------------------------------------------
+SAVE_DATA:
+	psh y                           ; BC43  fd98
+	sjp SAVE_BLOCK                  ; BC45  bebc56       data, checksum after every 80 bytes
+	vcr 0xA8                        ; BC48  c1a8         no BREAK: (A8) checksum of the rest
+SAVE_PAUSE_1:
+	ldi ul,0x10                     ; BC4A  6a10         17 periods of 1/64 s: 0.27 s, UH = 0
+	vcr 0xAC                        ; BC4C  c1ac         no BREAK: (AC) pause
+	bcs RTN_BREAK_POP_Y             ; BC4E  837c
+	bch POP_Y_RTN                   ; BC50  8e6e         C = 0: Y-Reg back, RTN
+SAVE_PAUSE:
+	psh y                           ; BC52  fd98
+	bch SAVE_PAUSE_1                ; BC54  9e0c
+
+
+
+;------------------------------------------------------------------------------
+; $BC56 - Writes bytes to tape, with the checksum after every 80 of them
+; The checksum is the 16-bit sum of the bytes.  That of the last 80 or less is left to
+; the caller.  SAVE_BLOCK_3: goes on with another memory area in the same block.
+;
+;   Entry parameters: X-Reg -> data, U-Reg = length - 1; SAVE_BLOCK_3: also Y-Reg and
+;                     A as returned before
+; Modified registers: X-Reg -> behind the data, U-Reg = 0, Y-Reg = checksum,
+;                     A = room left in the block; C = 0
+;   Error conditions: C = 1, H = 1: BREAK
 ;------------------------------------------------------------------------------
 SAVE_BLOCK:
-	ldi yh,0x00                     ; BC56  5800
+	ldi yh,0x00                     ; BC56  5800         checksum := 0
 	ldi yl,0x00                     ; BC58  5a00
-	ldi a,0x4F                      ; BC5A  b54f
+	ldi a,0x4F                      ; BC5A  b54f         80 bytes per block
 SAVE_BLOCK_1:
 	psh a                           ; BC5C  fdc8
 	lin x                           ; BC5E  45
-	adr y                           ; BC5F  fdda
+	adr y                           ; BC5F  fdda         add the byte to the checksum
 	sjp SAVEONECHR                  ; BC61  bebdcc
-	lda ul                          ; BC64  24
+	lda ul                          ; BC64  24           last byte written?
 	bzr SAVE_BLOCK_2                ; BC65  8903
 	lda uh                          ; BC67  a4
-	bzs SAVE_BLOCK_5                ; BC68  8b0f
+	bzs SAVE_BLOCK_5                ; BC68  8b0f         yes
 SAVE_BLOCK_2:
 	dec u                           ; BC6A  66
 	pop a                           ; BC6B  fd8a
-	bcs CHKSUM_CMP_7                ; BC6D  835f
+	bcs RTN_BREAK                   ; BC6D  835f         BREAK
 SAVE_BLOCK_3:
-	dec a                           ; BC6F  df
+	dec a                           ; BC6F  df           block full?
 	bcs SAVE_BLOCK_1                ; BC70  9316
-	vmj 0xA8                        ; BC72  cda8
-	bcr SAVE_BLOCK                  ; BC74  9120
-	bch CHKSUM_CMP_7                ; BC76  8e56
+	vmj 0xA8                        ; BC72  cda8         (A8) write the checksum
+	bcr SAVE_BLOCK                  ; BC74  9120         no BREAK: next block
+	bch RTN_BREAK                   ; BC76  8e56
 SAVE_BLOCK_4:
-	rec                             ; BC78  f9
+	rec                             ; BC78  f9           C = 0 (from LOAD_BLOCK)
 SAVE_BLOCK_5:
 	pop a                           ; BC79  fd8a
 	rtn                             ; BC7B  9a
@@ -5227,79 +6898,113 @@ SAVE_BLOCK_5:
 
 
 ;------------------------------------------------------------------------------
-; $BC7C - Reads a header from tape into 7B60 / 7B91
+; $BC7C - Reads the next header with the sync bytes and the file mode of 7B60-7B68
+; Waits for a sync nibble A and compares the 9 bytes behind it; anything else (noise,
+; data, files of another mode) is passed over.  The other 31 bytes are stored.
+;
+;   Entry parameters: 7B60-7B68 from HEADERCREATE, LH5811 prepared by HEADERIO
+; Modified registers: 7B91-7BAF = name, start, length - 1, entry; X-Reg, U-Reg, A; C = 0;
+;                     Y-Reg kept
+;   Error conditions: C = 1: H = 1 BREAK, H = 0 checksum error
 ;------------------------------------------------------------------------------
 READ_HEADER:
 	psh y                           ; BC7C  fd98
 READ_HEADER_1:
 	sjp LOAD_NIBBLE                 ; BC7E  bebe02
-	bcs CHKSUM_CMP_6                ; BC81  8349
-	cpi a,0xA0                      ; BC83  b7a0
+	bcs RTN_BREAK_POP_Y             ; BC81  8349         BREAK
+	cpi a,0xA0                      ; BC83  b7a0         sync nibble A?
 	bzr READ_HEADER_1               ; BC85  9909
-	ldi uh,0x00                     ; BC87  6800
+	ldi uh,0x00                     ; BC87  6800         pattern: 8 sync bytes and file mode
 	ldi xh,0x7B                     ; BC89  487b
 	ldi xl,0x60                     ; BC8B  4a60
 	ldi ul,0x08                     ; BC8D  6a08
 	sjp VERIFY_BLOCK                ; BC8F  bebcd3
-	bcs CHKSUM_CMP_5                ; BC92  8335
-	ldi xl,0x91                     ; BC94  4a91
+	bcs READ_HEADER_2               ; BC92  8335         BREAK or different
+	ldi xl,0x91                     ; BC94  4a91         name and the rest: 31 bytes
 	ldi ul,0x1E                     ; BC96  6a1e
 	lda (CASS_FLAG)                 ; BC98  a57879
 	psh a                           ; BC9B  fdc8
-	ani (CASS_FLAG),0xBF            ; BC9D  e97879bf
-	sjp LOAD_BLOCK                  ; BCA1  bebd55
+	ani (CASS_FLAG),0xBF            ; BC9D  e97879bf     even if CLOAD?: store it
+	sjp LOAD_BLOCK                  ; BCA1  bebd55       goes on with the checksum in Y-Reg
 	pop a                           ; BCA4  fd8a
 	sta (CASS_FLAG)                 ; BCA6  ae7879
-	bcs CHKSUM_CMP_3                ; BCA9  8315
-	bch CHKSUM_CMP_1                ; BCAB  8e02
+	bcs POP_Y_RTN                   ; BCA9  8315
+	bch CHKSUM_CMP_1                ; BCAB  8e02         checksum of the 40 bytes
 
 
 
 ;------------------------------------------------------------------------------
-; $BCAD - Reads the two checksum bytes and compares them with Y
+; $BCAD - Reads the two checksum bytes from tape and compares them with Y-Reg
+; CHKSUM_CMP_1: entry with Y-Reg already on the stack.
+;
+;   Entry parameters: Y-Reg = sum of the bytes read
+; Modified registers: X-Reg, U-Reg, A, C = 0; Y-Reg kept
+;   Error conditions: C = 1: H = 1 BREAK, H = 0 and V = 0 different
 ;------------------------------------------------------------------------------
 CHKSUM_CMP:
 	psh y                           ; BCAD  fd98
 CHKSUM_CMP_1:
 	sjp LOADCHR_Y                   ; BCAF  bebd9e
-	bcs CHKSUM_CMP_6                ; BCB2  8318
-	cpa yh                          ; BCB4  96
-	bzr CHKSUM_CMP_4                ; BCB5  890c
+	bcs RTN_BREAK_POP_Y             ; BCB2  8318         BREAK
+	cpa yh                          ; BCB4  96           high byte
+	bzr RTN_OK_POP_Y_1              ; BCB5  890c
 	sjp LOADCHR_Y                   ; BCB7  bebd9e
-	bcs CHKSUM_CMP_6                ; BCBA  8310
-	cpa yl                          ; BCBC  16
-	bzr CHKSUM_CMP_4                ; BCBD  8904
-CHKSUM_CMP_2:
+	bcs RTN_BREAK_POP_Y             ; BCBA  8310
+	cpa yl                          ; BCBC  16           low byte
+	bzr RTN_OK_POP_Y_1              ; BCBD  8904
+
+
+
+;------------------------------------------------------------------------------
+; $BCBF - Common exits of the tape routines
+; The result is in the flags: C = 0 done; C = 1 with H = 1 BREAK, with V = 1 verify
+; error, with H = V = 0 checksum error.
+;   RTN_OK_POP_Y     C = 0, Y-Reg from the stack
+;   POP_Y_RTN        flags unchanged, Y-Reg from the stack
+;   RTN_BREAK_POP_Y  BREAK, Y-Reg from the stack
+;   RTN_BREAK        BREAK
+;   RTN_FLAGS        flags := A
+;
+;   Entry parameters: see above; jumped to, not called
+; Modified registers: flags, A, Y-Reg
+;   Error conditions: None
+;------------------------------------------------------------------------------
+RTN_OK_POP_Y:
 	rec                             ; BCBF  f9
-CHKSUM_CMP_3:
+POP_Y_RTN:
 	pop y                           ; BCC0  fd1a
 	rtn                             ; BCC2  9a
-CHKSUM_CMP_4:
+RTN_OK_POP_Y_1:
 	pop y                           ; BCC3  fd1a
-	ldi a,0x05                      ; BCC5  b505
-	bch CHKSUM_CMP_8                ; BCC7  8e07
-CHKSUM_CMP_5:
-	shl                             ; BCC9  d9
-	bcr READ_HEADER_1               ; BCCA  914e
-CHKSUM_CMP_6:
+	ldi a,0x05                      ; BCC5  b505         Z, C: checksum error
+	bch RTN_FLAGS                   ; BCC7  8e07
+READ_HEADER_2:
+	shl                             ; BCC9  d9           flags 91 (BREAK) or 09 (different)?
+	bcr READ_HEADER_1               ; BCCA  914e         different: look for the next sync nibble
+RTN_BREAK_POP_Y:
 	pop y                           ; BCCC  fd1a
-CHKSUM_CMP_7:
-	ldi a,0x91                      ; BCCE  b591
-CHKSUM_CMP_8:
-	att                             ; BCD0  fdec
+RTN_BREAK:
+	ldi a,0x91                      ; BCCE  b591         b7, H, C: BREAK
+RTN_FLAGS:
+	att                             ; BCD0  fdec         T := A; interrupts stay off (IE = b1 = 0)
 	rtn                             ; BCD2  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $BCD3 - Compares UL bytes from tape with the memory at X
+; $BCD3 - Compares bytes from tape with the memory
+; For the beginning of a header and for the descriptor of a variable.
+;
+;   Entry parameters: X-Reg -> pattern, UL = length - 1
+; Modified registers: X-Reg -> behind it, UL = FF, Y-Reg = sum of the bytes, A; C = 0
+;   Error conditions: C = 1: H = 1 BREAK, V = 1 different (A = 91 / 09)
 ;------------------------------------------------------------------------------
 VERIFY_BLOCK:
-	ldi yh,0x00                     ; BCD3  5800
+	ldi yh,0x00                     ; BCD3  5800         checksum := 0
 	ldi yl,0x00                     ; BCD5  5a00
 VERIFY_BLOCK_1:
-	sjp LOADCHR_SUM                 ; BCD7  bebd8d
-	bcs CHKSUM_CMP_7                ; BCDA  930e
+	sjp LOADCHR_SUM                 ; BCD7  bebd8d       next byte, added to the checksum
+	bcs RTN_BREAK                   ; BCDA  930e         BREAK
 	cpa (x)                         ; BCDC  07
 	bzr VERIFY_BLOCK_2              ; BCDD  8905
 	inc x                           ; BCDF  44
@@ -5307,121 +7012,176 @@ VERIFY_BLOCK_1:
 	bcs VERIFY_BLOCK_1              ; BCE1  930c
 	rtn                             ; BCE3  9a
 VERIFY_BLOCK_2:
-	ldi a,0x09                      ; BCE4  b509
-	bch CHKSUM_CMP_8                ; BCE6  9e18
+	ldi a,0x09                      ; BCE4  b509         V, C: verify error
+	bch RTN_FLAGS                   ; BCE6  9e18
 
 
 
 ;------------------------------------------------------------------------------
-; $BCE8 - CE-150 Header input / output (TRM 5-4-7)
-;   Entry parameters: CASS_FLAG (7879) bit 7 = 1 input, bit 4 REMOTE 1 / 0;
-;                     BEEP_PTR (786B) bit 0 = beep
-;   Exit: C = 1 complete, C = 0 interrupted. Input: the header read is in 7B91H-7BAFH
-;         (name 7B91-7BA0); with a name given, it searches until the name matches.
+; $BCE8 - Starts the recorder and writes the header, or searches for a file
+; Vector (B0).  Reading: the name of every file of the right mode is shown, until the
+; one wanted comes; a header with a checksum error is passed over.  Interrupts are
+; off from here to TERMCMTIO, the bits are timed by the program.
+; LH5811 registers used (ME1):
+;   F004  a write resets the clock divider
+;   F006  L: byte to send, start bit (0), b0-b7, 2 stop bits (1)
+;   F007  F: modulation, see SAVE_HEADER
+;   F009  G: b3 = 0 internal clock, b4 = 1 clock to pin CL0, b2-b0 = 111: / 4096
+;   F00A  MSK; read: b7 = pin CL1 = CL0, the serial clock, b5 = ON / BREAK key
+;   F00B  IF: b1 BREAK was pressed, b3 TD = byte sent
+;   F00F  port B: b2 = tape input CMTIN, b7 = ON / BREAK key
+;
+;   Entry parameters: header or pattern at 7B60 (name 00 ... = first file); CASS_FLAG b7
+;                     read / write, b4 recorder; BEEP ON / OFF: tones audible or not
+; Modified registers: C = 0; read: 7B91-7BAF = header found; X-Reg, U-Reg, A;
+;                     Y-Reg kept
+;   Error conditions: C = 1, H = 1: BREAK
 ;------------------------------------------------------------------------------
 HEADERIO:
-	ani #(0xF00A),0xF0              ; BCE8  fde9f00af0
-	ani #(0xF007),0xBF              ; BCED  fde9f007bf
-	vmj 0xA2                        ; BCF2  cda2
-	ani #(0xF009),0xF7              ; BCF4  fde9f009f7
-	ori #(0xF009),0x17              ; BCF9  fdebf00917
+	ani #(0xF00A),0xF0              ; BCE8  fde9f00af0   MSK: no interrupts from the LH5811
+	ani #(0xF007),0xBF              ; BCED  fde9f007bf   F b6: modulation off
+	vmj 0xA2                        ; BCF2  cda2         (A2) buzzer line by BEEP ON / OFF
+	ani #(0xF009),0xF7              ; BCF4  fde9f009f7   G: clock from inside ...
+	ori #(0xF009),0x17              ; BCF9  fdebf00917   ... 1.3 MHz / 4096 = 317 Hz, to CL0
 	rie                             ; BCFE  fdbe
-	sjp REMOTEON                    ; BD00  bebf11
+	sjp REMOTEON                    ; BD00  bebf11       motor on
 	bii (CASS_FLAG),0x80            ; BD03  ed787980
-	bzs TERMCMTIO_2                 ; BD07  9be6
-	ldi uh,0x00                     ; BD09  6800
+	bzs SAVE_HEADER                 ; BD07  9be6         write leader and header
+	ldi uh,0x00                     ; BD09  6800         65 periods of 1/64 s: 1 s to get up to speed
 	ldi ul,0x40                     ; BD0B  6a40
 	vmj 0xAC                        ; BD0D  cdac
-	bcs CHKSUM_CMP_7                ; BD0F  9343
+	bcs RTN_BREAK                   ; BD0F  9343         BREAK
 	psh y                           ; BD11  fd98
 HEADERIO_1:
-	sjp READ_HEADER                 ; BD13  bebc7c
-	bcs HEADERIO_3                  ; BD16  8320
-	vej 0xF2                        ; BD18  f2
-	ldi uh,0x7B                     ; BD19  687b
+	sjp READ_HEADER                 ; BD13  bebc7c       next header with the right file mode
+	bcs HEADERIO_3                  ; BD16  8320         BREAK or checksum error
+	vej 0xF2                        ; BD18  f2           (F2) clear the LCD ...
+	ldi uh,0x7B                     ; BD19  687b         ... and show the name of the file
 	ldi ul,0x91                     ; BD1B  6a91
 	ldi xl,0x10                     ; BD1D  4a10
 	sjp XREG_2_LCD                  ; BD1F  beed3b
-	ldi xh,0x7B                     ; BD22  487b
+	ldi xh,0x7B                     ; BD22  487b         name wanted
 	ldi xl,0x69                     ; BD24  4a69
-	ldi yh,0x7B                     ; BD26  587b
+	ldi yh,0x7B                     ; BD26  587b         name found
 	ldi yl,0x91                     ; BD28  5a91
 	lda (x)                         ; BD2A  05
-	bzs CHKSUM_CMP_2                ; BD2B  9b6e
-	ldi ul,0x0F                     ; BD2D  6a0f
+	bzs RTN_OK_POP_Y                ; BD2B  9b6e         none given: take this file
+	ldi ul,0x0F                     ; BD2D  6a0f         16 characters
 HEADERIO_2:
 	lin x                           ; BD2F  45
 	cpa (y)                         ; BD30  17
-	bzr HEADERIO_1                  ; BD31  9920
+	bzr HEADERIO_1                  ; BD31  9920         another file: go on
 	inc y                           ; BD33  54
 	lop ul,HEADERIO_2               ; BD34  8807
-	bch CHKSUM_CMP_2                ; BD36  9e79
+	bch RTN_OK_POP_Y                ; BD36  9e79         C = 0: found
 HEADERIO_3:
-	bhr HEADERIO_1                  ; BD38  9527
-	bch CHKSUM_CMP_3                ; BD3A  9e7c
+	bhr HEADERIO_1                  ; BD38  9527         H = 0: checksum error, go on
+	bch POP_Y_RTN                   ; BD3A  9e7c         BREAK, C = 1
 
 
 
 ;------------------------------------------------------------------------------
-; $BD3C - CE-150 File transfer to / from tape (TRM 5-4-7)
-;   Entry parameters: CASS_FLAG (7879) bits 7-6: 10 load, 11 verify, 0x save;
-;                     X = data address, U = byte count - 1
-;   Exit: C = 1 interrupted, C = 0 complete
+; $BD3C - Writes, loads or verifies a block of data with its checksums
+; Vector (AA).  On tape: 80 bytes, checksum, 80 bytes, checksum ... the last bytes,
+; checksum.
+;
+;   Entry parameters: CASS_FLAG b7 b6 = 00 write, 10 load, 11 verify; X-Reg = address,
+;                     U-Reg = length - 1; HEADERIO done before
+; Modified registers: X-Reg -> behind the data, U-Reg, A; C = 0; Y-Reg kept
+;   Error conditions: C = 1: H = 1 BREAK, V = 1 verify error, both 0 checksum error
 ;------------------------------------------------------------------------------
 FILETRSF:
 	bii (CASS_FLAG),0x80            ; BD3C  ed787980
-	bzs TERMCMTIO_4                 ; BD40  9bff
+	bzs SAVE_DATA                   ; BD40  9bff         write
 	psh y                           ; BD42  fd98
-	sjp SUB_BD51                    ; BD44  bebd51
-	vcr 0xAE                        ; BD47  c1ae
-	bch CHKSUM_CMP_3                ; BD49  9e8b
-SUB_BD4B:
+	sjp LOAD_BLOCK_NEW              ; BD44  bebd51
+	vcr 0xAE                        ; BD47  c1ae         no error: (AE) last checksum
+	bch POP_Y_RTN                   ; BD49  9e8b
+
+
+
+;------------------------------------------------------------------------------
+; $BD4B - Writes or loads the first part of a block, without the checksum at the end
+; For the fixed string variables @$(*), which lie in three places.  Then
+; FILE_PART_NEXT for each further part; the caller handles the last checksum.
+;
+;   Entry parameters: as FILETRSF
+; Modified registers: X-Reg -> behind the data, U-Reg = 0, Y-Reg = checksum,
+;                     A = room left in the block of 80; C = 0
+;   Error conditions: as FILETRSF
+;------------------------------------------------------------------------------
+FILE_PART:
 	bii (CASS_FLAG),0x80            ; BD4B  ed787980
 	bzs SAVE_BLOCK                  ; BD4F  9bfb
-SUB_BD51:
-	ldi yh,0x00                     ; BD51  5800
+
+
+
+;------------------------------------------------------------------------------
+; $BD51 - Loads or verifies bytes, with the checksum after every 80 of them
+; Falls into LOAD_BLOCK.  The last checksum is left to the caller.
+;
+;   Entry parameters: X-Reg = address, U-Reg = length - 1; CASS_FLAG b6 = 1 verify
+; Modified registers: as FILE_PART
+;   Error conditions: as FILETRSF
+;------------------------------------------------------------------------------
+LOAD_BLOCK_NEW:
+	ldi yh,0x00                     ; BD51  5800         checksum := 0
 	ldi yl,0x00                     ; BD53  5a00
 
 
 
 ;------------------------------------------------------------------------------
-; $BD55 - Reads U+1 bytes from tape to X (verifies if CASS_FLAG bit 6), checksum every 50H bytes
+; $BD55 - As LOAD_BLOCK_NEW, going on with the checksum in Y-Reg (rest of a header)
+; LOAD_BLOCK_4: goes on in the same block of 80, with A, too (FILE_PART_NEXT).
+;
+;   Entry parameters: as LOAD_BLOCK_NEW; Y-Reg = checksum; LOAD_BLOCK_4: A = room left
+; Modified registers: as FILE_PART
+;   Error conditions: as FILETRSF
 ;------------------------------------------------------------------------------
 LOAD_BLOCK:
-	ldi a,0x4F                      ; BD55  b54f
+	ldi a,0x4F                      ; BD55  b54f         80 bytes per block
 LOAD_BLOCK_1:
 	psh a                           ; BD57  fdc8
-	sjp LOADCHR_SUM                 ; BD59  bebd8d
-	bcs LOAD_BLOCK_5                ; BD5C  8318
-	bii (CASS_FLAG),0x40            ; BD5E  ed787940
+	sjp LOADCHR_SUM                 ; BD59  bebd8d       next byte, added to the checksum
+	bcs LOAD_BLOCK_5                ; BD5C  8318         BREAK
+	bii (CASS_FLAG),0x40            ; BD5E  ed787940     verify?
 	bzr LOAD_BLOCK_7                ; BD62  8916
-	sin x                           ; BD64  41
+	sin x                           ; BD64  41           store it
 LOAD_BLOCK_2:
-	lda ul                          ; BD65  24
+	lda ul                          ; BD65  24           last byte?
 	bzr LOAD_BLOCK_3                ; BD66  8903
 	lda uh                          ; BD68  a4
-	bzs SAVE_BLOCK_4                ; BD69  9bf3
+	bzs SAVE_BLOCK_4                ; BD69  9bf3         yes: C = 0, RTN
 LOAD_BLOCK_3:
 	dec u                           ; BD6B  66
 	pop a                           ; BD6C  fd8a
 LOAD_BLOCK_4:
-	dec a                           ; BD6E  df
+	dec a                           ; BD6E  df           block full?
 	bcs LOAD_BLOCK_1                ; BD6F  931a
-	vmj 0xAE                        ; BD71  cdae
-	bcr SUB_BD51                    ; BD73  9124
+	vmj 0xAE                        ; BD71  cdae         (AE) compare the checksum
+	bcr LOAD_BLOCK_NEW              ; BD73  9124         right: next block
 	rtn                             ; BD75  9a
 LOAD_BLOCK_5:
 	pop a                           ; BD76  fd8a
 LOAD_BLOCK_6:
-	bch CHKSUM_CMP_7                ; BD78  9eac
+	bch RTN_BREAK                   ; BD78  9eac         BREAK
 LOAD_BLOCK_7:
-	cpa (x)                         ; BD7A  07
+	cpa (x)                         ; BD7A  07           as in memory?
 	inc x                           ; BD7B  44
 	bzs LOAD_BLOCK_2                ; BD7C  9b19
 	pop a                           ; BD7E  fd8a
-	ldi a,0x09                      ; BD80  b509
-	bch CHKSUM_CMP_8                ; BD82  9eb4
-SUB_BD84:
+	ldi a,0x09                      ; BD80  b509         V, C: verify error
+	bch RTN_FLAGS                   ; BD82  9eb4
+
+
+
+;------------------------------------------------------------------------------
+; $BD84 - Writes or loads the next part of a block begun with FILE_PART
+;   Entry parameters: X-Reg = address, U-Reg = length - 1; Y-Reg, A as FILE_PART left them
+; Modified registers: as FILE_PART
+;   Error conditions: as FILETRSF
+;------------------------------------------------------------------------------
+FILE_PART_NEXT:
 	bii (CASS_FLAG),0x80            ; BD84  ed787980
 	bzr LOAD_BLOCK_4                ; BD88  991c
 	jmp SAVE_BLOCK_3                ; BD8A  babc6f
@@ -5429,111 +7189,146 @@ SUB_BD84:
 
 
 ;------------------------------------------------------------------------------
-; $BD8D - LOADONECHR, adding the byte to the checksum in Y
+; $BD8D - Loads one byte and adds it to the checksum in Y-Reg
+;   Entry parameters: Y-Reg = checksum
+; Modified registers: A = the byte, Y-Reg += A, C = 0; X-Reg, U-Reg kept
+;   Error conditions: C = 1: BREAK
 ;------------------------------------------------------------------------------
 LOADCHR_SUM:
 	psh u                           ; BD8D  fda8
 	psh x                           ; BD8F  fd88
 	psh y                           ; BD91  fd98
-	vmj 0xA4                        ; BD93  cda4
+	vmj 0xA4                        ; BD93  cda4         (A4) the byte
 	pop y                           ; BD95  fd1a
-	adr y                           ; BD97  fdda
+	adr y                           ; BD97  fdda         ADR leaves the flags
 LOADCHR_SUM_1:
-	pop x                           ; BD99  fd0a
+	pop x                           ; BD99  fd0a         also the end of CHKSUM_CMP_AE
 	pop u                           ; BD9B  fd2a
 	rtn                             ; BD9D  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $BD9E - LOADONECHR, keeping Y
+; $BD9E - Loads one byte, Y-Reg is kept
+;   Entry parameters: None
+; Modified registers: A = the byte, C = 0; X-Reg, U-Reg
+;   Error conditions: C = 1: BREAK
 ;------------------------------------------------------------------------------
 LOADCHR_Y:
 	psh y                           ; BD9E  fd98
-	vmj 0xA4                        ; BDA0  cda4
-	bch CHKSUM_CMP_3                ; BDA2  9ee4
+	vmj 0xA4                        ; BDA0  cda4         (A4) the byte
+	bch POP_Y_RTN                   ; BDA2  9ee4
 
 
 
 ;------------------------------------------------------------------------------
-; $BDA4 - Prepares the header of a file to save (SBR B6)
+; $BDA4 - Builds the header in RAM, with the file name of the statement
+; Vector (B6).  The name is a literal or a string variable.
+;
+;   Entry parameters: A = file mode, CASS_FLAG; Y-Reg -> name or what else follows
+; Modified registers: header at 7B60-7B87, 7B88-7BAF = 00; AR-X, X-Reg, U-Reg, A;
+;                     Y-Reg behind the name and its ";"
+;                     C = 0: no name, or a name with the ";" that must follow (CSAVE M,
+;                     PRINT #, INPUT #)
+;                     C = 1: a name; for CSAVE M, PRINT #, INPUT # an error: no ";"
+;   Error conditions: see C = 1
 ;------------------------------------------------------------------------------
 HDR_PREP:
 	sjp HEADERCREATE                ; BDA4  bebbd6
-	vmj 0x36                        ; BDA7  cd36
-	bcr HDR_PREP_2                  ; BDA9  8113
-	sjp HDR_NAME                    ; BDAB  bebbc0
+	vmj 0x36                        ; BDA7  cd36         (36) CSI of a name -> AR-X
+	bcr HDR_PREP_2                  ; BDA9  8113         there is none
+	sjp HDR_NAME                    ; BDAB  bebbc0       name -> header
 	lda (CASS_FLAG)                 ; BDAE  a57879
-	bii a,0x0C                      ; BDB1  bf0c
-	bzs HDR_PREP_4                  ; BDB3  8b10
-	bii a,0x04                      ; BDB5  bf04
-	bzs HDR_PREP_3                  ; BDB7  8b08
+	bii a,0x0C                      ; BDB1  bf0c         machine code or data?
+	bzs RTN_CARRY                   ; BDB3  8b10         no, program: C = 1
+	bii a,0x04                      ; BDB5  bf04         data?
+	bzs HDR_PREP_3                  ; BDB7  8b08         no: machine code
 HDR_PREP_1:
-	vej 0xC2                        ; BDB9  c2
+	vej 0xC2                        ; BDB9  c2           (C2) ";"?  no: C = 1
 	.db 0x3B                        ; BDBA  3b
-	.db HDR_PREP_4-$-1              ; BDBB  09
-	rec                             ; BDBC  f9
+	.db RTN_CARRY-$-1               ; BDBB  09
+	rec                             ; BDBC  f9           C = 0
 	rtn                             ; BDBD  9a
 HDR_PREP_2:
-	stx y                           ; BDBE  fd5a
+	stx y                           ; BDBE  fd5a         Y-Reg back to the character after the keyword
 	rtn                             ; BDC0  9a
 HDR_PREP_3:
-	bii a,0x80                      ; BDC1  bf80
-	bzs HDR_PREP_1                  ; BDC3  9b0c
-HDR_PREP_4:
-	sec                             ; BDC5  fb
+	bii a,0x80                      ; BDC1  bf80         CLOAD M?
+	bzs HDR_PREP_1                  ; BDC3  9b0c         no, CSAVE M: needs ";", too
+RTN_CARRY:
+	sec                             ; BDC5  fb           C = 1; also the BREAK exit of LOAD_NIBBLE
 	rtn                             ; BDC6  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $BDC7 - Writes YH, YL to tape (SBR A8)
+; $BDC7 - Writes the checksum in Y-Reg to tape, high byte first
+; Vector (A8).  Falls into SAVEONECHR.
+;
+;   Entry parameters: Y-Reg = checksum
+; Modified registers: A, C = 0
+;   Error conditions: C = 1, H = 1: BREAK
 ;------------------------------------------------------------------------------
 SAVE_CHKSUM:
 	lda yh                          ; BDC7  94
-	sjp SAVEONECHR                  ; BDC8  bebdcc
+	sjp SAVEONECHR                  ; BDC8  bebdcc       a BREAK here is found again below
 	lda yl                          ; BDCB  14
 
 
 
 ;------------------------------------------------------------------------------
-; $BDCC - CE-150 Save one character to tape (TRM 5-4-7)
-;   Entry parameters: A = the byte; the header must have been written
-;   Exit: none
+; $BDCC - Writes one byte to tape, low nibble first
+;   Entry parameters: A = the byte; HEADERIO done before
+; Modified registers: A, C = 0; the second nibble is still being sent
+;   Error conditions: C = 1, H = 1: BREAK
 ;------------------------------------------------------------------------------
 SAVEONECHR:
 	psh a                           ; BDCC  fdc8
-	sjp SAVE_NIBBLE                 ; BDCE  bebdd4
+	sjp SAVE_NIBBLE                 ; BDCE  bebdd4       low nibble
 	pop a                           ; BDD1  fd8a
-	aex                             ; BDD3  f1
+	aex                             ; BDD3  f1           high nibble
 
 
 
 ;------------------------------------------------------------------------------
 ; $BDD4 - Writes the low nibble of A to tape
+; The LH5811 sends start bit (0), the 4 bits, b0 first, 4 ones (the high nibble F) and
+; 2 stop bits (1): 11 bits of 3.15 ms, 35 ms per nibble.
+;
+;   Entry parameters: A, b3-b0 = nibble
+; Modified registers: A = F0 + nibble, C = 0
+;   Error conditions: C = 1, H = 1: BREAK (A = 91)
 ;------------------------------------------------------------------------------
 SAVE_NIBBLE:
-	ori a,0xF0                      ; BDD4  bbf0
+	ori a,0xF0                      ; BDD4  bbf0         high nibble: 4 more stop bits
 SAVE_NIBBLE_1:
-	vmj 0xA6                        ; BDD6  cda6
-	bzr LOAD_BLOCK_6                ; BDD8  9962
-	bii #(0xF00B),0x08              ; BDDA  fdedf00b08
-	bzs SAVE_NIBBLE_1               ; BDDF  9b0b
+	vmj 0xA6                        ; BDD6  cda6         (A6) BREAK?
+	bzr LOAD_BLOCK_6                ; BDD8  9962         yes
+	bii #(0xF00B),0x08              ; BDDA  fdedf00b08   IF b3, TD: last nibble sent?
+	bzs SAVE_NIBBLE_1               ; BDDF  9b0b         no: wait
 
 
 
 ;------------------------------------------------------------------------------
-; $BDE1 - A to port F006H
+; $BDE1 - Hands a byte to the LH5811 for sending to tape
+;   Entry parameters: A = the byte
+; Modified registers: C = 0
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CMT_OUT:
-	sta #(0xF006)                   ; BDE1  fdaef006
+	sta #(0xF006)                   ; BDE1  fdaef006     L register: sending starts, TD := 0
 	rec                             ; BDE5  f9
 	rtn                             ; BDE6  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $BDE7 - CHKSUM_CMP keeping X and U (SBR AE): compares the checksum read with the one computed
+; $BDE7 - Reads a checksum from tape and compares it with Y-Reg; X-Reg and U-Reg are kept
+; Vector (AE).
+;
+;   Entry parameters: Y-Reg = sum of the bytes read
+; Modified registers: A, C = 0
+;   Error conditions: as CHKSUM_CMP
 ;------------------------------------------------------------------------------
 CHKSUM_CMP_AE:
 	psh u                           ; BDE7  fda8
@@ -5544,354 +7339,448 @@ CHKSUM_CMP_AE:
 
 
 ;------------------------------------------------------------------------------
-; $BDF0 - CE-150 Load one character from tape (TRM 5-4-7)
-;   Entry parameters: none
-;   Exit: A = the byte; C = 1 if BREAK was pressed
+; $BDF0 - Loads one byte from tape
+; Vector (A4).
+;
+;   Entry parameters: HEADERIO done before
+; Modified registers: A = the byte, C = 0; X-Reg = F00F, Y-Reg, U-Reg
+;   Error conditions: C = 1: BREAK (H not set)
 ;------------------------------------------------------------------------------
 LOADONECHR:
-	sjp LOAD_NIBBLE                 ; BDF0  bebe02
+	sjp LOAD_NIBBLE                 ; BDF0  bebe02       low nibble, in b7-b4
 	aex                             ; BDF3  f1
-	bcs LOADONECHR_1                ; BDF4  830b
+	bcs LOADONECHR_1                ; BDF4  830b         BREAK
 	psh a                           ; BDF6  fdc8
-	sjp LOAD_NIBBLE                 ; BDF8  bebe02
+	sjp LOAD_NIBBLE                 ; BDF8  bebe02       high nibble
 	sta ul                          ; BDFB  2a
 	pop a                           ; BDFC  fd8a
 	bcs LOADONECHR_1                ; BDFE  8301
-	adc ul                          ; BE00  22
+	adc ul                          ; BE00  22           both together, C = 0
 LOADONECHR_1:
 	rtn                             ; BE01  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $BE02 - Reads one nibble from tape (bit timing on port F00FH bit 2)
+; $BE02 - Loads one nibble from tape
+; Works on the half waves of the tape input, whatever its polarity; hence every loop
+; exists twice, for input high and low.
+; 1. Half waves are measured with UL.  Short ones (2539 Hz, 256 cycles) are 1-bits:
+;    leader or stop bits.  A long one (1270 Hz, 512 cycles) begins a start bit.  The
+;    clock divider is reset at each edge, so the serial clock (MSK b7, 4096 cycles)
+;    now runs with the bits: low in the first half of a bit, high in the second.
+; 2. In each bit the edges are counted in UL, from FF down: 8 in a 0, 16 in a 1; up to
+;    12 count as 0.  C = 1 means: the clock has not been high yet in this bit.
+; 3. Four bits, b0 first, are shifted into A from the left, inverted.
+;
+;   Entry parameters: HEADERIO done before
+; Modified registers: A = nibble in b7-b4, b3-b0 = 0; C = 0; X-Reg = F00F, Y-Reg = F00A,
+;                     UL = FF
+;   Error conditions: C = 1: BREAK (H not set)
 ;------------------------------------------------------------------------------
 LOAD_NIBBLE:
-	ldi xh,0xF0                     ; BE02  48f0
+	ldi xh,0xF0                     ; BE02  48f0         X-Reg = F00F: port B, b2 tape input
 	ldi xl,0x0F                     ; BE04  4a0f
 	ldi yh,0xF0                     ; BE06  58f0
-	bii #(x),0x04                   ; BE08  fd4d04
+	bii #(x),0x04                   ; BE08  fd4d04       input low?
 	bzs LOAD_NIBBLE_3               ; BE0B  8b10
+
+; Input high: wait for the falling edge. Each pass restarts the clock divider.
 LOAD_NIBBLE_1:
-	ldi yl,0x04                     ; BE0D  5a04
+	ldi yl,0x04                     ; BE0D  5a04         Y-Reg = F004: clock divider
 	ldi ul,0x00                     ; BE0F  6a00
 LOAD_NIBBLE_2:
-	sta #(y)                        ; BE11  fd1e
+	sta #(y)                        ; BE11  fd1e         clock divider := 0
 	lda #(x)                        ; BE13  fd05
 	bii a,0x04                      ; BE15  bf04
-	bzs LOAD_NIBBLE_6               ; BE17  8b1d
-	rol                             ; BE19  db
+	bzs LOAD_NIBBLE_6               ; BE17  8b1d         falling edge
+	rol                             ; BE19  db           b7: ON / BREAK key
 	bcr LOAD_NIBBLE_2               ; BE1A  910b
-	rtn                             ; BE1C  9a
+	rtn                             ; BE1C  9a           C = 1: BREAK
+
+; Input low: wait for the rising edge.
 LOAD_NIBBLE_3:
 	ldi yl,0x04                     ; BE1D  5a04
 	ldi ul,0x00                     ; BE1F  6a00
 LOAD_NIBBLE_4:
-	sta #(y)                        ; BE21  fd1e
+	sta #(y)                        ; BE21  fd1e         clock divider := 0
 	lda #(x)                        ; BE23  fd05
 	bii a,0x04                      ; BE25  bf04
-	bzr LOAD_NIBBLE_8               ; BE27  892a
-	rol                             ; BE29  db
+	bzr LOAD_NIBBLE_8               ; BE27  892a         rising edge
+	rol                             ; BE29  db           b7: ON / BREAK key
 	bcr LOAD_NIBBLE_4               ; BE2A  910b
-	rtn                             ; BE2C  9a
+	rtn                             ; BE2C  9a           C = 1: BREAK
+
+; A short high half wave is over: measure the low one. 38 cycles per count.
 LOAD_NIBBLE_5:
-	sta #(y)                        ; BE2D  fd1e
-	bii #(x),0x80                   ; BE2F  fd4d80
-	bzr HDR_PREP_4                  ; BE32  996f
-	ldi ul,0x01                     ; BE34  6a01
+	sta #(y)                        ; BE2D  fd1e         clock divider := 0
+	bii #(x),0x80                   ; BE2F  fd4d80       ON / BREAK key?
+	bzr RTN_CARRY                   ; BE32  996f         C = 1: BREAK
+	ldi ul,0x01                     ; BE34  6a01         1 for the time up to here
 LOAD_NIBBLE_6:
 	inc ul                          ; BE36  60
-	bcs LOAD_NIBBLE_4               ; BE37  9318
-	bii #(x),0x04                   ; BE39  fd4d04
+	bcs LOAD_NIBBLE_4               ; BE37  9318         no edge for 7.5 ms: silence, wait
+	bii #(x),0x04                   ; BE39  fd4d04       still low?
 	bzs LOAD_NIBBLE_6               ; BE3C  9b08
-	cpi ul,0x0A                     ; BE3E  6e0a
-	bcr LOAD_NIBBLE_7               ; BE40  8108
-	ldi ul,0xFD                     ; BE42  6afd
-	ldi yl,0x0A                     ; BE44  5a0a
-	ldi a,0x07                      ; BE46  b507
+	cpi ul,0x0A                     ; BE3E  6e0a         10 counts = 380 cycles or more?
+	bcr LOAD_NIBBLE_7               ; BE40  8108         no: short, a 1-bit; next half wave
+	ldi ul,0xFD                     ; BE42  6afd         start bit: 2 edges counted already
+	ldi yl,0x0A                     ; BE44  5a0a         Y-Reg = F00A: MSK, b7 serial clock
+	ldi a,0x07                      ; BE46  b507         three 1 bits: end marker for 4 ROR
 	bch LOAD_NIBBLE_13              ; BE48  8e3a
+
+; A short low half wave is over: measure the high one.
 LOAD_NIBBLE_7:
-	sta #(y)                        ; BE4A  fd1e
-	bii #(x),0x80                   ; BE4C  fd4d80
-	bzr HDR_PREP_4                  ; BE4F  998c
+	sta #(y)                        ; BE4A  fd1e         clock divider := 0
+	bii #(x),0x80                   ; BE4C  fd4d80       ON / BREAK key?
+	bzr RTN_CARRY                   ; BE4F  998c         C = 1: BREAK
 	ldi ul,0x01                     ; BE51  6a01
 LOAD_NIBBLE_8:
 	inc ul                          ; BE53  60
-	bcs LOAD_NIBBLE_2               ; BE54  9345
-	bii #(x),0x04                   ; BE56  fd4d04
+	bcs LOAD_NIBBLE_2               ; BE54  9345         silence: wait
+	bii #(x),0x04                   ; BE56  fd4d04       still high?
 	bzr LOAD_NIBBLE_8               ; BE59  9908
-	cpi ul,0x0A                     ; BE5B  6e0a
-	bcr LOAD_NIBBLE_5               ; BE5D  9132
-	ldi ul,0xFD                     ; BE5F  6afd
-	ldi yl,0x0A                     ; BE61  5a0a
-	ldi a,0x07                      ; BE63  b507
+	cpi ul,0x0A                     ; BE5B  6e0a         380 cycles or more?
+	bcr LOAD_NIBBLE_5               ; BE5D  9132         no: short, a 1-bit; next half wave
+	ldi ul,0xFD                     ; BE5F  6afd         start bit: 2 edges counted already
+	ldi yl,0x0A                     ; BE61  5a0a         Y-Reg = F00A: MSK, b7 serial clock
+	ldi a,0x07                      ; BE63  b507         end marker, see BE46
 	bch LOAD_NIBBLE_10              ; BE65  8e03
+
+; Rest of the start bit: count its edges until the clock goes low again. Here for
+; input low, from BE81 for input high.
 LOAD_NIBBLE_9:
-	bzs LOAD_NIBBLE_10              ; BE67  8b01
-	rec                             ; BE69  f9
+	bzs LOAD_NIBBLE_10              ; BE67  8b01         clock still low
+	rec                             ; BE69  f9           clock is high: second half of the bit
 LOAD_NIBBLE_10:
 	bii #(x),0x04                   ; BE6A  fd4d04
-	bzr LOAD_NIBBLE_16              ; BE6D  8930
+	bzr LOAD_NIBBLE_16              ; BE6D  8930         rising edge
 LOAD_NIBBLE_11:
-	bii #(y),0x80                   ; BE6F  fd5d80
-	bcs LOAD_NIBBLE_9               ; BE72  930d
-	bzr LOAD_NIBBLE_10              ; BE74  990c
-	cpi ul,0xF3                     ; BE76  6ef3
-	ldi ul,0xFF                     ; BE78  6aff
+	bii #(y),0x80                   ; BE6F  fd5d80       serial clock
+	bcs LOAD_NIBBLE_9               ; BE72  930d         was not high yet
+	bzr LOAD_NIBBLE_10              ; BE74  990c         still high
+	cpi ul,0xF3                     ; BE76  6ef3         end of the bit: up to 12 edges, a 0?
+	ldi ul,0xFF                     ; BE78  6aff         no edges yet
 	bii #(x),0x04                   ; BE7A  fd4d04
-	bcr LOAD_NIBBLE_3               ; BE7D  9162
-	bch LOAD_NIBBLE_26              ; BE7F  8e4d
+	bcr LOAD_NIBBLE_3               ; BE7D  9162         no start bit: search again
+	bch LOAD_NIBBLE_26              ; BE7F  8e4d         C = 1 for the first data bit
 LOAD_NIBBLE_12:
 	bzs LOAD_NIBBLE_13              ; BE81  8b01
 	rec                             ; BE83  f9
 LOAD_NIBBLE_13:
 	bii #(x),0x04                   ; BE84  fd4d04
-	bzs LOAD_NIBBLE_15              ; BE87  8b12
+	bzs LOAD_NIBBLE_15              ; BE87  8b12         falling edge
 LOAD_NIBBLE_14:
-	bii #(y),0x80                   ; BE89  fd5d80
-	bcs LOAD_NIBBLE_12              ; BE8C  930d
-	bzr LOAD_NIBBLE_13              ; BE8E  990c
-	cpi ul,0xF3                     ; BE90  6ef3
+	bii #(y),0x80                   ; BE89  fd5d80       serial clock
+	bcs LOAD_NIBBLE_12              ; BE8C  930d         was not high yet
+	bzr LOAD_NIBBLE_13              ; BE8E  990c         still high
+	cpi ul,0xF3                     ; BE90  6ef3         end of the bit: up to 12 edges, a 0?
 	ldi ul,0xFF                     ; BE92  6aff
 	bii #(x),0x04                   ; BE94  fd4d04
-	bcr LOAD_NIBBLE_1               ; BE97  918c
+	bcr LOAD_NIBBLE_1               ; BE97  918c         no start bit: search again
 	bch LOAD_NIBBLE_19              ; BE99  8e0e
 LOAD_NIBBLE_15:
-	lop ul,LOAD_NIBBLE_11           ; BE9B  882e
-	bch LOAD_NIBBLE_11              ; BE9D  9e30
+	lop ul,LOAD_NIBBLE_11           ; BE9B  882e         count the edge; LOP keeps the flags ...
+	bch LOAD_NIBBLE_11              ; BE9D  9e30         ... and both ways lead to the same place
 LOAD_NIBBLE_16:
-	lop ul,LOAD_NIBBLE_14           ; BE9F  8818
+	lop ul,LOAD_NIBBLE_14           ; BE9F  8818         as at BE9B
 	bch LOAD_NIBBLE_14              ; BEA1  9e1a
+
+; Data bits, input high (BEC8: the same for input low).
 LOAD_NIBBLE_17:
-	bzs LOAD_NIBBLE_18              ; BEA3  8b01
-	rec                             ; BEA5  f9
+	bzs LOAD_NIBBLE_18              ; BEA3  8b01         clock still low
+	rec                             ; BEA5  f9           clock is high: second half of the bit
 LOAD_NIBBLE_18:
 	bii #(x),0x04                   ; BEA6  fd4d04
 LOAD_NIBBLE_19:
-	bzs LOAD_NIBBLE_31              ; BEA9  8b4a
+	bzs LOAD_NIBBLE_31              ; BEA9  8b4a         falling edge
 LOAD_NIBBLE_20:
-	bii #(y),0x80                   ; BEAB  fd5d80
-	bcs LOAD_NIBBLE_17              ; BEAE  930d
-	bzr LOAD_NIBBLE_18              ; BEB0  990c
-	cpi ul,0xF3                     ; BEB2  6ef3
-	ror                             ; BEB4  d1
+	bii #(y),0x80                   ; BEAB  fd5d80       serial clock
+	bcs LOAD_NIBBLE_17              ; BEAE  930d         was not high yet
+	bzr LOAD_NIBBLE_18              ; BEB0  990c         still high
+	cpi ul,0xF3                     ; BEB2  6ef3         end of the bit: C = 1 for a 0
+	ror                             ; BEB4  d1           into A; C = 1 while the marker lasts
 	bii #(x),0x04                   ; BEB5  fd4d04
-	bcs LOAD_NIBBLE_28              ; BEB8  8327
+	bcs LOAD_NIBBLE_28              ; BEB8  8327         not yet 4 bits
+
+; Four bits are complete.
 LOAD_NIBBLE_21:
-	bii #(y),0x20                   ; BEBA  fd5d20
+	bii #(y),0x20                   ; BEBA  fd5d20       MSK b5: ON / BREAK key
 	rec                             ; BEBD  f9
 	bzs LOAD_NIBBLE_22              ; BEBE  8b01
-	sec                             ; BEC0  fb
+	sec                             ; BEC0  fb           C = 1: BREAK
 LOAD_NIBBLE_22:
-	eai a,0xF0                      ; BEC1  bdf0
+	eai a,0xF0                      ; BEC1  bdf0         bits were inverted
 	ldi ul,0xFF                     ; BEC3  6aff
 LOAD_NIBBLE_23:
-	lop ul,LOAD_NIBBLE_23           ; BEC5  8802
+	lop ul,LOAD_NIBBLE_23           ; BEC5  8802         2.2 ms, into the stop bits
 	rtn                             ; BEC7  9a
 LOAD_NIBBLE_24:
-	bzs LOAD_NIBBLE_25              ; BEC8  8b01
-	rec                             ; BECA  f9
+	bzs LOAD_NIBBLE_25              ; BEC8  8b01         clock still low
+	rec                             ; BECA  f9           clock is high: second half of the bit
 LOAD_NIBBLE_25:
 	bii #(x),0x04                   ; BECB  fd4d04
 LOAD_NIBBLE_26:
-	bzr LOAD_NIBBLE_30              ; BECE  8921
+	bzr LOAD_NIBBLE_30              ; BECE  8921         rising edge
 LOAD_NIBBLE_27:
-	bii #(y),0x80                   ; BED0  fd5d80
-	bcs LOAD_NIBBLE_24              ; BED3  930d
-	bzr LOAD_NIBBLE_25              ; BED5  990c
-	cpi ul,0xF3                     ; BED7  6ef3
-	ror                             ; BED9  d1
+	bii #(y),0x80                   ; BED0  fd5d80       serial clock
+	bcs LOAD_NIBBLE_24              ; BED3  930d         was not high yet
+	bzr LOAD_NIBBLE_25              ; BED5  990c         still high
+	cpi ul,0xF3                     ; BED7  6ef3         end of the bit: C = 1 for a 0
+	ror                             ; BED9  d1           into A; C = 1 while the marker lasts
 	bii #(x),0x04                   ; BEDA  fd4d04
-	bcs LOAD_NIBBLE_29              ; BEDD  830a
+	bcs LOAD_NIBBLE_29              ; BEDD  830a         not yet 4 bits
 	bch LOAD_NIBBLE_21              ; BEDF  9e27
 LOAD_NIBBLE_28:
-	ldi ul,0xFF                     ; BEE1  6aff
-	bzr LOAD_NIBBLE_20              ; BEE3  993a
-	lop ul,LOAD_NIBBLE_25           ; BEE5  881c
+	ldi ul,0xFF                     ; BEE1  6aff         next bit, no edges yet
+	bzr LOAD_NIBBLE_20              ; BEE3  993a         input still high
+	lop ul,LOAD_NIBBLE_25           ; BEE5  881c         edge at the end of the bit: count it
 	bch LOAD_NIBBLE_25              ; BEE7  9e1e
 LOAD_NIBBLE_29:
-	ldi ul,0xFF                     ; BEE9  6aff
-	bzs LOAD_NIBBLE_27              ; BEEB  9b1d
-	lop ul,LOAD_NIBBLE_18           ; BEED  8849
+	ldi ul,0xFF                     ; BEE9  6aff         next bit, no edges yet
+	bzs LOAD_NIBBLE_27              ; BEEB  9b1d         input still low
+	lop ul,LOAD_NIBBLE_18           ; BEED  8849         edge at the end of the bit: count it
 	bch LOAD_NIBBLE_18              ; BEEF  9e4b
 LOAD_NIBBLE_30:
-	lop ul,LOAD_NIBBLE_20           ; BEF1  8848
+	lop ul,LOAD_NIBBLE_20           ; BEF1  8848         rising edge: count it
 	bch LOAD_NIBBLE_20              ; BEF3  9e4a
 LOAD_NIBBLE_31:
-	lop ul,LOAD_NIBBLE_27           ; BEF5  8827
+	lop ul,LOAD_NIBBLE_27           ; BEF5  8827         falling edge: count it
 	bch LOAD_NIBBLE_27              ; BEF7  9e29
 
 
 
 ;------------------------------------------------------------------------------
-; $BEF9 - CE-150 RMT
+; $BEF9 - BASIC commands RMT ON and RMT OFF: remote control of the second recorder
+; RMT ON: the motor of recorder 1 runs only while a command uses it.  RMT OFF: its
+; relay is closed all the time, the recorder is worked by its own keys.
+;
+;   Entry parameters: Y-Reg -> behind the token
+; Modified registers: BEEP_PTR b7; does not return
+;   Error conditions: 1
 ;------------------------------------------------------------------------------
 RMT:
-	vej 0xC2                        ; BEF9  c2
+	vej 0xC2                        ; BEF9  c2           (C2) ON (F19C)?
 	.dw 0xF19C                      ; BEFA  f19c
 	.db RMT_2-$-1                   ; BEFC  08
-	ani (BEEP_PTR),0x7F             ; BEFD  e9786b7f
+	ani (BEEP_PTR),0x7F             ; BEFD  e9786b7f     b7 := 0: remote control
 RMT_1:
-	sjp REMOTEOFF                   ; BF01  bebf43
-	vej 0xE2                        ; BF04  e2
+	sjp REMOTEOFF                   ; BF01  bebf43       relays as it says
+	vej 0xE2                        ; BF04  e2           (E2) next statement
 RMT_2:
-	vej 0xC6                        ; BF05  c6
-	vej 0xC2                        ; BF06  c2
+	vej 0xC6                        ; BF05  c6           token back
+	vej 0xC2                        ; BF06  c2           (C2) OFF (F19E), else error 1
 	.dw 0xF19E                      ; BF07  f19e
 	.db RMT_3-$-1                   ; BF09  06
-	ori (BEEP_PTR),0x80             ; BF0A  eb786b80
+	ori (BEEP_PTR),0x80             ; BF0A  eb786b80     b7 := 1: relay 1 always closed
 	bch RMT_1                       ; BF0E  9e0f
 RMT_3:
-	vej 0xE4                        ; BF10  e4
+	vej 0xE4                        ; BF10  e4           (E4) error 1
 
 
 
 ;------------------------------------------------------------------------------
-; $BF11 - CE-150 Remote ON (TRM 5-4-7)
-;   Entry parameters: CASS_FLAG (7879): bit 7 = 1 input, bit 4 selects REMOTE 1 / 0
-;   Exit: that REMOTE relay on, whatever the CE-150's REMOTE switch says
+; $BF11 - Switches the recorder on, through relay REMOTE 0 or REMOTE 1
+; The relays keep their state; port A of the CE-150's LH5810 (ME1 B00E) pulses them:
+;   PA0 always 1                  PA3 REMOTE 1 on
+;   PA1 REMOTE 0 on               PA4 REMOTE 1 off
+;   PA2 REMOTE 0 off              PA5 input: PRINT switch
+; For reading, PA0 is made an input: as an output (1) it would block the amplifier of
+; the tape input ?
+;
+;   Entry parameters: CASS_FLAG b7 = 1 read, b4 = 1 second recorder
+; Modified registers: A, UH, UL
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 REMOTEON:
-	ldi a,0xDF                      ; BF11  b5df
-	bii (CASS_FLAG),0x80            ; BF13  ed787980
+	ldi a,0xDF                      ; BF11  b5df         direction: all outputs but PA5
+	bii (CASS_FLAG),0x80            ; BF13  ed787980     read?
 	bzs REMOTEON_1                  ; BF17  8b01
-	dec a                           ; BF19  df
+	dec a                           ; BF19  df           yes: PA0 is an input, too
 REMOTEON_1:
-	sta #(CE150_PRT_A_DIR)          ; BF1A  fdaeb00c
-	ldi a,0x03                      ; BF1E  b503
-	bii (CASS_FLAG),0x10            ; BF20  ed787910
+	sta #(CE150_PRT_A_DIR)          ; BF1A  fdaeb00c     port A direction
+	ldi a,0x03                      ; BF1E  b503         PA1: REMOTE 0 on
+	bii (CASS_FLAG),0x10            ; BF20  ed787910     second recorder?
 REMOTEON_2:
-	bzs REMOTE_PULSE                ; BF24  8b02
-	ldi a,0x09                      ; BF26  b509
+	bzs REMOTE_PULSE                ; BF24  8b02         no; from REMOTEOFF: RMT ON
+	ldi a,0x09                      ; BF26  b509         PA3: REMOTE 1 on
 
 
 
 ;------------------------------------------------------------------------------
-; $BF28 - Pulses the relay: UH to port A, delay, 01H, with interrupts off
+; $BF28 - Pulses a relay of the recorder control: 2.2 ms, interrupts off
+;   Entry parameters: A = value for port A during the pulse
+; Modified registers: A, UH, UL = FF; flags and interrupt enable kept
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 REMOTE_PULSE:
 	sta uh                          ; BF28  28
-	tta                             ; BF29  fdaa
+	tta                             ; BF29  fdaa         flags with IE
 	psh a                           ; BF2B  fdc8
 	rie                             ; BF2D  fdbe
 	lda uh                          ; BF2F  a4
-	sta #(CE150_PRT_A)              ; BF30  fdaeb00e
-	ldi ul,0xFF                     ; BF34  6aff
+	sta #(CE150_PRT_A)              ; BF30  fdaeb00e     port A: relay coil on
+	ldi ul,0xFF                     ; BF34  6aff         256 turns of LOP: 2813 cycles
 REMOTE_PULSE_1:
 	lop ul,REMOTE_PULSE_1           ; BF36  8802
-	ldi a,0x01                      ; BF38  b501
+	ldi a,0x01                      ; BF38  b501         port A: coils off
 	sta #(CE150_PRT_A)              ; BF3A  fdaeb00e
 	pop a                           ; BF3E  fd8a
-	att                             ; BF40  fdec
+	att                             ; BF40  fdec         flags and IE back
 	rtn                             ; BF42  9a
 
 
 
 ;------------------------------------------------------------------------------
-; $BF43 - CE-150 Remote OFF (TRM 5-4-7)
-;   Entry parameters: BEEP_PTR (786B) bit 7 for REMOTE 1 (RMT ON / OFF)
-;   Exit: REMOTE 0 off; REMOTE 1 as BEEP_PTR bit 7
+; $BF43 - Switches the recorders off
+; REMOTE 0 always, REMOTE 1 only after RMT ON; after RMT OFF it is switched on.
+;
+;   Entry parameters: BEEP_PTR b7 = 1: RMT OFF
+; Modified registers: A, UH, UL
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 REMOTEOFF:
-	ldi a,0xDF                      ; BF43  b5df
+	ldi a,0xDF                      ; BF43  b5df         direction: all outputs but PA5
 	sta #(CE150_PRT_A_DIR)          ; BF45  fdaeb00c
-	ldi a,0x05                      ; BF49  b505
+	ldi a,0x05                      ; BF49  b505         PA2: REMOTE 0 off
 	sjp REMOTE_PULSE                ; BF4B  bebf28
-	ldi a,0x11                      ; BF4E  b511
-	bii (BEEP_PTR),0x80             ; BF50  ed786b80
-	bch REMOTEON_2                  ; BF54  9e32
+	ldi a,0x11                      ; BF4E  b511         PA4: REMOTE 1 off
+	bii (BEEP_PTR),0x80             ; BF50  ed786b80     RMT OFF?
+	bch REMOTEON_2                  ; BF54  9e32         then PA3: REMOTE 1 on
 
 
 
 ;------------------------------------------------------------------------------
-; $BF56 - Clears the LH5810 interrupt flags, then the system ROM's beep off (E65B)
+; $BF56 - Clears the interrupt flags of the CE-150 and switches the buzzer line off
+;   Entry parameters: None
+; Modified registers: C = 1
+;   Error conditions: None
 ;------------------------------------------------------------------------------
 CMT_IRQ_OFF:
-	ani #(CE150_IF_REG),0x00        ; BF56  fde9b00b00
-	jmp BEEP_ON_OFF_E65B            ; BF5B  bae65b
-SUB_BF5E:
+	ani #(CE150_IF_REG),0x00        ; BF56  fde9b00b00   LH5810 IF := 0
+	jmp BEEP_ON_OFF_E65B            ; BF5B  bae65b       LH5811 PC6 := 0, buzzer silent
+
+
+
+;------------------------------------------------------------------------------
+; $BF5E - Pause of 0.27 s behind the end mark of a tape file
+;   Entry parameters: C = 0 (C = 1: BREAK, no pause)
+; Modified registers: A, UH = 0, UL; Y-Reg kept
+;   Error conditions: C = 1, H = 1: BREAK
+;------------------------------------------------------------------------------
+SAVE_END_PAUSE:
 	ldi uh,0x00                     ; BF5E  6800
-	jmp TERMCMTIO_6                 ; BF60  babc52
-SUB_BF5E_1:
+	jmp SAVE_PAUSE                  ; BF60  babc52
+
+
+
+;------------------------------------------------------------------------------
+; $BF63 - Part of the power-on entry (from B81A)
+; UH = 02 is not used afterwards: RESET_19 goes on with A and X-Reg from the stack.
+;
+;   Entry parameters: None
+; Modified registers: UH = 02, 7A18 := 0
+;   Error conditions: None
+;------------------------------------------------------------------------------
+CMT_POWER_ON_2:
 	ldi uh,0x02                     ; BF63  6802
-	jmp B_TBL_B800_PRINT_NUM_1      ; BF65  bab812
-	.db 0x89, 0x0A, 0xB5, 0x20, 0xED, 0x7B, 0xAA, 0x20 ; BF68
-	.db 0x8B, 0x02, 0xB5, 0x2B, 0x1E, 0x9A, 0x58, 0x7B ; BF70
-	.db 0x5A, 0x8D, 0xBE, 0xB6, 0xD6, 0x6A, 0x00, 0x54 ; BF78
-SUB_BF5E_2:
+	jmp CMT_POWER_ON_1              ; BF65  bab812
+
+; Not used: rest of an older routine
+; The end of SIGN_CHR (AFE2 ff.: space, "+" wanted? "+"; store, RTN), then the first
+; instructions of NUM_EXP with the addresses of an earlier ROM version.
+	.db 0x89, 0x0A, 0xB5, 0x20, 0xED, 0x7B, 0xAA, 0x20 ; BF68               BZR, LDI A,20, BII (7BAA),20 ...
+	.db 0x8B, 0x02, 0xB5, 0x2B, 0x1E, 0x9A, 0x58, 0x7B ; BF70               BZS, LDI A,2B, STA (Y), RTN; LDI YH,7B
+	.db 0x5A, 0x8D, 0xBE, 0xB6, 0xD6, 0x6A, 0x00, 0x54 ; BF78               LDI YL,8D, SJP B6D6, LDI UL,00, INC Y
+
+
+
+;------------------------------------------------------------------------------
+; $BF80 - Writes AR-X into the text buffer in exponent format, sign d.ddd E sign dd
+; Part of NUM_2_TEXT (from B5D0).  The text begins at 7B8D: sign, 7B8E first digit,
+; 7B8F ".", decimals from 7B90.  With a USING field the decimals are cut to its
+; length and the free places in front are filled, else zeros at the end are left out.
+;
+;   Entry parameters: AR-X; buffer from FMT_INIT; 7BAA = format flags, 7BAB = places
+;                     before the point (0 = no format), 7BAD = point and decimals
+; Modified registers: X-Reg -> text, UL = length; 7B60-7B67, 7B8D-7B9D; Y-Reg, UH, A;
+;                     AR-X kept
+;   Error conditions: None
+;------------------------------------------------------------------------------
+NUM_EXP:
 	ldi yh,0x7B                     ; BF80  587b
 	ldi yl,0x8D                     ; BF82  5a8d
-	sjp SUB_B6E3                    ; BF84  beb6e3
-	ldi ul,0x00                     ; BF87  6a00
+	sjp PUT_SIGN                    ; BF84  beb6e3       sign at 7B8D
+	ldi ul,0x00                     ; BF87  6a00         digit 0 at 7B8E
 	inc y                           ; BF89  54
 	sjp ARX_DIGIT                   ; BF8A  beafb8
 	inc y                           ; BF8D  54
-	ldi a,0x2E                      ; BF8E  b52e
+	ldi a,0x2E                      ; BF8E  b52e         "."
 	sin y                           ; BF90  51
-SUB_BF5E_3:
-	inc ul                          ; BF91  60
+NUM_EXP_1:
+	inc ul                          ; BF91  60           digits 1 to 9 from 7B90
 	cpi ul,0x0A                     ; BF92  6e0a
-	bzs SUB_BF5E_4                  ; BF94  8b06
+	bzs NUM_EXP_2                   ; BF94  8b06
 	sjp ARX_DIGIT                   ; BF96  beafb8
 	inc y                           ; BF99  54
-	bch SUB_BF5E_3                  ; BF9A  9e0b
-SUB_BF5E_4:
-	lda (0x7BAB)                    ; BF9C  a57bab
-	bzs SUB_BF5E_5                  ; BF9F  8b0a
-	lda (0x7BAD)                    ; BFA1  a57bad
-	ldi uh,0x8E                     ; BFA4  688e
+	bch NUM_EXP_1                   ; BF9A  9e0b
+NUM_EXP_2:
+	lda (0x7BAB)                    ; BF9C  a57bab       USING field?
+	bzs NUM_EXP_3                   ; BF9F  8b0a
+	lda (0x7BAD)                    ; BFA1  a57bad       yes: point and decimals ...
+	ldi uh,0x8E                     ; BFA4  688e         ... counted from 7B8E
 	rec                             ; BFA6  f9
 	adc uh                          ; BFA7  a2
-	sta yl                          ; BFA8  1a
-	bch SUB_BF5E_6                  ; BFA9  8e03
-SUB_BF5E_5:
-	sjp STRIP_ZEROS                 ; BFAB  beafee
-SUB_BF5E_6:
+	sta yl                          ; BFA8  1a           Y-Reg -> last decimal wanted
+	bch NUM_EXP_4                   ; BFA9  8e03
+NUM_EXP_3:
+	sjp STRIP_ZEROS                 ; BFAB  beafee       no: back over zeros and the point
+NUM_EXP_4:
 	lda yl                          ; BFAE  14
 	sec                             ; BFAF  fb
-	sbi a,0x88                      ; BFB0  b188
+	sbi a,0x88                      ; BFB0  b188         from 7B8D to Y-Reg, plus 4 for "E-dd"
 	sta ul                          ; BFB2  2a
 	psh u                           ; BFB3  fda8
 	inc y                           ; BFB5  54
-	ldi a,0x45                      ; BFB6  b545
+	ldi a,0x45                      ; BFB6  b545         "E"
 	sin y                           ; BFB8  51
-	ldi xh,0x7B                     ; BFB9  487b
+	ldi xh,0x7B                     ; BFB9  487b         save AR-X, (10) changes it
 	ldi xl,0x60                     ; BFBB  4a60
-	sjp ARX_FRM_MEM                 ; BFBD  bedc0c
-	lda (ARX)                       ; BFC0  a57a00
+	sjp ARX_2_MEM                   ; BFBD  bedc0c
+	lda (ARX)                       ; BFC0  a57a00       exponent, a signed byte
 	sta ul                          ; BFC3  2a
 	shl                             ; BFC4  d9
-	ldi uh,0x00                     ; BFC5  6800
-	bcr SUB_BF5E_7                  ; BFC7  8102
-	ldi uh,0xFF                     ; BFC9  68ff
-SUB_BF5E_7:
-	vmj 0x10                        ; BFCB  cd10
-	.db 0xE0                        ; BFCD  e0
+	ldi uh,0x00                     ; BFC5  6800         positive: high byte 00
+	bcr NUM_EXP_5                   ; BFC7  8102
+	ldi uh,0xFF                     ; BFC9  68ff         negative: FF
+NUM_EXP_5:
+	vmj 0x10                        ; BFCB  cd10         (10) U-Reg -> text at Y-Reg
+	.db 0xE0                        ; BFCD  e0           signed, sign and 2 digits in ASCII
 	ldi xh,0x7B                     ; BFCE  487b
 	ldi xl,0x60                     ; BFD0  4a60
-	sjp ARX_FRM_BSTK_1              ; BFD2  bedc20
-	pop u                           ; BFD5  fd2a
-	ldi xl,0x8D                     ; BFD7  4a8d
+	sjp MEM_2_ARX                   ; BFD2  bedc20       AR-X back
+	pop u                           ; BFD5  fd2a         length
+	ldi xl,0x8D                     ; BFD7  4a8d         X-Reg -> text
 	lda (0x7BAB)                    ; BFD9  a57bab
-	bzs SUB_BF5E_9                  ; BFDC  8b1e
-	ldi a,0x8F                      ; BFDE  b58f
+	bzs NUM_EXP_7                   ; BFDC  8b1e         no format: done
+	ldi a,0x8F                      ; BFDE  b58f         start of the field: 7B8F - places
 	sec                             ; BFE0  fb
 	sbc (0x7BAB)                    ; BFE1  a17bab
 	sta xl                          ; BFE4  0a
 	stx y                           ; BFE5  fd5a
-	bii (0x7BAA),0x40               ; BFE7  ed7baa40
-	bzs SUB_BF5E_8                  ; BFEB  8b04
-	sjp SIGN_CHR                    ; BFED  beafda
+	bii (0x7BAA),0x40               ; BFE7  ed7baa40     "*" fill?
+	bzs NUM_EXP_6                   ; BFEB  8b04
+	sjp SIGN_CHR                    ; BFED  beafda       yes: the sign comes first
 	inc y                           ; BFF0  54
-SUB_BF5E_8:
+NUM_EXP_6:
 	rec                             ; BFF1  f9
-	lda ul                          ; BFF2  24
+	lda ul                          ; BFF2  24           length + places - 2
 	adc (0x7BAB)                    ; BFF3  a37bab
 	dec a                           ; BFF6  df
 	dec a                           ; BFF7  df
 	sta ul                          ; BFF8  2a
-	sjp SUB_B62F                    ; BFF9  beb62f
-SUB_BF5E_9:
+	sjp NUM_FILL                    ; BFF9  beb62f       free places: "*" or blank
+NUM_EXP_7:
 	rtn                             ; BFFC  9a
-	.db 0xF3, 0x6A, 0xFF            ; BFFD  f36aff
+	.db 0xF3, 0x6A, 0xFF            ; BFFD  f36aff       not used
 
