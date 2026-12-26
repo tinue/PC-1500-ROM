@@ -59,7 +59,7 @@ ROM contains, how to reassemble it, and what changed between A01, A03 and A04
 | `dumps/ce158/CE-158-LOW.BIN`, `CE-158-HIGH.BIN` | [Jeff-Birt/Sharp_CE-158](https://github.com/Jeff-Birt/Sharp_CE-158), `CE-158_ROM_SPV_RPU_LOW.bin` / `CE-158_ROM_SPV_SPU_HIGH.bin` (his raw bank dumps), commit `bd6a84a` |
 | `dumps/ce150/CE-150.BIN` | Dumped by this project from real hardware, see below |
 | `modules/CE-502B.card.yaml` | Bytes: [Jeff-Birt/PC-1500_ROM_Modules](https://github.com/Jeff-Birt/PC-1500_ROM_Modules), `CE-502B_Statistics/CE-502B.bin`, without the 27-byte CE-158 header and the one byte past &3FFF; module definition written for Calc-U-1600 |
-| `modules/CE-157.card.yaml` | ROM bytes: a third-party dump of unknown origin, **not verified against a real module**. The ROM's addresses are read from its code and the system ROM's, the RAM's are inferred from the CE-151; module definition written for Calc-U-1600 |
+| `modules/CE-157.card.yaml` | ROM bytes: dumped by [PockEmul](https://pockemul.com), used with permission; **not verified by this project against a real module**. The ROM's addresses are read from its code and the system ROM's, the RAM's are inferred from the CE-151; module definition written for Calc-U-1600 |
 
 The copied files are byte-identical to their sources. Jeff Birt's
 repositories state no license. All images are Sharp Corporation's firmware.

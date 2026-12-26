@@ -27,9 +27,10 @@
 #                chip at ME1 &8000-&800F. That chip is not in this module
 #   &8F00-&8FB3  a table, use unknown
 #
-# Bytes: a third-party dump of unknown origin, not verified against a real
-# module. The firmware is Sharp's copyrighted work, collected here like the
-# ROM images in dumps/ (see README.md, Provenance).
+# Bytes: dumped by PockEmul (https://pockemul.com) and used here with
+# permission; not verified by this project against a real module. The
+# firmware is Sharp's copyrighted work, collected here like the ROM images
+# in dumps/ (see README.md, Provenance).
 #
 # No `battery:`. The sources disagree: some give the RAM a CR2032 cell, one
 # says it forgets everything when the module is taken out.
