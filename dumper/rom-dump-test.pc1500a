@@ -28,6 +28,8 @@ keys:
   - wait: 1s
   - type: 0
   - wait: 1s
+  - type: 0
+  - wait: 1s
   - type: A000
   - wait: 1s
   - type: BFFF

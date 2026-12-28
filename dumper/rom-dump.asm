@@ -1,7 +1,7 @@
 ; ============================================================================
 ; ROM copy routine of rom-dump.bas -- Sharp PC-1500 / PC-1500A
 ;
-; Copies whole pages of any ME0 address range to RAM with PV and PU as asked,
+; Copies whole pages of ME0 or ME1 to RAM, with PV and PU as asked,
 ; and returns the 16-bit sum of the bytes. rom-dump.bas holds these bytes in
 ; its DATA lines and POKEs them into free RAM: the routine runs at any address
 ; (relative branches only) and has no variables of its own.
@@ -36,7 +36,9 @@ COPY:
 PAGE:
         ldi     ul,0xFF         ; 256 bytes
 BYTE:
-        lin     x
+        nop                     ; +24  38 = ME0, FD = ME1: lda (x) becomes lda #(x)
+        lda     (x)
+        inc     x
         sin     y
         rec
         adc     (SUM+1)

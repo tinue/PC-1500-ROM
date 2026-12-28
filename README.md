@@ -66,9 +66,9 @@ repositories state no license. All images are Sharp Corporation's firmware.
 
 ## Dumping a ROM
 
-`dumper/rom-dump.bas` dumps any ROM a PC-1500 or PC-1500A can read in ME0: keyword ROMs and peripheral
-ROMs at &8000-&BFFF with every setting of PV and PU, and program modules at &0000-&3FFF. It sends
-the bytes to a computer through a CE-158X.
+`dumper/rom-dump.bas` dumps any ROM a PC-1500 or PC-1500A can read: keyword ROMs and peripheral
+ROMs at &8000-&BFFF with every setting of PV and PU, and program modules at &0000-&3FFF. It also dumps memory
+in ME1, such as a RAM disk. It sends the bytes to a computer through a CE-158X.
 
 | File | What it is |
 |---|---|
@@ -123,7 +123,7 @@ the same pages with PV 1.
 
 ### 3. Dump it
 
-Choose `2` and enter PV, PU, and the first and last address as four hex digits, e.g. `A000` and `BFFF`.
+Choose `2` and enter ME (`0` for a ROM found by the scan), PV, PU, and the first and last address as four hex digits, e.g. `A000` and `BFFF`.
 Whole 256-byte pages are copied, twice; `TWO READS DIFFER` means bad contact or no ROM. Write down the sum
 the program shows, and press ENTER. Then start the receiver, **before** the last ENTER on the PC-1500:
 
@@ -140,6 +140,15 @@ python3 -c 'import sys; print("%04X" % (sum(open(sys.argv[1],"rb").read()) & 0xF
 If a transfer fails, answer `Y` to send the block again. After a BREAK, `DEF` `S` in RUN mode sends it again.
 For several blocks, use a new file name each time and join the files in order with `cat`.
 
+### Memory in ME1
+
+Enter `1` for ME. The scan doesn't look at ME1, so you have to know the addresses. Dump only ranges that hold
+memory: ME1 is also where the I/O chips are, and reading an I/O register can change its state.
+
+Example: a RAM disk of 128 KB in four banks of 32 KB, each at 0000-7FFF, selected by PV and PU. Dump `0000` to
+`7FFF` four times, with PV/PU 0/0, 0/1, 1/0 and 1/1. A bank doesn't fit into the free RAM, so it goes over in
+two or more files.
+
 ### ROMs that collide with the CE-158X
 
 The CE-158X's ROM answers at 8000-9FFF with PV 1. To dump another ROM from there, copy it without the
@@ -150,7 +159,7 @@ copy stays in RAM. Don't type `RUN`, which clears the variables. This way has no
 
 - The program doesn't switch a module's own bank latch. If a module has one, set the bank first and dump
   once for each bank.
-- It reads ME0 only.
+- The scan covers ME0 only.
 
 ### How it works
 
@@ -162,7 +171,9 @@ the interrupt handler sets PV back too. `CSAVE M` then sends the copy.
 
 On Calc-U-1600, with an ordinary CE-158 (`SETDEV CI,CO` in place of `SETDEV U1,CI,CO`), these dumps arrived
 identical to the ROM image: the CE-158's high bank, and a test ROM at A000-BFFF with PV 1, in one block and in
-three. The program has not yet run on real hardware. The preset repeats the copy, without sending:
+three. So did four test images of 32 KB at 0000-7FFF in ME1, one for each setting of PV and PU, in two blocks each.
+An earlier version, for ME0 only, has dumped an 8 KB EPROM and an 8 KB RAM on a real PC-1500; ME1 has not yet been
+tried on real hardware. The preset repeats the copy of the CE-150's ROM, without sending:
 
 ```sh
 cd dumper
