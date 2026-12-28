@@ -2,8 +2,8 @@
 
 This repository holds the ROM images of the Sharp PC-1500 / PC-1500A and
 of its two main peripherals: the CE-150 printer/plotter/cassette interface
-and the CE-158 RS-232C/Centronics interface. It also holds the tool used to
-dump the CE-150 ROM. The layout follows the sibling repository
+and the CE-158 RS-232C/Centronics interface. It also holds a program that
+dumps such ROMs from a real PC-1500. The layout follows the sibling repository
 [PC-1600-ROM](https://github.com/tinue/PC-1600-ROM): one directory per unit
 (and per ROM revision) under `dumps/`.
 
@@ -64,150 +64,115 @@ ROM contains, how to reassemble it, and what changed between A01, A03 and A04
 The copied files are byte-identical to their sources. Jeff Birt's
 repositories state no license. All images are Sharp Corporation's firmware.
 
-## CE-150 dump
+## Dumping a ROM
 
-The CE-150 ROM (&A000-&BFFF) was captured directly from a PC-1500A with a
-CE-150 and a CE-158X (Jeff Birt's modern CE-158 replacement) both attached,
-over the CE-158X's USB serial port (labeled **U1**).
+`dumper/rom-dump.bas` dumps any ROM a PC-1500 or PC-1500A can read in ME0: keyword ROMs and peripheral
+ROMs at &8000-&BFFF with every setting of PV and PU, and program modules at &0000-&3FFF. It sends
+the bytes to a computer through a CE-158X.
 
 | File | What it is |
 |---|---|
-| `dumper/ce150-capture.asm` | LH5801 assembly source for the capture routine (cuasm, `.machine pc1500`: `sde put` and Calc-U-1600's Load Program… take it as it stands) |
-| `dumper/ce150-capture.bin` | Assembled machine-language binary, ready to load at `&112` |
-| `dumper/ce150-capture.bas` | On-device BASIC driver: runs the capture, prints the checksum, exports it |
-| `dumper/ce150-capture-test.pc1500a` | Calc-U-1600 preset -- capture-logic-only regression test, see below |
-| `dumps/ce150/CE-150.BIN` | The CE-150 ROM dump, 8192 bytes |
+| `dumper/rom-dump.bas` | The program; the only file the PC-1500 needs |
+| `dumper/rom-dump.asm` | Source of the copy routine in its DATA lines |
+| `dumper/rom-dump-check.sh` | Checks that the DATA lines match the source (needs [cuasm](https://github.com/tinue/Calc-U-Asm)) |
+| `dumper/rom-dump-test.pc1500a` | Calc-U-1600 preset: copies the CE-150's ROM and checks the sum |
 
-### Verification
+### What you need
 
-The check made during capture: the 16-bit additive sum computed on the
-PC-1500A itself (`CALL &112, N`, printed by `ce150-capture.bas` before
-sending) and the 16-bit sum of the 8192 bytes received on the PC
-agree -- both `0x9339`.
+- A PC-1500 with extra RAM, or a PC-1500A. The program takes 2 KB and needs 2 KB more; it uses all the
+  RAM that is free. If the ROM doesn't fit, it goes over in several files.
+- A CE-158X, connected to the computer by its USB port **U1**, with its switch on E or F.
+- [`sde`](https://github.com/tinue/Sharp-Data-Exchange) on the computer.
 
-Calc-U-1600 fetches this dump as its `CE-150.ROM`; see "Emulator
-verification" below.
+Switch the PC-1500 off before you plug anything in or out.
 
-### How the dump was made
+### 1. Load the program
 
-#### 1. Assemble `dumper/ce150-capture.asm`
+This replaces the program in the PC-1500. In PRO mode, type `NEW`, then:
 
-The assembler is [cuasm](https://github.com/tinue/Calc-U-Asm). If you already have
-`dumper/ce150-capture.bin`, this step can be skipped.
+```
+SETDEV U1,CI,CO
+CLOAD
+```
+
+On the computer:
+
+```sh
+sde put -d pc1500 dumper/rom-dump.bas
+```
+
+### 2. Find the ROM
+
+Switch to RUN mode, type `RUN` and choose `1`. ENTER moves on to the next line. The scan shows each 8 KB
+half of &8000-&BFFF for the four settings of PV and PU, with its 16-bit sum, and before it the keyword
+tables found there:
+
+```
+A000 TABLE 14 BAJIC1
+PV1 PU0 A000-BFFF 88D2
+```
+
+- **The same sum with PU 0 and PU 1:** the ROM doesn't look at PU. One dump is enough.
+- **`EMPTY`:** all bytes tested were the same. Where no ROM answers, the bus may also give other values,
+  so a sum without a table is not proof of a ROM.
+- **Known ROMs:** the CE-150 is at A000-BFFF with PV 0, sum `9339`. A CE-158 is at 8000-9FFF with PV 1,
+  sum `2299` with PU 0 and `4CB4` with PU 1; a CE-158X has other sums.
+
+A keyword's token also tells where its ROM is: high byte E0-E7 is page 8000, 8800, … B800 with PV 0, E8-EF
+the same pages with PV 1.
+
+### 3. Dump it
+
+Choose `2` and enter PV, PU, and the first and last address as four hex digits, e.g. `A000` and `BFFF`.
+Whole 256-byte pages are copied, twice; `TWO READS DIFFER` means bad contact or no ROM. Write down the sum
+the program shows, and press ENTER. Then start the receiver, **before** the last ENTER on the PC-1500:
+
+```sh
+sde get -d pc1500 -f binary --skip-header rom.bin
+```
+
+Compare the sum of what arrived:
+
+```sh
+python3 -c 'import sys; print("%04X" % (sum(open(sys.argv[1],"rb").read()) & 0xFFFF))' rom.bin
+```
+
+If a transfer fails, answer `Y` to send the block again. After a BREAK, `DEF` `S` in RUN mode sends it again.
+For several blocks, use a new file name each time and join the files in order with `cat`.
+
+### ROMs that collide with the CE-158X
+
+The CE-158X's ROM answers at 8000-9FFF with PV 1. To dump another ROM from there, copy it without the
+CE-158X: at `START SDE GET`, press BREAK, switch off, plug the CE-158X in, switch on, and press `DEF` `S`. The
+copy stays in RAM. Don't type `RUN`, which clears the variables. This way has not been tried on real hardware.
+
+### Limits
+
+- The program doesn't switch a module's own bank latch. If a module has one, set the bank first and dump
+  once for each bank.
+- It reads ME0 only.
+
+### How it works
+
+`CSAVE M` can't read a ROM that answers with PV 1: the command runs from a ROM in the same window, and the
+system ROM sets PV for it. So a machine code routine copies the ROM to RAM first, with interrupts off, because
+the interrupt handler sets PV back too. `CSAVE M` then sends the copy.
+
+### Tests
+
+On Calc-U-1600, with an ordinary CE-158 (`SETDEV CI,CO` in place of `SETDEV U1,CI,CO`), these dumps arrived
+identical to the ROM image: the CE-158's high bank, and a test ROM at A000-BFFF with PV 1, in one block and in
+three. The program has not yet run on real hardware. The preset repeats the copy, without sending:
 
 ```sh
 cd dumper
-cuasm --raw ce150-capture.asm      # -> ce150-capture.bin (--sym: the symbol table)
-cuasm ce150-capture.asm            # -> ce150-capture.ce158.bin, the CE-158 file (.machine pc1500)
+./rom-dump-check.sh
+calcu --product c1600 preset rom-dump-test.pc1500a
 ```
 
-Step 4's `sde put dumper/ce150-capture.asm` assembles the source itself, so neither file is needed for it.
+## CE-150 dump
 
-#### 2. Why a 16k memory module, and why `&112`
-
-CE-150's 8KB ROM doesn't fit in the PC-1500A's ~1KB machine-language area
-(&7C01-&7FFF), let alone the plain PC-1500's -- so this requires **a
-PC-1500 or PC-1500A with a 16k memory module at &0000** (e.g. CE-1638/
-CE-163F/CE-163X). `.org 0x112` is the code's load address; it already
-accounts for the 197-byte BASIC reserve plus that module's own firmware
-reserve (this exact offset appears as a worked example in
-`PC-1600-Ref/Firmware/PC-1500-System-Variables.md`: `NEW &112 ;
-protect first 112 bytes from BASIC` -- confirmed against a real CE-163F: its
-own bootstrap firmware patches `BASPRG_ST`/`BASPRG_END`/`BASPRG_EDT` to
-`&0112` once at boot, i.e. it performs the equivalent of `NEW &112` in
-software). Layout, from the assembled `.sym`:
-
-| Symbol | Address | Meaning |
-|---|---|---|
-| `CAPTURE` | `&112` | Entry point -- `CALL &112, N` |
-| `BUFFER` | `&166` | 8192-byte captured ROM image (`&166`-`&2165`) |
-| end of block | `&2166` | First byte free for BASIC -- `NEW &2166` |
-
-#### 3. CE-150 and CE-158X are both attached the whole time
-
-Both place their own system ROM in the same &8000-&BFFF window
-(`PC-1600-Ref/Peripherals/PC-1500-CE-150-Hardware.md`,
-`PC-1600-Ref/CPU/LH5801-PU-PV-Signals.md`), but real PC-1500 peripherals
-daisy-chain through a pass-through connector, and CE-150/CE-158X were
-attached simultaneously for this dump -- **no module swap between capture
-and export.** `LH5801-PU-PV-Signals.md` §4: "PV selects which is visible when both
-are connected." `CAPTURE` forces PV=0 to read CE-150's ROM (see next
-point); BASIC's own PV-banking (the system ROM's &E234 routine, called
-automatically around every access to a peripheral's BASIC-extension token
-table) switches PV back to CE-158's side when `SETDEV`/`CSAVE M` dispatch
-to it -- `CAPTURE`'s own PV save/restore is careful not to fight with that.
-
-`CAPTURE` saves the system ROM's own PV-byte (&79D0), forces PV=0 for the
-ROM read, and restores it before returning -- the documented safe pattern
-(`LH5801-PU-PV-Signals.md` §7), not a bare `RPV` left in place. PV=0 is required:
-confirmed directly against Calc-U-1600's own `Ce150Card`
-(`products/calc-u-1600/core/Connector/Ce150Card.hpp`), whose ROM read is gated `!a.pv`.
-
-#### 4. Load the program and driver onto the PC-1500A
-
-```
-NEW &2166
-```
-(protects code + buffer). Then, on the device, `SETDEV U1,CI,CO` then
-`CLOADM`; on the PC:
-```sh
-sde put dumper/ce150-capture.asm
-```
-(`sde` assembles the source with cuasm and sends it with its CE-158 header, load address
-`&112`; `sde put --start-address 0112 dumper/ce150-capture.bin` sends the assembled binary
-instead.)
-Then on the device `CLOAD`; on the PC:
-```sh
-sde put dumper/ce150-capture.bas
-```
-
-#### 5. Run it and capture the ROM
-
-There is no ML-callable CE-158 byte-send routine anywhere in this project's
-corpus -- CE-158's RS-232C support is exposed only as BASIC command-table
-extensions (`SETCOM`/`SETDEV`/`CSAVE`/`CSAVE M`/`PRINT#`), auto-selected via
-PV when the interpreter dispatches those tokens. `ce150-capture.bas` uses
-`CSAVE M address1,address2` (`Sharp-BASIC-Ref/CE-150-Reference.md`),
-which with `SETDEV CO` declared is redirected over RS-232C instead of
-cassette -- independently confirmed working end to end in
-Sharp-Data-Exchange's `docs/Manual.md` (`sde get` of a PC-1500's `CSAVE M`).
-
-On the PC, start the receiver **before** running the BASIC program (the
-PC-1500 doesn't buffer -- `ce150-capture.bas`'s own `INPUT A$` pause right
-before `CSAVE M` gives time to do this):
-
-```sh
-sde get --device pc1500 --format binary --skip-header dumps/ce150/CE-150.BIN
-```
-
-`--skip-header` leaves the CE-158 serial header out, so the file is the bare 8192-byte
-ROM. Its 16-bit additive sum:
-
-```sh
-python3 -c 'import sys; print(hex(sum(open(sys.argv[1],"rb").read()) & 0xFFFF))' dumps/ce150/CE-150.BIN
-```
-
-On the device, `RUN` `ce150-capture.bas`: it captures, prints the checksum
-(compare against the sum computed on the PC -- they should match,
-confirmed above), then waits for Enter before sending.
-
-### Emulator verification (capture logic only)
-
-`dumper/ce150-capture-test.pc1500a` runs the capture on Calc-U-1600: a PC-1500A with
-the CE-150 (`printer: CE-150`, whose ROM, Calc-U-1600's `roms/CE-150.ROM`, is fetched from
-`dumps/ce150/CE-150.BIN` above and read at &A000-&BFFF with PV=0 --
-`products/calc-u-1600/core/Connector/Ce150Card.hpp`) and a CE-163F in slot 1. It loads
-`ce150-capture.bin` at &112, types `CALL&112,N` and `PRINT N`, and expects `-27847`: the
-checksum `0x9339` as BASIC's signed 16-bit `N`. The preset passes with a CE-1638 in
-slot 1 as well.
-
-It runs on Calc-U's harness, `calcu --product c1600` (Calc-U's `docs/formats/harness.md`;
-built as the target `calcu` of a Calc-U build tree, see `products/calc-u-1600/CLAUDE.md`):
-
-```sh
-cd dumper
-calcu --product c1600 preset ce150-capture-test.pc1500a
-```
-
-Exit status 0 means the display showed the checksum; on a mismatch the reply is
-`refused: … Expected -27847; the display shows …` and the exit status is 1.
+The CE-150 ROM was dumped from a real PC-1500A with a CE-150 and a CE-158X attached, with the predecessor of
+`rom-dump.bas` (`dumper/ce150-capture.*`, in the git history up to commit `beab861`). The sum computed on the
+PC-1500A and the sum of the bytes received agree: `0x9339`. Calc-U-1600 fetches this dump as its
+`CE-150.ROM`.

@@ -1,0 +1,35 @@
+# Emulator test of rom-dump.bas: copies the CE-150's ROM (A000-BFFF, PV = 0) and
+# checks the sum it shows. Nothing is sent.
+#
+# Run with Calc-U's harness, from this folder (see ../README.md):
+#   calcu --product c1600 preset rom-dump-test.pc1500a
+
+format-version: 2
+model: PC-1500A
+description: rom-dump.bas on the CE-150 ROM, sum 9339
+printer: CE-150
+slot-1: { name: CE-161 }
+
+keys:
+  - key: cl
+  - type: NEW0
+
+program:
+  file: rom-dump.bas
+
+keys:
+  - key: mode
+  - key: cl
+  - type: RUN
+  - wait: 6s
+  - type: 2
+  - wait: 1s
+  - type: 0
+  - wait: 1s
+  - type: 0
+  - wait: 1s
+  - type: A000
+  - wait: 1s
+  - type: BFFF
+  - wait: 10s
+  - expect: A000-BFFF SUM 9339
